@@ -22,10 +22,13 @@ env_migration() {
 		"2.0.0")
 			replace_wp_instances_file_2_0
 			;;
-		"2.0.4")
-			update_system_2_0_8
-			;;
 		esac
+
+		# Before 3.0.0 the shared stacks lived in .env-core/<service>. Match every older version:
+		# releases 2.0.5-2.0.7 saved CORE_VERSION=2.0.4, but release 2.0.4 saved 2.0.3.
+		if version_lt "$CORE_VER_CUR" "3.0.0"; then
+			update_system_2_0_8
+		fi
 
 		if [[ $CORE_VER_CUR < '2.0.3' ]]; then
 			fix_old_compose_project_name
