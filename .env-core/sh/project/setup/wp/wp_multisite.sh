@@ -1,11 +1,11 @@
 #!/bin/bash
 
-set -o errexit #to stop the script when an error occurs
-set -o pipefail
+# shellcheck disable=SC1091
+source "${ENV_DIR}/.env-core/sh/common.sh"
 
 wp_multisite_convert() {
 	if [ "$DOMAIN_NAME" == '' ]; then
-		running_projects_list "======= Enabling multisite ======"
+		running_projects_list "======= Enabling multisite ======" || return 1
 	fi
 
 	IS_MULTISITE=$(awk '/WP_ALLOW_MULTISITE=/{print $1}' "$PROJECT_DOCKER_DIR"/.env | tr -d WP_ALLOW_MULTISITE=)
@@ -27,10 +27,10 @@ wp_multisite_convert() {
 }
 
 wp_multisite_htaccess() {
-	containerId=$(docker inspect -f '{{.Id}}' $DOCKER_CONTAINER_APP)
-	docker cp $PROJECT_DOCKER_DIR/htaccess.multisite $containerId:/var/www/html/.htaccess
+	containerId=$(docker inspect -f '{{.Id}}' "$DOCKER_CONTAINER_APP")
+	docker cp "$PROJECT_DOCKER_DIR/htaccess.multisite" "$containerId:/var/www/html/.htaccess"
 }
 
 wp_multisite_env() {
-	sed -i -e 's/WP_ALLOW_MULTISITE=0/WP_ALLOW_MULTISITE=1/g' $PROJECT_DOCKER_DIR/.env
+	sed_inplace 's/WP_ALLOW_MULTISITE=0/WP_ALLOW_MULTISITE=1/g' "$PROJECT_DOCKER_DIR/.env"
 }

@@ -1,15 +1,25 @@
 #!/bin/bash
 
-set -o errexit #to stop the script when an error occurs
-set -o pipefail
+# shellcheck disable=SC1091
+source "${ENV_DIR}/.env-core/sh/common.sh"
 
 primary_menu() {
+	local updates_checked=0
+
 	while true; do
-		ECHO_CYAN "======== docker-env ======="
-		ECHO_YELLOW "0 - Exit and do nothing"
-		ECHO_GREEN "1 - System Services"
-		ECHO_GREEN "2 - New project"
-		ECHO_GREEN "3 - Project Services"
+		env_logo_draw
+		ECHO_CYAN "======================="
+		ECHO_YELLOW "[0] Exit"
+		ECHO_GREEN "[1] System"
+		ECHO_GREEN "[2] New site"
+		ECHO_GREEN "[3] Sites"
+		ECHO_CYAN "[4] Helpers"
+
+		# The picture is already on screen. Ping only if today's check is missing.
+		if [[ "$updates_checked" -eq 0 ]]; then
+			updates_checked=1
+			env_check_updates
+		fi
 
 		userChoice=$(GET_USER_INPUT "select_one_of")
 
@@ -18,13 +28,16 @@ primary_menu() {
 			exit
 			;;
 		1)
-			system_services_menu
+			system_menu
 			;;
 		2)
 			new_project_menu
 			;;
 		3)
 			project_services_menu
+			;;
+		4)
+			env_helpers_menu
 			;;
 		*)
 			ECHO_WARN_RED "Invalid selection. Please try again."
