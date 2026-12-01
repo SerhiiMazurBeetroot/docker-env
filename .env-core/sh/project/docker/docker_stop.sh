@@ -1,19 +1,36 @@
 #!/bin/bash
 
-set -o errexit #to stop the script when an error occurs
-set -o pipefail
+# shellcheck disable=SC1091
+source "${ENV_DIR}/.env-core/sh/common.sh"
 
 docker_stop() {
-    if [ "$(docker ps --format '{{.Names}}' | grep -E '(^|_|-)'$DOCKER_CONTAINER_APP'($)')" ]; then
+	local compose_file
 
-        if [ -f $PROJECT_DOCKER_DIR/docker-compose.yml ]; then
-            docker_compose_runner "down"
-        fi
+	docker_require_project_context "======= STOP project ========" || return 1
 
-        docker_nginx_restart
+	compose_file="${PROJECT_DOCKER_DIR}/docker-compose.yml"
 
-        ECHO_SUCCESS "Docker container stopped [$PROJECT_ROOT_DIR]"
-    else
-        ECHO_ERROR "Docker container doesn't exist [docker_stop] [$PROJECT_ROOT_DIR]"
-    fi
+	if [[ -f "$compose_file" ]]; then
+		local was_running=0
+		if container_is_running; then
+			was_running=1
+		fi
+
+		docker_compose_runner "down" || true
+		if [[ "$was_running" -eq 1 ]]; then
+			docker_nginx_restart || true
+			ECHO_SUCCESS "Docker container stopped [${DOCKER_CONTAINER_APP}]"
+		else
+			ECHO_YELLOW "No running containers to stop [${DOMAIN_NAME:-}]"
+		fi
+		return 0
+	fi
+
+	if container_is_running; then
+		ECHO_WARN_YELLOW "Compose file missing; cannot stop [${DOCKER_CONTAINER_APP}]"
+		return 1
+	fi
+
+	ECHO_YELLOW "No running containers to stop [${PROJECT_ROOT_DIR:-}]"
+	return 0
 }

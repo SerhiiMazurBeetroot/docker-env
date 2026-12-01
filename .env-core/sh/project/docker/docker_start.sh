@@ -1,49 +1,61 @@
 #!/bin/bash
 
-set -o errexit #to stop the script when an error occurs
-set -o pipefail
+# shellcheck disable=SC1091
+source "${ENV_DIR}/.env-core/sh/common.sh"
 
-docker_start() {
-    stopped_projects_list "======== START project ========"
+# Non-interactive start for the current DOMAIN_NAME (used by Web UI).
+docker_start_project() {
+	docker_require_project_context "======== START project ========" || return 1
 
-    if [ "$(docker ps --format '{{.Names}}' | grep -E '(^|_|-)'$DOCKER_CONTAINER_APP'($)')" ]; then
-        ECHO_WARN_RED "Containers already running for this domain"
-        project_services_menu
-    else
-        if [[ "$(docker image ls --format '{{.Repository}}' | grep -E '(^|_|-)'$DOCKER_CONTAINER_APP'($)')" ]] && [ "$(docker volume ls --format '{{.Name}}' | grep -E '(^|_|-)'$DOCKER_VOLUME_DB'($)')" ]; then
-            ECHO_SUCCESS "Site image and volume found"
+	if nextjs_is_local; then
+		nextjs_local_start || return 1
+		return 0
+	fi
 
-            if [ -f $PROJECT_DOCKER_DIR/docker-compose.yml ]; then
-                ECHO_YELLOW "Starting docker containers for this site"
+	if container_is_running; then
+		ECHO_WARN_RED "Containers already running for this domain"
+		return 0
+	fi
 
-                docker_compose_runner "up -d"
+	local compose_file="${PROJECT_DOCKER_DIR:-}/docker-compose.yml"
 
-                ECHO_GREEN "Restarted now."
-                docker_nginx_restart
+	if [[ "$(docker image ls --format '{{.Repository}}' | grep -E '(^|_|-)'"${DOCKER_CONTAINER_APP}"'($)')" ]] \
+		&& [[ "$(docker volume ls --format '{{.Name}}' | grep -E '(^|_|-)'"${DOCKER_VOLUME_DB:-}"'($)')" ]]; then
+		ECHO_SUCCESS "Site image and volume found"
 
-                fix_permissions
-            else
-                ECHO_ERROR "Docker-compose file for this site was not found"
-                ECHO_ERROR "Cannot restart site, in this case delete and start again"
-            fi
-        else
-            # In case the docker images were deleted
-            ECHO_ERROR "Site image or volume was not found"
-            ECHO_YELLOW "Checking for Docker-compose file exist"
+		if [[ -f "$compose_file" ]]; then
+			ECHO_YELLOW "Starting docker containers for this site"
 
-            if [ -d "$PROJECT_DOCKER_DIR" ]; then
-                DOCKER_FILES=($(find $PROJECT_DOCKER_DIR -type f -name '*.yml'))
+			docker_compose_runner "up -d" || return 1
 
-                if [ -f "$DOCKER_FILES" ]; then
-                    echo "Starting Container"
-                    docker_compose_runner "up -d"
-                else
-                    ECHO_ERROR "Docker-compose file not found"
-                    exit
-                fi
-            else
-                ECHO_ERROR "DOCKER_DIR not found"
-            fi
-        fi
-    fi
+			ECHO_GREEN "Restarted now."
+			docker_nginx_restart || true
+
+			fix_permissions
+			return 0
+		fi
+
+		ECHO_ERROR "Docker-compose file for this site was not found"
+		ECHO_ERROR "Cannot restart site, in this case delete and start again"
+		return 1
+	fi
+
+	# Images/volumes are often missing after a prune; compose can still start from the project files.
+	ECHO_YELLOW "Site image or volume was not found"
+	ECHO_YELLOW "Checking for Docker-compose file exist"
+
+	if [[ ! -d "${PROJECT_DOCKER_DIR:-}" ]]; then
+		ECHO_ERROR "DOCKER_DIR not found"
+		return 1
+	fi
+
+	if find "$PROJECT_DOCKER_DIR" -type f -name 'docker-compose.yml' | grep -q .; then
+		echo "Starting Container"
+		docker_compose_runner "up -d" || return 1
+		docker_nginx_restart || true
+		return 0
+	fi
+
+	ECHO_ERROR "Docker-compose file not found"
+	return 1
 }

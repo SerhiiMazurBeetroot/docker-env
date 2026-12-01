@@ -1,8 +1,8 @@
-version: '3.6'
 name: ${COMPOSE_PROJECT_NAME:-docker-env}
 services:
   nginx:
-    image: jwilder/nginx-proxy
+    # Multi-arch image, runs natively on Apple Silicon. 1.11 = patch updates only.
+    image: nginxproxy/nginx-proxy:1.11
     container_name: nginx-proxy
     ports:
       - '8080:80'
@@ -15,7 +15,9 @@ services:
     restart: always
 
   mkcert:
-    image: aegypius/mkcert-for-nginx-proxy
+    # Only published for amd64 (last release 2021), so it stays emulated on arm64.
+    image: aegypius/mkcert-for-nginx-proxy:v1.0.2
+    platform: linux/amd64
     container_name: nginx-mkcert
     restart: unless-stopped
     volumes:
@@ -27,12 +29,36 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
   dozzle:
-    image: amir20/dozzle:latest
+    image: amir20/dozzle:v11
     container_name: nginx-dozzle
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     ports:
-      - 7007:8080
+      # Localhost only, like the Web UI: Dozzle shows every container's logs (which can
+      # include passwords and tokens) and has no sign-in of its own.
+      - 127.0.0.1:7007:8080
+    restart: always
+
+  webui:
+    build:
+      context: ../../webui
+      dockerfile: Dockerfile
+      target: runner
+    container_name: nginx-webui
+    environment:
+      ENV_DIR: ${ENV_DIR}
+      DOCKER_ENV_DIR: ${ENV_DIR}
+      WEBUI_TOKEN: ${WEBUI_TOKEN}
+      WEBUI_HOST: 0.0.0.0
+      WEBUI_PORT: "7777"
+      PORT: "7777"
+      HOSTNAME: 0.0.0.0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${ENV_DIR}:${ENV_DIR}
+      - ${WEBUI_HOSTS_FILE:-/etc/hosts}:/host-etc-hosts
+    ports:
+      - 127.0.0.1:7777:7777
     restart: always
 
 networks:

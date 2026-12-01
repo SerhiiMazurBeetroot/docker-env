@@ -1,25 +1,29 @@
 #!/bin/bash
 
-set -o errexit #to stop the script when an error occurs
-set -o pipefail
+# shellcheck disable=SC1091
+source "${ENV_DIR}/.env-core/sh/common.sh"
 
 tests_actions() {
-	if [[ $TEST_MODE ]]; then
+	if [[ -n "${TEST_MODE:-}" ]]; then
 		while true; do
 			EMPTY_LINE
 			ECHO_CYAN "======== TESTS actions ========"
-			ECHO_YELLOW "0 - Return to the previous menu"
-			ECHO_GREEN "1 - Create all AVAILABLE_PROJECTS"
-			ECHO_GREEN "2 - Delete all AVAILABLE_PROJECTS"
+			ECHO_YELLOW "[0] Return to the previous menu"
+			ECHO_GREEN "[1] Create all AVAILABLE_PROJECTS"
+			ECHO_GREEN "[2] Delete all AVAILABLE_PROJECTS"
 
 			actions=$(GET_USER_INPUT "select_one_of")
 
 			case $actions in
 			0)
-				system_menu
+				# Back to the caller (System menu). Calling system_menu here instead nested a
+				# new System menu on every visit, so its [0] led back into this loop.
+				return 0
 				;;
 			1)
-				tests_create_all_projects
+				if ! tests_create_all_projects; then
+					ECHO_ERROR "Create-all tests finished with failures"
+				fi
 				;;
 			2)
 				tests_delete_all_projects
@@ -31,9 +35,3 @@ tests_actions() {
 	fi
 }
 
-echo_tests_actions() {
-	if [[ $ENV_MODE == 'development' ]]; then
-		TEST_MODE=true
-		ECHO_RED "10 - Run tests"
-	fi
-}
