@@ -34,7 +34,9 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     ports:
-      - 7007:8080
+      # Localhost only, like the Web UI: Dozzle shows every container's logs (which can
+      # include passwords and tokens) and has no sign-in of its own.
+      - 127.0.0.1:7007:8080
     restart: always
 
   webui:
