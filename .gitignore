@@ -43,3 +43,6 @@
 .env-core/sh/dev/*
 !.env-core/sh/dev/README.md
 
+# Local WIP templates (CREATE_TEMPLATE_SOURCE=local). Real templates live in
+# their own docker-env-template-<type> repos, so nothing here is committed.
+/.env-core/templates/
