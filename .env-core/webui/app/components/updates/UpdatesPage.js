@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import AppShell from "../layout/AppShell";
-import { Spinner } from "../ui/Icons";
+import { Spinner, IconRestart } from "../ui/Icons";
 import DevBadge from "../ui/DevBadge";
 
 // Order and wording of the groups written by updates_check.sh.
@@ -115,9 +115,9 @@ export default function UpdatesPage({ enabled }) {
 							type="button"
 							onClick={checkNow}
 							disabled={checking}
-							className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+							className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
 						>
-							{checking ? <Spinner className="h-4 w-4" /> : null}
+							{checking ? <Spinner className="h-4 w-4" /> : <IconRestart />}
 							{checking ? "Checking…" : "Check now"}
 						</button>
 					) : null}
