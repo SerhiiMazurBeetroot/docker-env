@@ -54,18 +54,15 @@ export default function BulkMenu({ projects, types = [], loading = false, busy =
 				aria-expanded={open}
 				disabled={loading}
 				onClick={() => setOpen((value) => !value)}
-				className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition ${
+				title="Start or stop several sites at once"
+				className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[13px] font-medium transition ${
 					open || busy
 						? "border-accent/40 bg-panel text-fg"
 						: "border-line bg-panel text-fg hover:border-accent/40 hover:text-accent"
 				} disabled:pointer-events-none disabled:opacity-50`}
 			>
-				Bulk
-				{!loading && stopRunningCount > 0 ? (
-					<span className="rounded-md bg-danger/15 px-1.5 text-[11px] font-semibold text-danger">{stopRunningCount}</span>
-				) : !loading && startStoppedCount > 0 ? (
-					<span className="rounded-md bg-ok/15 px-1.5 text-[11px] font-semibold text-ok">{startStoppedCount}</span>
-				) : null}
+				<IconPlay />
+				Start / stop
 				<IconChevron className={`h-3 w-3 text-muted transition ${open ? "rotate-180" : ""}`} />
 			</button>
 			{open ? (

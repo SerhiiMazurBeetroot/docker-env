@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterProjects, groupProjectsByType, projectHasDatabase, projectTypeCounts } from "../app/lib/projects.js";
+import { activeFilterChips, filterProjects, groupProjectsByType, projectHasDatabase, projectTypeCounts, statusFilters, typeFilterLabel } from "../app/lib/projects.js";
 
 const SITES = [
 	{ domain: "blog", type: "wordpress", running: true },
@@ -58,4 +58,39 @@ test("projectHasDatabase follows the database admin link, running or not", () =>
 	assert.equal(projectHasDatabase({ url: "https://dev.php.local" }), false);
 	assert.equal(projectHasDatabase({ urls: [] }), false);
 	assert.equal(projectHasDatabase(null), false);
+});
+
+test("statusFilters hides Building and Archived until they apply", () => {
+	const stats = { total: 3, running: 1, building: 0, stopped: 2, archived: 0 };
+	assert.deepEqual(
+		statusFilters(stats).map((item) => [item.id, item.count]),
+		[["all", 3], ["running", 1], ["stopped", 2]],
+	);
+	assert.deepEqual(
+		statusFilters({ ...stats, building: 1 }).map((item) => item.id),
+		["all", "running", "building", "stopped"],
+	);
+	assert.deepEqual(
+		statusFilters(stats, "archived").map((item) => [item.id, item.count]),
+		[["all", 3], ["running", 1], ["stopped", 2], ["archived", 0]],
+		"a saved choice stays visible so it can be switched off",
+	);
+	assert.deepEqual(statusFilters(null).map((item) => item.count), [0, 0, 0]);
+});
+
+test("typeFilterLabel names the selection", () => {
+	assert.equal(typeFilterLabel([]), "All types");
+	assert.equal(typeFilterLabel(["wordpress"]), "wordpress");
+	assert.equal(typeFilterLabel(["wordpress", "php", "nextjs"]), "3 types");
+});
+
+test("activeFilterChips lists every filter that hides sites", () => {
+	assert.deepEqual(activeFilterChips({}), []);
+	assert.deepEqual(activeFilterChips({ filter: "all", types: [], query: "  " }), []);
+	assert.deepEqual(activeFilterChips({ filter: "running", types: ["wordpress", "php"], query: " blog " }), [
+		{ key: "status", label: "Running" },
+		{ key: "type:wordpress", label: "wordpress" },
+		{ key: "type:php", label: "php" },
+		{ key: "query", label: "“blog”" },
+	]);
 });

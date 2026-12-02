@@ -8,7 +8,11 @@ function formatBytes(bytes) {
 	return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
-/* Summary row above the site cards: counts plus live CPU and memory totals with glow charts. */
+/*
+ * One line of live numbers next to the Sites title: sites running, containers up, and
+ * CPU and memory with a small sparkline. Hovering (or focusing) CPU or memory shows the
+ * full 5-minute chart. Replaces the four large tiles that used to sit above the toolbar.
+ */
 export default function SummaryStats({ projects, history }) {
 	if (!projects) return null;
 	const sites = projects.length;
@@ -18,52 +22,60 @@ export default function SummaryStats({ projects, history }) {
 	const stats = projects.filter((item) => item.running && item.resources).map((item) => item.resources);
 	const cpu = stats.reduce((sum, item) => sum + (Number(item.cpuValue) || 0), 0);
 	const mem = stats.reduce((sum, item) => sum + (Number(item.memValue) || 0), 0);
-	const sampled = (history?.cpu || []).length;
+	const sampled = (history?.cpu || []).length > 1;
 
 	return (
-		<section className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Summary">
-			<Tile label="Sites running" value={`${running}`} suffix={` / ${sites}`}>
-				<Segments on={running} total={sites} tone="ok" />
-			</Tile>
-			<Tile label="Containers up" value={`${servicesUp}`} suffix={` / ${services.length}`}>
-				<Segments on={servicesUp} total={services.length} tone="c3" />
-			</Tile>
-			<Tile label="CPU" value={`${cpu.toFixed(cpu >= 10 ? 0 : 1)}%`} note={sampled > 1 ? "all sites · 5 min" : "waiting for samples"}>
-				<GlowChart values={history?.cpu || []} tone="c1" height={40} />
-			</Tile>
-			<Tile label="Memory" value={formatBytes(mem)} note={sampled > 1 ? "all sites · 5 min" : "waiting for samples"}>
-				<GlowChart values={history?.mem || []} tone="c2" height={40} />
-			</Tile>
-		</section>
+		<ul className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0" aria-label="Summary">
+			<Chip>
+				<span className={`h-2 w-2 rounded-full ${running ? "bg-ok" : "bg-muted/50"}`} aria-hidden />
+				<span className="tabular-nums text-fg">{running}</span> of {sites} running
+			</Chip>
+			<Chip>
+				<span className="tabular-nums text-fg">{servicesUp}</span> of {services.length} containers
+			</Chip>
+			<ChartChip
+				label="CPU"
+				value={`${cpu.toFixed(cpu >= 10 ? 0 : 1)}%`}
+				values={history?.cpu || []}
+				tone="c1"
+				sampled={sampled}
+			/>
+			<ChartChip label="Memory" value={formatBytes(mem)} values={history?.mem || []} tone="c2" sampled={sampled} />
+		</ul>
 	);
 }
 
-function Tile({ label, value, suffix = "", note = "", children }) {
+function Chip({ children }) {
 	return (
-		<div className="flex min-w-0 flex-col rounded-xl border border-line bg-panel/80 px-4 pb-2 pt-3">
-			<p className="m-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{label}</p>
-			<p className="m-0 mt-1 font-mono text-2xl tabular-nums text-fg">
-				{value}
-				{suffix ? <span className="text-base text-muted">{suffix}</span> : null}
-			</p>
-			{note ? <p className="m-0 text-[11px] text-muted">{note}</p> : null}
-			<div className="mt-auto pt-2">{children}</div>
-		</div>
+		<li className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-panel/80 px-2.5 text-[12px] text-muted">
+			{children}
+		</li>
 	);
 }
 
-function Segments({ on, total, tone }) {
-	if (!total) return <div className="h-10" />;
-	const cells = Array.from({ length: Math.min(total, 24) }, (_, i) => i < Math.round((on / total) * Math.min(total, 24)));
+function ChartChip({ label, value, values, tone, sampled }) {
 	return (
-		<div className="flex h-10 items-end gap-1 pb-1">
-			{cells.map((lit, i) => (
-				<span
-					key={i}
-					className={`h-3 flex-1 rounded-sm ${lit ? "" : "bg-raised"}`}
-					style={lit ? { background: `rgb(var(--${tone}))`, boxShadow: `0 0 8px rgb(var(--${tone}) / 0.7)` } : undefined}
-				/>
-			))}
-		</div>
+		<li
+			tabIndex={0}
+			className="group relative inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-panel/80 px-2.5 text-[12px] text-muted outline-none focus-visible:border-accent/50"
+		>
+			{label} <span className="font-mono tabular-nums text-fg">{value}</span>
+			<span className="w-10" aria-hidden>
+				<GlowChart values={values} tone={tone} height={14} />
+			</span>
+			<div
+				role="tooltip"
+				className="pointer-events-none invisible absolute left-0 top-[calc(100%+0.4rem)] z-30 w-64 rounded-xl border border-line bg-panel p-3 opacity-0 shadow-card transition group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+			>
+				<div className="flex items-baseline justify-between gap-2">
+					<span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{label}</span>
+					<span className="font-mono text-lg tabular-nums text-fg">{value}</span>
+				</div>
+				<p className="m-0 text-[11px] text-muted">{sampled ? "All running sites, last 5 minutes" : "Waiting for samples"}</p>
+				<div className="mt-2">
+					<GlowChart values={values} tone={tone} height={48} />
+				</div>
+			</div>
+		</li>
 	);
 }

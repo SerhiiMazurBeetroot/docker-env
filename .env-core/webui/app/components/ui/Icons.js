@@ -76,33 +76,7 @@ export function IconClose({ className = "h-4 w-4" }) {
 	);
 }
 
-export function IconExpand({ className = "h-2.5 w-3.5" }) {
-	return (
-		<svg viewBox="0 0 9 6" className={className} fill="currentColor" aria-hidden>
-			<path fillRule="evenodd" d="M8 6c.412 0 .647-.47.4-.8L4.9.533a.5.5 0 0 0-.8 0L.6 5.2C.353 5.53.588 6 1 6h7Z" />
-		</svg>
-	);
-}
-
-export function IconCollapse({ className = "h-2.5 w-3.5" }) {
-	return (
-		<svg viewBox="0 0 9 6" className={className} fill="currentColor" aria-hidden>
-			<path fillRule="evenodd" d="M8 0c.412 0 .647.47.4.8L4.9 5.467a.5.5 0 0 1-.8 0L.6.8C.353.47.588 0 1 0h7Z" />
-		</svg>
-	);
-}
-
 // Two labelled sections of blocks: the "Group by type" switch.
-export function IconGroup({ className = "h-3.5 w-3.5" }) {
-	return (
-		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-			<path d="M2.5 3h4M2.5 9.5h4" strokeLinecap="round" />
-			<rect x="2.5" y="4.8" width="11" height="2.6" rx="0.9" />
-			<rect x="2.5" y="11.3" width="11" height="2.6" rx="0.9" />
-		</svg>
-	);
-}
-
 export function IconChevron({ className = "h-3 w-3" }) {
 	return (
 		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
@@ -159,6 +133,24 @@ export function IconUpload({ className = "h-3.5 w-3.5" }) {
 	return (
 		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
 			<path d="M8 10.5V3M4.8 6.2 8 3l3.2 3.2M3 13h10" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	);
+}
+
+export function IconFilter({ className = "h-3.5 w-3.5" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+			<path d="M2.5 3.5h11L9.2 8.6v3.6l-2.4 1.3V8.6z" strokeLinejoin="round" />
+		</svg>
+	);
+}
+
+export function IconSliders({ className = "h-3.5 w-3.5" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+			<path d="M3 4.5h10M3 11.5h10" strokeLinecap="round" />
+			<circle cx="6" cy="4.5" r="1.6" fill="rgb(var(--panel))" />
+			<circle cx="10" cy="11.5" r="1.6" fill="rgb(var(--panel))" />
 		</svg>
 	);
 }

@@ -225,3 +225,31 @@ export function projectStats(projects) {
 		archived: list.filter((item) => isArchived(item)).length,
 	};
 }
+
+// Status options for the toolbar. Building and Archived only show when a site is in that
+// state, or when one is the saved choice, so it can always be switched off again.
+export const STATUS_LABELS = { all: "All", running: "Running", building: "Building", stopped: "Stopped", archived: "Archived" };
+
+export function statusFilters(stats, current = "all") {
+	const counts = stats || {};
+	return ["all", "running", "building", "stopped", "archived"]
+		.filter((id) => !(id === "building" || id === "archived") || (counts[id] || 0) > 0 || current === id)
+		.map((id) => ({ id, label: STATUS_LABELS[id], count: id === "all" ? counts.total || 0 : counts[id] || 0 }));
+}
+
+// Text on the Type button: "All types", the one picked type, or "3 types".
+export function typeFilterLabel(activeTypes = []) {
+	if (!activeTypes.length) return "All types";
+	if (activeTypes.length === 1) return activeTypes[0];
+	return `${activeTypes.length} types`;
+}
+
+// One removable chip per active filter, for the "Showing X of Y" line.
+export function activeFilterChips({ filter = "all", types = [], query = "" } = {}) {
+	const chips = [];
+	if (filter && filter !== "all") chips.push({ key: "status", label: STATUS_LABELS[filter] || filter });
+	for (const type of types) chips.push({ key: `type:${type}`, label: type });
+	const text = String(query || "").trim();
+	if (text) chips.push({ key: "query", label: `“${text}”` });
+	return chips;
+}

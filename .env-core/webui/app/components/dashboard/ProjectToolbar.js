@@ -1,11 +1,20 @@
-import BulkMenu from "./BulkMenu";
-import ExpandAllButton from "./ExpandAllButton";
-import GroupByTypeButton from "./GroupByTypeButton";
-import { IconSearch } from "../ui/Icons";
-import { typeTone } from "../../lib/projects";
+"use client";
 
+import { useCallback, useRef, useState } from "react";
+import BulkMenu from "./BulkMenu";
+import { useDisplay } from "../display/DisplayProvider";
+import { IconCheck, IconChevron, IconClose, IconFilter, IconSearch, IconSliders } from "../ui/Icons";
+import useDismiss from "../ui/useDismiss";
+import { activeFilterChips, statusFilters, typeFilterLabel, typeTone } from "../../lib/projects";
+
+/*
+ * Find and narrow down the site list, in one row:
+ *   search · status (pick one) · type (pick any) ······ start / stop · view
+ * A second line appears only while a filter is on: "Showing 1 of 3 sites" with one
+ * removable chip per filter, so it is always clear why a site is missing.
+ */
 export default function ProjectToolbar({
-	filters,
+	stats,
 	filter,
 	onFilter,
 	typeCounts = [],
@@ -19,85 +28,231 @@ export default function ProjectToolbar({
 	types = [],
 	busy = "",
 	onBulk,
+	shown = 0,
 }) {
+	const statuses = statusFilters(stats, filter);
+	const chips = activeFilterChips({ filter, types: activeTypes, query });
+
+	function removeChip(key) {
+		if (key === "status") onFilter("all");
+		else if (key === "query") onQuery("");
+		else if (key.startsWith("type:")) onToggleType?.(key.slice(5));
+	}
+
+	function clearAll() {
+		onFilter("all");
+		onQuery("");
+		onClearTypes?.();
+	}
+
 	return (
-		<div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+		<div className="mb-10">
 			<div className="flex flex-wrap items-center gap-2">
-				{filters.map((item) => (
-					<button
-						key={item.id}
-						type="button"
-						onClick={() => onFilter(item.id)}
-						className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-							filter === item.id
-								? "bg-fg text-ink"
-								: "bg-fg/5 text-muted hover:bg-fg/10 hover:text-fg"
-						}`}
-					>
-						{item.label}
-						<span className="ml-1.5 opacity-70">{loading ? "…" : item.count}</span>
-					</button>
-				))}
-				{/* Type chips: same colours as the card badges. Hidden with a single type, where
-				    they could only show everything or nothing. None selected = every type. */}
-				{typeCounts.length > 1 ? (
-					<>
-						<span aria-hidden className="mx-1 hidden h-5 w-px bg-line sm:block" />
-						<div role="group" aria-label="Filter by type" className="flex flex-wrap items-center gap-1.5">
-							{typeCounts.map(({ type, count }) => {
-								const on = activeTypes.includes(type);
-								const dimmed = activeTypes.length > 0 && !on;
-								return (
-									<button
-										key={type}
-										type="button"
-										aria-pressed={on}
-										onClick={() => onToggleType?.(type)}
-										title={on ? `Stop filtering by ${type}` : `Show ${type} sites`}
-										className={`rounded-full px-2.5 py-1 font-mono text-[12px] font-medium transition ${typeTone(type)} ${
-											on ? "ring-1 ring-current" : ""
-										} ${dimmed ? "opacity-50 hover:opacity-100" : "hover:brightness-125"}`}
-									>
-										{type}
-										<span className="ml-1.5 opacity-70">{count}</span>
-									</button>
-								);
-							})}
-							{activeTypes.length ? (
-								<button
-									type="button"
-									onClick={onClearTypes}
-									className="px-1.5 text-xs font-medium text-muted hover:text-fg"
-								>
-									Clear
-								</button>
-							) : null}
-						</div>
-					</>
-				) : null}
-			</div>
-			<div className="flex w-full items-center gap-2 lg:ml-auto lg:w-auto">
-				<label className="relative block min-w-0 flex-1 lg:w-72">
-					<span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+				<label className="relative block w-full min-w-0 sm:w-64">
+					<span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
 						<IconSearch />
 					</span>
 					<input
 						value={query}
 						onChange={(event) => onQuery(event.target.value)}
-						placeholder="Search domain, type…"
+						placeholder="Search sites"
+						aria-label="Search sites by name, type or container"
 						className="h-9 w-full rounded-xl border border-line bg-panel pl-10 pr-3 text-sm text-fg outline-none placeholder:text-muted/70 focus:border-accent/50"
 					/>
 				</label>
-				<BulkMenu
-					projects={projects}
-					types={types}
-					loading={loading}
-					busy={busy}
-					onBulk={onBulk}
-				/>
-				<GroupByTypeButton available={typeCounts.length > 1} />
-				<ExpandAllButton />
+
+				<div role="group" aria-label="Status" className="inline-flex h-9 items-center rounded-xl border border-line bg-panel p-0.5">
+					{statuses.map((item) => {
+						const on = filter === item.id;
+						return (
+							<button
+								key={item.id}
+								type="button"
+								aria-pressed={on}
+								onClick={() => onFilter(item.id)}
+								className={`inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition ${
+									on ? "bg-fg text-ink" : "text-muted hover:text-fg"
+								}`}
+							>
+								{item.label}
+								<span className={`tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{loading ? "…" : item.count}</span>
+							</button>
+						);
+					})}
+				</div>
+
+				{/* One type means nothing to filter, unless a saved choice still needs switching off. */}
+				{typeCounts.length > 1 || activeTypes.length ? (
+					<TypeMenu typeCounts={typeCounts} activeTypes={activeTypes} onToggle={onToggleType} onClear={onClearTypes} />
+				) : null}
+
+				<div className="ml-auto flex items-center gap-2">
+					<BulkMenu projects={projects} types={types} loading={loading} busy={busy} onBulk={onBulk} />
+					<ViewMenu canGroup={typeCounts.length > 1} />
+				</div>
 			</div>
+
+			{chips.length && !loading ? (
+				<div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13px] text-muted" role="status">
+					<span>
+						Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
+						<span className="tabular-nums text-fg">{stats?.total || 0}</span> sites
+					</span>
+					{chips.map((chip) => (
+						<button
+							key={chip.key}
+							type="button"
+							onClick={() => removeChip(chip.key)}
+							title={`Remove filter: ${chip.label}`}
+							className="inline-flex h-6 items-center gap-1 rounded-full bg-accent/15 pl-2.5 pr-1.5 text-[12px] font-medium text-accent hover:bg-accent/25"
+						>
+							{chip.label}
+							<IconClose className="h-3 w-3" />
+						</button>
+					))}
+					<button type="button" onClick={clearAll} className="px-1 text-[12px] font-semibold text-muted hover:text-fg">
+						Clear all
+					</button>
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+function TypeMenu({ typeCounts, activeTypes, onToggle, onClear }) {
+	const [open, setOpen] = useState(false);
+	const root = useRef(null);
+	const close = useCallback(() => setOpen(false), []);
+	useDismiss(open, root, close);
+	const active = activeTypes.length > 0;
+
+	return (
+		<div className="relative" ref={root}>
+			<button
+				type="button"
+				aria-haspopup="true"
+				aria-expanded={open}
+				onClick={() => setOpen((value) => !value)}
+				className={`inline-flex h-9 items-center gap-1.5 rounded-xl border bg-panel px-3 text-[13px] font-medium transition hover:border-accent/40 ${
+					active ? "border-accent/50 text-accent" : "border-line text-fg"
+				}`}
+			>
+				<IconFilter />
+				<span className="text-muted">Type:</span>
+				<span className={active && activeTypes.length === 1 ? "font-mono text-[12px]" : ""}>{typeFilterLabel(activeTypes)}</span>
+				<IconChevron className={`h-3 w-3 text-muted transition ${open ? "rotate-180" : ""}`} />
+			</button>
+			{open ? (
+				<div className="absolute left-0 top-[calc(100%+0.4rem)] z-30 w-60 rounded-xl border border-line bg-panel p-1.5 shadow-card">
+					<p className="m-0 px-2 pb-1.5 pt-1 text-[11px] text-muted">Show these types. None picked shows all.</p>
+					<ul className="m-0 grid list-none gap-0.5 p-0" role="group" aria-label="Project types">
+						{typeCounts.map(({ type, count }) => {
+							const on = activeTypes.includes(type);
+							return (
+								<li key={type}>
+									<button
+										type="button"
+										aria-pressed={on}
+										onClick={() => onToggle?.(type)}
+										className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-fg/5"
+									>
+										<span
+											className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+												on ? "border-accent bg-accent text-ink" : "border-line"
+											}`}
+										>
+											{on ? <IconCheck className="h-3 w-3" /> : null}
+										</span>
+										<span className={`rounded-md px-2 py-0.5 font-mono text-[12px] font-medium ${typeTone(type)}`}>{type}</span>
+										<span className="ml-auto text-[12px] tabular-nums text-muted">{count}</span>
+									</button>
+								</li>
+							);
+						})}
+					</ul>
+					{active ? (
+						<button
+							type="button"
+							onClick={() => {
+								onClear?.();
+								close();
+							}}
+							className="mt-1 w-full rounded-lg border-t border-line px-2 py-1.5 text-left text-[12px] font-semibold text-muted hover:text-fg"
+						>
+							Show all types
+						</button>
+					) : null}
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+// Layout options that used to be two separate buttons: group by type, expand / collapse.
+function ViewMenu({ canGroup }) {
+	const { density, groupByType, setGroupByType, expandAll, setExpandAll } = useDisplay();
+	const [open, setOpen] = useState(false);
+	const root = useRef(null);
+	const close = useCallback(() => setOpen(false), []);
+	useDismiss(open, root, close);
+
+	const showGroup = canGroup || groupByType;
+	// Comfortable cards always show containers and links, so there is nothing to expand.
+	const showExpand = density !== "comfortable";
+	if (!showGroup && !showExpand) return null;
+
+	return (
+		<div className="relative" ref={root}>
+			<button
+				type="button"
+				aria-haspopup="true"
+				aria-expanded={open}
+				onClick={() => setOpen((value) => !value)}
+				title="View options"
+				className={`inline-flex h-9 items-center gap-1.5 rounded-xl border bg-panel px-3 text-[13px] font-medium transition hover:border-accent/40 hover:text-accent ${
+					groupByType ? "border-accent/50 text-accent" : "border-line text-fg"
+				}`}
+			>
+				<IconSliders />
+				View
+				<IconChevron className={`h-3 w-3 text-muted transition ${open ? "rotate-180" : ""}`} />
+			</button>
+			{open ? (
+				<div className="absolute right-0 top-[calc(100%+0.4rem)] z-30 w-56 rounded-xl border border-line bg-panel p-1.5 shadow-card">
+					{showGroup ? (
+						<button
+							type="button"
+							aria-pressed={groupByType}
+							onClick={() => setGroupByType(!groupByType)}
+							className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-fg/5"
+						>
+							<span
+								className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+									groupByType ? "border-accent bg-accent text-ink" : "border-line"
+								}`}
+							>
+								{groupByType ? <IconCheck className="h-3 w-3" /> : null}
+							</span>
+							Group by type
+						</button>
+					) : null}
+					{showExpand ? (
+						<button
+							type="button"
+							onClick={() => {
+								setExpandAll(!expandAll);
+								close();
+							}}
+							className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-fg/5"
+						>
+							<span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-muted">
+								<IconChevron className={`h-3 w-3 ${expandAll ? "rotate-180" : ""}`} />
+							</span>
+							{expandAll ? "Collapse all cards" : "Expand all cards"}
+						</button>
+					) : null}
+				</div>
+			) : null}
 		</div>
 	);
 }
