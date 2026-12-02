@@ -153,7 +153,43 @@ docker_nginx_env() {
 	docker_nginx_set_env_key "$DIR_NGINX/.env" "ENV_DIR" "${ENV_DIR:-}"
 	docker_nginx_set_env_key "$DIR_NGINX/.env" "DOCKER_ENV_DIR" "${ENV_DIR:-}"
 	docker_nginx_hosts_mount
+	docker_nginx_timezone
 	webui_sync_auth_env || true
+}
+
+# A zone name such as Europe/Kyiv, America/New_York or UTC. Nothing else is passed on.
+is_timezone_name() {
+	[[ "${1:-}" =~ ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$ ]]
+}
+
+# The host's time zone name, or nothing when it cannot be found.
+# Order: $TZ, the /etc/localtime link (macOS, most Linux), /etc/timezone, timedatectl.
+# HOST_LOCALTIME_FILE and HOST_TIMEZONE_FILE exist for tests.
+host_timezone() {
+	local localtime="${HOST_LOCALTIME_FILE:-/etc/localtime}"
+	local zonefile="${HOST_TIMEZONE_FILE:-/etc/timezone}"
+	local zone="" target
+
+	if is_timezone_name "${TZ:-}"; then
+		zone="$TZ"
+	elif target=$(readlink "$localtime" 2>/dev/null) && [[ "$target" == *zoneinfo/* ]]; then
+		zone="${target##*zoneinfo/}"
+	elif [[ -r "$zonefile" ]]; then
+		zone=$(head -n 1 "$zonefile" | tr -d '[:space:]')
+	elif command -v timedatectl >/dev/null 2>&1; then
+		zone=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+	fi
+
+	is_timezone_name "$zone" && printf '%s' "$zone"
+}
+
+# The Web UI runs scripts in its container, which is on UTC. Give it the host's zone,
+# so backup names and log times match the terminal. Unknown zone: it stays on UTC.
+docker_nginx_timezone() {
+	local zone
+	zone=$(host_timezone || true)
+	[[ -n "$zone" ]] || return 0
+	docker_nginx_set_env_key "$DIR_NGINX/.env" "WEBUI_TZ" "$zone"
 }
 
 # OrbStack's /etc/hosts mount is the Linux VM file. Point the Web UI at macOS /etc/hosts.

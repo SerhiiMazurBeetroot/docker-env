@@ -49,6 +49,8 @@ services:
       ENV_DIR: ${ENV_DIR}
       DOCKER_ENV_DIR: ${ENV_DIR}
       WEBUI_TOKEN: ${WEBUI_TOKEN}
+      # Host time zone (set by docker_nginx_env), so backup names use local time.
+      TZ: ${WEBUI_TZ:-UTC}
       WEBUI_HOST: 0.0.0.0
       WEBUI_PORT: "7777"
       PORT: "7777"
