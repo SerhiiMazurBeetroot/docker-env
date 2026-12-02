@@ -140,6 +140,7 @@ nextjs_local_start() {
 	fi
 
 	ECHO_YELLOW "Starting local Next.js on https://${DOMAIN_FULL}"
+	docker_images_require || return 1
 	docker_compose_runner "up -d" || return 1
 
 	# mkcert writes the cert a few seconds after VIRTUAL_HOST appears.

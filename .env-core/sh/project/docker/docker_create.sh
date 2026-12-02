@@ -163,6 +163,12 @@ docker_create_project() {
 	ECHO_TEXT "Starting Container"
 	EMPTY_LINE
 
+	# A missing image fails here in seconds, before any pull or build.
+	if ! docker_images_require "${CREATE_COMPOSE_DIR:-${PROJECT_DOCKER_DIR:-}}"; then
+		docker_create_rollback
+		return 1
+	fi
+
 	if ! docker_compose_runner "${CREATE_COMPOSE_CMD:-up -d}" "${CREATE_COMPOSE_DIR:-}"; then
 		docker_create_rollback
 		return 1

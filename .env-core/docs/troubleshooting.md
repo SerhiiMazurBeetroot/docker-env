@@ -43,7 +43,20 @@ docker-env port list
 docker-env port kill 3001
 ```
 
+A port held by a container docker-env does not manage also shows in the Web UI under **Status → Not managed**, with a **Stop** button (see [Web UI](web-ui.md#containers-docker-env-does-not-manage)).
+
 `docker-env port kill` with no port shows a picker for ports 3000–3999 (dev servers). The same tools are in **4 Helpers → 6 Ports**. Needs `lsof`.
+
+## Image is not published
+
+Before `docker compose up`, creating a site (and starting a local Next.js site) checks that every image it needs can be pulled: each service image, and the `FROM` images of each Dockerfile, with the build arguments filled in. It stops with, for example:
+
+```text
+Image node:27-alpine is not published. Pick another Node.js version.
+Image some/tool:1 has no build for this computer (arm64).
+```
+
+Pick another version and create the site again; nothing is left behind. Images already on your machine are not checked. On Apple Silicon, images with only an Intel (amd64) build pass, because Docker Desktop runs them through emulation. When Docker Hub or another registry gives no answer (offline, rate limit, private image), the check only warns and the create goes on.
 
 ## Browser says the certificate is invalid
 
