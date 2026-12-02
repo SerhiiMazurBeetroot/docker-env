@@ -33,7 +33,9 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 
 ## What it can do
 
-- Filter and search projects (saved in the browser)
+- Search sites, and narrow the list by status (All, Running, Stopped; Building and Archived appear when a site is in that state) and by type (pick any number in **Type**). While a filter is on, a line under the toolbar shows how many sites are hidden and lets you remove each filter. Filters are saved in the browser.
+- See live totals next to the title: sites running, containers up, CPU and memory. Hover CPU or memory for the last 5 minutes.
+- **Start / stop** starts or stops several sites at once; **View** groups the list by type and expands or collapses all cards
 - Start, restart, rebuild, stop, delete a project
 - Expand services, copy URLs (does not auto-open tabs)
 - Toggle extra `/etc/hosts` names when the container can write the hosts file
@@ -48,14 +50,14 @@ Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database*
 **Backups**
 
 - **Back up now** saves a copy of the database as `dump-<db>-<date>.sql` in the site's dump folder (`wp-database/` for WordPress, `database/` for the others). The date is in your computer's time zone, the same as a backup from the terminal. The Web UI picks the zone up when the Nginx proxy starts (`WEBUI_TZ` in `.env-core/system/nginx/.env`); if it can't find one, it uses UTC.
-- **Upload a .sql file** adds a dump from your computer to that folder. A name that is already taken gets a `-1`, `-2`, … suffix.
-- **Saved copies** lists the files, newest first. **Restore** replaces the site's database with that copy after you confirm. The download and trash icons save or remove the file.
+- **Upload a dump** adds a `.sql` or gzip-compressed `.sql.gz` file from your computer to that folder. A name that is already taken gets a `-1`, `-2`, … suffix. A `.sql.gz` that is not really gzip-compressed is refused.
+- **Saved copies** lists the files, newest first. **Restore** replaces the site's database with that copy after you confirm. The download and trash icons save or remove the file. A `.sql.gz` is checked and unpacked to a temporary file for the restore, which is removed afterwards, so the disk needs room for the unpacked size while it runs.
 
 **Search & replace** changes a piece of text everywhere in the database, for example `https://example.com` to `https://dev.blog.local` after restoring a copy from another server. **Review change** shows what will happen before you confirm. WordPress uses `wp search-replace`, so serialized data stays valid.
 
-**Activity** lists the recent tasks run on the site, newest first, with their time, how long they took, and their full output. A running task shows its output live. Restore and search & replace switch to this tab when they start. The list is kept in this browser, so it survives closing the window and reloading the page: the last 20 tasks per site, each log cut to its last 20,000 characters. **Clear** removes a site's list. A task that was still running when the page reloaded shows as interrupted, because its result never reached the browser; check the saved copies or run it again.
+**Activity** lists the recent tasks run on the site, newest first, with their time, how long they took, and their full output. A running task shows its output live. Restore and search & replace switch to this tab when they start. The list is kept in this browser, so it survives closing the window and reloading the page: the last 20 tasks per site, each log cut to its last 20,000 characters. **Clear** removes a site's list. Reloading or closing the page does not stop a running task: it runs to the end on the server. When you open the window again, a task that is still running shows its output so far and keeps updating, and one that ended meanwhile shows its result. Only if the Web UI itself restarted in between is the result unknown; the entry then says so.
 
-On the other tabs, a bar under the tabs shows the latest task and whether it worked. **View log** opens it in Activity. Back up, restore and search & replace need the site to be running. Each new backup keeps the newest 5 `.sql` files in the folder (set `BACKUP_KEEP` to change it), uploads included, so download a copy you need to keep before you take more backups.
+On the other tabs, a bar under the tabs shows the latest task and whether it worked. **View log** opens it in Activity. Back up, restore and search & replace need the site to be running. Each new backup keeps the newest 5 backups in the folder (set `BACKUP_KEEP` to change it) and removes older ones. Only files named like a backup (`dump-<db>-<date>.sql`) count: uploads, terminal exports with a name of their own such as `db.sql`, and anything else in the folder are never removed.
 
 The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. Settings → **Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
 

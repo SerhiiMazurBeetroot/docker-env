@@ -369,13 +369,6 @@ export default function Dashboard() {
 			return live.includes(type) ? live.filter((item) => item !== type) : [...live, type];
 		});
 	}
-	const filters = [
-		{ id: "all", label: "All", count: stats.total },
-		{ id: "running", label: "Running", count: stats.running },
-		{ id: "building", label: "Building", count: stats.building },
-		{ id: "stopped", label: "Stopped", count: stats.stopped },
-		{ id: "archived", label: "Archived", count: stats.archived },
-	];
 
 	const consoleProps = {
 		mode: consoleMode,
@@ -397,11 +390,16 @@ export default function Dashboard() {
 	return (
 		<AppShell active={view} badges={{ activity: runningTasks || null }}>
 			<main className="w-full px-4 pb-8 pt-6 sm:px-8">
-				<header className="mb-5 flex flex-wrap items-end gap-3">
+				<header className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
 					<div className="min-w-0">
 						<p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">{VIEWS[view].eyebrow}</p>
 						<h2 className="m-0 mt-1 font-display text-3xl font-semibold">{VIEWS[view].title}</h2>
 					</div>
+					{view === "sites" ? (
+						<div className="pb-1">
+							<SummaryStats projects={projects} history={history} />
+						</div>
+					) : null}
 					{view === "sites" ? (
 						<button
 							type="button"
@@ -418,9 +416,9 @@ export default function Dashboard() {
 				{view === "sites" ? (
 					<>
 						<SetupChecklist setup={setup} loading={loading} busy={busy} onHosts={runHosts} />
-						<SummaryStats projects={projects} history={history} />
 						<ProjectToolbar
-							filters={filters}
+							stats={stats}
+							shown={visible.length}
 							filter={filter}
 							onFilter={setFilter}
 							typeCounts={typeCounts}
