@@ -6,13 +6,45 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # Database tools for the Web UI project drawer.
 #   db info    <domain>                    JSON: database type, name, dump folder, container state
 #   db backup  <domain>                    dump-<db>-<timestamp>.sql into the dump folder
-#   db import  <domain> <file>             restore one dump file from the dump folder
+#   db import  <domain> <file>             restore one dump file (.sql or .sql.gz) from the dump folder
 #   db replace <domain> <search> <replace> one search-replace pass, no prompts
 # Dumps live in PROJECT_DATABASE_DIR, the same folder the terminal menu uses.
 
-# A plain file name in the dump folder: no path parts, ends in .sql.
+# A plain file name in the dump folder: no path parts, ends in .sql or .sql.gz.
 webui_db_file_is_safe() {
-	[[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.sql$ ]]
+	[[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.sql(\.gz)?$ && "${1:-}" != *..* ]]
+}
+
+# Folder (inside the dump folder) for a .sql.gz unpacked for one restore. Removed afterwards.
+WEBUI_DB_UNPACK_DIR=".restore-tmp"
+
+# Sets WEBUI_DB_RESTORE_FILE to the file database_import should load, relative to the
+# dump folder. A .sql is used as it is; a .sql.gz is checked and unpacked first.
+webui_db_unpack_dump() {
+	local file="${1:-}"
+	local dir="${PROJECT_DATABASE_DIR:-}"
+	local out
+
+	WEBUI_DB_RESTORE_FILE=""
+	if [[ "$file" != *.sql.gz ]]; then
+		WEBUI_DB_RESTORE_FILE="$file"
+		return 0
+	fi
+
+	if ! gzip -t "$dir/$file" 2>/dev/null; then
+		ECHO_ERROR "$file is damaged or is not gzip-compressed"
+		return 1
+	fi
+
+	mkdir -p "$dir/$WEBUI_DB_UNPACK_DIR"
+	out="$WEBUI_DB_UNPACK_DIR/${file%.gz}"
+	ECHO_YELLOW "Unpacking $file..."
+	if ! gzip -dc "$dir/$file" >"$dir/$out"; then
+		rm -rf "${dir:?}/$WEBUI_DB_UNPACK_DIR"
+		ECHO_ERROR "Could not unpack $file. Check that there is enough free disk space."
+		return 1
+	fi
+	WEBUI_DB_RESTORE_FILE="$out"
 }
 
 webui_db_require() {
@@ -92,7 +124,16 @@ webui_db_import() {
 	fi
 
 	ECHO_YELLOW "Restoring ${file} into ${DOMAIN_NAME}..."
-	DB_IMPORT_FILE="$file" database_import
+	webui_db_unpack_dump "$file" || return 1
+
+	local status=0
+	DB_IMPORT_FILE="$WEBUI_DB_RESTORE_FILE" database_import || status=$?
+
+	# The unpacked copy is only for this restore, whether it worked or not.
+	if [[ "$WEBUI_DB_RESTORE_FILE" != "$file" ]]; then
+		rm -rf "${PROJECT_DATABASE_DIR:?}/$WEBUI_DB_UNPACK_DIR"
+	fi
+	return "$status"
 }
 
 webui_db_replace() {

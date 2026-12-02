@@ -1,7 +1,7 @@
 import fs from "fs";
 import { Readable } from "stream";
 import { NextResponse } from "next/server";
-import { dumpPath } from "../../../../../../../lib/cli/database.js";
+import { dumpPath, isCompressedDump } from "../../../../../../../lib/cli/database.js";
 import { readDatabaseInfo } from "../../../../../../../lib/cli";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export async function GET(request, props) {
 	const stat = fs.statSync(/*turbopackIgnore: true*/ found.file);
 	return new Response(Readable.toWeb(fs.createReadStream(/*turbopackIgnore: true*/ found.file)), {
 		headers: {
-			"Content-Type": "application/sql",
+			"Content-Type": isCompressedDump(found.name) ? "application/gzip" : "application/sql",
 			"Content-Length": String(stat.size),
 			"Content-Disposition": `attachment; filename="${found.name}"`,
 			"Cache-Control": "no-store",
