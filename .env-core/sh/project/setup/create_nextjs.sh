@@ -45,7 +45,7 @@ create_nextjs_app() {
 		ECHO_INFO "Installing [$DOMAIN_FULL] v.$NEXTJS_VERSION locally..."
 
 		#GET PORT
-		get_all_ports
+		get_all_ports || return 1
 		export PORT_FRONT=$PORT
 
 		get_project_dir "skip_question"

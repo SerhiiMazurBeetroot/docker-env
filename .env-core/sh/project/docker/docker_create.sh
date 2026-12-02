@@ -116,7 +116,8 @@ docker_create_project() {
 
 	ECHO_INFO "Setting up Docker containers for $DOMAIN_FULL"
 
-	get_all_ports
+	# Before anything is written, so a failure leaves nothing to clean up.
+	get_all_ports || return 1
 	if [[ ${CREATE_SYNC_PORT_FRONT:-0} -eq 1 ]]; then
 		export PORT_FRONT=$PORT
 	fi
