@@ -10,6 +10,8 @@ import {
 	formatBytes,
 	formatDuration,
 	loadActivity,
+	mergeServerTasks,
+	needsServerSync,
 	saveActivity,
 	shortFolder,
 	timeAgo,
@@ -126,3 +128,55 @@ test("broken or odd saved data never breaks the dashboard", () => {
 	const full = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); }, removeItem: () => {} };
 	assert.doesNotThrow(() => saveActivity({ blog: [{ id: 1, kind: "backup", state: "ok" }] }, full));
 });
+
+test("entries cut off by a reload are picked up again from the server", () => {
+	const list = [
+		{ id: 3, kind: "import", state: "interrupted", error: INTERRUPTED_NOTE },
+		{ id: 2, kind: "backup", state: "interrupted", error: INTERRUPTED_NOTE },
+		{ id: 1, kind: "replace", state: "interrupted", error: INTERRUPTED_NOTE },
+		{ id: 9, kind: "backup", state: "running" },
+	];
+	assert.equal(needsServerSync(list), true);
+	const merged = mergeServerTasks(list, [
+		{ taskId: "3", state: "running", log: "Restoring x...\n" },
+		{ taskId: "2", state: "ok", log: "Backup done", ended: 50 },
+		{ taskId: "9", state: "ok", log: "not mine to touch" },
+	]);
+	assert.deepEqual(
+		merged.map((e) => [e.id, e.state, !!e.resumed]),
+		[
+			[3, "running", true],
+			[2, "ok", false],
+			[1, "interrupted", false],
+			[9, "running", false],
+		],
+	);
+	assert.equal(merged[0].log, "Restoring x...\n");
+	assert.equal(merged[0].error, "");
+	assert.equal(merged[1].log, "Backup done");
+	assert.equal(merged[1].ended, 50);
+	assert.equal(merged[2].error, INTERRUPTED_NOTE, "unknown to the server stays interrupted");
+	assert.equal(merged[3].log, undefined, "a task this page runs itself is left alone");
+});
+
+test("a picked-up task finishes, fails, or is lost on a later check", () => {
+	const running = [{ id: 3, kind: "import", state: "running", resumed: true, log: "half" }];
+	assert.equal(needsServerSync(running), true);
+
+	const done = mergeServerTasks(running, [{ taskId: 3, state: "failed", error: "Import failed: x.sql", log: "..." }]);
+	assert.equal(done[0].state, "failed");
+	assert.equal(done[0].error, "Import failed: x.sql");
+	assert.equal(needsServerSync(done), false);
+
+	const coloured = mergeServerTasks(running, [{ taskId: 3, state: "ok", log: "\u001b[0;93mRestoring x.sql \u001b[0m\n\u001b[0;32m[SUCCESS] \u001b[0mdone" }]);
+	assert.equal(coloured[0].log, "Restoring x.sql \n[SUCCESS] done", "colour codes from the server are removed");
+
+	const failedNoError = mergeServerTasks(running, [{ taskId: "3", state: "failed", log: "step\n[ERROR] Database not ready" }]);
+	assert.equal(failedNoError[0].error, "Database not ready", "the reason comes from the log when the server has none");
+
+	const lost = mergeServerTasks(running, []);
+	assert.equal(lost[0].state, "interrupted", "the server restarted mid-task");
+	assert.equal(needsServerSync([{ id: 1, state: "ok" }]), false);
+	assert.deepEqual(mergeServerTasks(null, []), []);
+});
+

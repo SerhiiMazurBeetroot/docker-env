@@ -1,4 +1,4 @@
-import { stripAnsi } from "./logs.js";
+import { stripAnsi, visibleLog } from "./logs.js";
 
 // Helpers for the database modal. Pure functions, unit tested.
 
@@ -71,7 +71,8 @@ export function updateActivity(list, id, patch) {
 // Activity history is kept in this browser (localStorage) so it survives a page reload.
 export const ACTIVITY_STORAGE_KEY = "docker-env-database-activity";
 export const ACTIVITY_LOG_MAX = 20000;
-export const INTERRUPTED_NOTE = "The page was reloaded while this was running, so its result is unknown. Check the saved copies, or run it again.";
+export const INTERRUPTED_NOTE =
+	"This was running when the page reloaded, and the Web UI no longer knows how it ended (it may have restarted since). Check the saved copies, or run it again.";
 
 function browserStorage() {
 	try {
@@ -126,3 +127,38 @@ export function saveActivity(data, storage = browserStorage()) {
 		// Full or blocked storage: the history still works for this page.
 	}
 }
+
+// Entries cut off by a page reload: interrupted ones, and ones picked up again that still run.
+export function needsServerSync(list) {
+	return (list || []).some((entry) => entry.state === "interrupted" || (entry.state === "running" && entry.resumed));
+}
+
+// Brings entries cut off by a reload up to date from the server's task list (GET .../database/tasks):
+// still running -> running again with the output so far; finished -> the real result and log;
+// unknown to the server -> interrupted. Entries this page is running itself are left alone.
+export function mergeServerTasks(list, serverTasks = []) {
+	const byId = new Map((serverTasks || []).map((task) => [String(task.taskId), task]));
+	return (list || []).map((entry) => {
+		const cutOff = entry.state === "interrupted" || (entry.state === "running" && entry.resumed);
+		if (!cutOff) return entry;
+		const task = byId.get(String(entry.id));
+		if (!task) {
+			return entry.state === "interrupted" ? entry : { ...entry, state: "interrupted", resumed: false, error: INTERRUPTED_NOTE };
+		}
+		// The server keeps the raw CLI output; show it the way the live console does (no colour codes).
+		const log = visibleLog(task.log || "");
+		if (task.state === "running") {
+			return { ...entry, state: "running", resumed: true, error: "", log };
+		}
+		const failed = task.state !== "ok";
+		return {
+			...entry,
+			state: failed ? "failed" : "ok",
+			resumed: false,
+			ended: task.ended || Date.now(),
+			log,
+			error: failed ? task.error || failureReason(task.log) || "Failed" : "",
+		};
+	});
+}
+

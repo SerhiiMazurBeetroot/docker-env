@@ -89,9 +89,9 @@ export function streamHostsAction(action, domain, signal) {
 					}
 				});
 		},
+		// The page went away. Stop sending; the hosts update and its lock carry on until it ends.
 		cancel() {
 			closed = true;
-			locks.delete(lockKey);
 		},
 	});
 

@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { extractJson, runCli } from "./run.js";
 import { streamLockedCli } from "./stream.js";
+import { cleanTaskId, domainTasks } from "./tasks.js";
 import { envDir, isSafeDomain, locks } from "./shared.js";
 
 // Database tools for the project drawer. The shell owns the rules (where dumps
@@ -10,8 +11,19 @@ import { envDir, isSafeDomain, locks } from "./shared.js";
 export const DB_ACTIONS = new Set(["backup", "import", "replace"]);
 export const DB_TERM_MAX = 500;
 
+// A plain dump file name: no path parts, ends in .sql or .sql.gz (gzip-compressed).
 export function isSafeDumpName(name) {
-	return /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.sql$/.test(name || "") && !name.includes("..");
+	return /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.sql(\.gz)?$/.test(name || "") && !name.includes("..");
+}
+
+// ".sql.gz" or ".sql" (any case), or "" for anything else.
+export function dumpExtension(name) {
+	const match = String(name || "").match(/\.sql(\.gz)?$/i);
+	return match ? match[0].toLowerCase() : "";
+}
+
+export function isCompressedDump(name) {
+	return dumpExtension(name) === ".sql.gz";
 }
 
 // Search and replace terms go to the shell as single argv items, never through a shell.
@@ -60,7 +72,7 @@ export function listDumps(dir) {
 
 // Unused name in dir: blog.sql, then blog-1.sql, blog-2.sql, ...
 export function freeDumpName(dir, wanted) {
-	const ext = ".sql";
+	const ext = dumpExtension(wanted) || ".sql";
 	const stem = wanted.slice(0, -ext.length);
 	let name = wanted;
 	for (let i = 1; fs.existsSync(path.join(dir, name)); i += 1) {
@@ -131,6 +143,8 @@ export function streamDatabaseAction(domain, action, body, signal) {
 
 	return streamLockedCli(args, `domain:${domain}`, signal, {
 		domain,
+		// The page's own id for this task, so a reloaded page can find it again.
+		taskId: cleanTaskId(body?.taskId),
 		action: label,
 		target: domain,
 		timeoutMs: 30 * 60 * 1000,
@@ -140,13 +154,26 @@ export function streamDatabaseAction(domain, action, body, signal) {
 // A browser file name made safe for the dump folder, or "" when nothing usable is left.
 export function sanitizeDumpName(raw) {
 	const base = String(raw || "").split(/[\\/]/).pop() || "";
-	if (!/\.sql$/i.test(base)) return "";
+	const ext = dumpExtension(base);
+	if (!ext) return "";
 	const stem = base
-		.slice(0, -4)
+		.slice(0, -ext.length)
 		.replace(/[^A-Za-z0-9._-]+/g, "-")
 		.replace(/\.{2,}/g, ".")
 		.replace(/^[^A-Za-z0-9]+/, "")
 		.slice(0, 180);
-	const name = `${stem}.sql`;
+	const name = `${stem}${ext}`;
 	return isSafeDumpName(name) ? name : "";
+}
+
+// Database tasks of one site the server knows about, for a page that reloaded mid-task.
+// Only tasks started with a page task id are listed; the full log is sent for each.
+export function listDatabaseTasks(domain) {
+	if (!isSafeDomain(domain)) {
+		return { status: 400, body: { ok: false, error: "Invalid domain" } };
+	}
+	const tasks = domainTasks(domain)
+		.filter((task) => task.taskId)
+		.map(({ taskId, action, state, started, ended, error, log }) => ({ taskId, action, state, started, ended, error, log }));
+	return { status: 200, body: { ok: true, tasks } };
 }

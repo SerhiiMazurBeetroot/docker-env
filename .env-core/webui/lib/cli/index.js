@@ -11,5 +11,5 @@ export {
 export { streamHostsAction } from "./hosts.js";
 export { isSafeContainerName, streamContainerLogs } from "./logs.js";
 export { getProjectDetail } from "./detail.js";
-export { readDatabaseInfo, streamDatabaseAction } from "./database.js";
+export { listDatabaseTasks, readDatabaseInfo, streamDatabaseAction } from "./database.js";
 export { streamProjectSnapshots } from "./snapshots.js";

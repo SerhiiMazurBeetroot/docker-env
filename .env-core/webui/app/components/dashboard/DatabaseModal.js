@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { addActivity, failureReason, formatBytes, formatDuration, shortFolder, timeAgo, updateActivity } from "../../lib/database";
+import {
+	addActivity,
+	failureReason,
+	formatBytes,
+	formatDuration,
+	mergeServerTasks,
+	needsServerSync,
+	shortFolder,
+	timeAgo,
+	updateActivity,
+} from "../../lib/database";
 import { IconCheck, IconChevron, IconClose, IconDatabase, IconDownload, IconTrash, IconUpload, IconWarn, Spinner } from "../ui/Icons";
 import useScrollLock from "../ui/useScrollLock";
 
@@ -68,7 +78,7 @@ export function databaseLabel(type) {
 
 /*
  * Database tools for one site, in three tabs:
- *   Backups           back up now, upload a .sql, and the saved copies (restore, download, delete)
+ *   Backups           back up now, upload a .sql or .sql.gz, and the saved copies (restore, download, delete)
  *   Search & replace  one find/replace pass over the database
  *   Activity          every task run here, with its time and full output
  * The history (`activity`) lives in the dashboard per site, so it survives closing the modal.
@@ -108,6 +118,37 @@ function DatabaseDialog({ domain, onClose, onRun, log, activity, onActivity }) {
 	const patch = (id, change) => onActivity?.(domain, (list) => updateActivity(list, id, change));
 
 	const runningEntry = activity.find((entry) => entry.state === "running");
+
+	// Entries cut off by a page reload: ask the server once when the modal opens, then every
+	// 1.5 s while a picked-up task still runs. onActivity is a new function on every dashboard
+	// render, so it is read through a ref; depending on it would refetch after every merge.
+	const activityChange = useRef(onActivity);
+	useEffect(() => {
+		activityChange.current = onActivity;
+	});
+	const needsSync = needsServerSync(activity);
+	const resumedRunning = activity.some((entry) => entry.state === "running" && entry.resumed);
+	useEffect(() => {
+		if (!needsSync || !base) return undefined;
+		let cancelled = false;
+		async function sync() {
+			try {
+				const response = await fetch(`${base}/tasks`, { cache: "no-store" });
+				const body = await response.json();
+				if (cancelled || !body.ok) return;
+				activityChange.current?.(domain, (list) => mergeServerTasks(list, body.tasks));
+				if (!body.tasks.some((task) => task.state === "running")) load();
+			} catch {
+				// Try again on the next tick.
+			}
+		}
+		sync();
+		const timer = resumedRunning ? window.setInterval(sync, 1500) : 0;
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, [needsSync, resumedRunning, base, domain, load]);
 	const latest = activity[0];
 	// The bar shows a running task, or one that ended since this modal opened.
 	const barEntry =
@@ -131,7 +172,8 @@ function DatabaseDialog({ domain, onClose, onRun, log, activity, onActivity }) {
 		const id = Date.now();
 		record({ id, kind, subject, state: "running", started: id });
 		if (WATCHED.has(kind)) viewLog(id);
-		await onRun?.(kind, domain, body, ({ ok, log: output }) => {
+		// taskId lets a reloaded page find this task on the server again.
+		await onRun?.(kind, domain, { ...body, taskId: id }, ({ ok, log: output }) => {
 			patch(id, { state: ok ? "ok" : "failed", ended: Date.now(), log: output, error: ok ? "" : failureReason(output) });
 		});
 		load();
@@ -155,8 +197,8 @@ function DatabaseDialog({ domain, onClose, onRun, log, activity, onActivity }) {
 	function upload(file) {
 		if (!file) return;
 		const id = Date.now();
-		if (!/\.sql$/i.test(file.name)) {
-			const message = "Choose a file that ends in .sql";
+		if (!/\.sql(\.gz)?$/i.test(file.name)) {
+			const message = "Choose a file that ends in .sql or .sql.gz";
 			record({ id, kind: "upload", subject: file.name, state: "failed", started: id, ended: id, error: message, log: message });
 			return;
 		}
@@ -309,7 +351,7 @@ function DatabaseDialog({ domain, onClose, onRun, log, activity, onActivity }) {
 					<input
 						ref={fileInput}
 						type="file"
-						accept=".sql"
+						accept=".sql,.gz"
 						className="hidden"
 						onChange={(event) => {
 							upload(event.target.files?.[0]);
@@ -320,8 +362,8 @@ function DatabaseDialog({ domain, onClose, onRun, log, activity, onActivity }) {
 
 				{info?.dbType && tab === "backups" ? (
 					<footer className="border-t border-line px-5 py-2.5 text-[11px] text-muted" title={info.dir}>
-						Files are kept in <span className="font-mono">{shortFolder(info.dir)}</span>. Each new backup keeps the newest 5 files and
-						removes older ones.
+						Files are kept in <span className="font-mono">{shortFolder(info.dir)}</span>. Only the newest 5 backups are kept; uploads and
+						other files are never removed.
 					</footer>
 				) : null}
 			</div>
@@ -343,8 +385,8 @@ function BackupsTab({ info, base, busy, stopped, confirm, setConfirm, onBackup, 
 				/>
 				<ActionCard
 					icon={<IconUpload className="h-4 w-4" />}
-					title="Upload a .sql file"
-					text="Add a dump from your computer, then restore it."
+					title="Upload a dump"
+					text="Add a .sql or .sql.gz file from your computer, then restore it."
 					disabled={busy}
 					onClick={onPickFile}
 				/>
@@ -374,10 +416,10 @@ function BackupsTab({ info, base, busy, stopped, confirm, setConfirm, onBackup, 
 				) : (
 					<div className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-[13px] text-muted">
 						{stopped ? (
-							<>No saved copies yet. Start the site and back up, or upload a .sql file.</>
+							<>No saved copies yet. Start the site and back up, or upload a .sql or .sql.gz file.</>
 						) : (
 							<>
-								No saved copies yet. Use <span className="font-semibold text-fg">Back up now</span> or upload a .sql file.
+								No saved copies yet. Use <span className="font-semibold text-fg">Back up now</span> or upload a .sql or .sql.gz file.
 							</>
 						)}
 					</div>
@@ -660,7 +702,15 @@ function ActivityEntry({ entry, liveLog, focused }) {
 	const words = TASKS[entry.kind] || { title: entry.kind };
 	const started = new Date(entry.started);
 	const duration = running ? `running for ${formatDuration(now - entry.started)}` : entry.ended ? formatDuration(entry.ended - entry.started) : "";
-	const text = running ? liveLog : interrupted ? [entry.log, entry.error].filter(Boolean).join("\n\n") : entry.log || "";
+	// A task this page started streams into the console log; one picked up after a reload
+	// gets its output from the server instead.
+	const text = running
+		? entry.resumed
+			? entry.log || ""
+			: liveLog
+		: interrupted
+			? [entry.log, entry.error].filter(Boolean).join("\n\n")
+			: entry.log || "";
 
 	useEffect(() => {
 		if (focused) ref.current?.scrollIntoView({ block: "nearest" });
@@ -692,7 +742,8 @@ function ActivityEntry({ entry, liveLog, focused }) {
 						{duration ? ` · ${duration}` : ""}
 						{running && entry.percent != null ? ` · ${entry.percent}%` : ""}
 						{failed && entry.error ? <span className="text-danger"> · {entry.error}</span> : null}
-						{interrupted ? <span className="text-warn"> · interrupted by a page reload</span> : null}
+						{interrupted ? <span className="text-warn"> · result unknown</span> : null}
+						{running && entry.resumed ? <span> · picked up after a page reload</span> : null}
 					</span>
 				</span>
 				<span className={`shrink-0 text-muted transition ${open ? "rotate-180" : ""}`}>

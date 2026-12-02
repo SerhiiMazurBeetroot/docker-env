@@ -2,7 +2,14 @@ import { recordDiagnostic } from "../diagnostics.js";
 import { markSnapshotDirty } from "./cache.js";
 import { stripUrlMarker, runCli } from "./run.js";
 import { failureLine, locks, recordLastAction } from "./shared.js";
+import { taskFinished, taskOutput, taskStarted } from "./tasks.js";
 
+// Runs one CLI command and streams its output as server-sent events.
+// The command is not tied to the request: if the page reloads or closes, the command
+// keeps running to the end (a restore cut off after its DROP DATABASE would leave the
+// site without data), the lock stays until it ends, and its output and result stay
+// available to a reloaded page through tasks.js. `signal` is accepted for the callers'
+// signature but no longer stops the command.
 export function streamLockedCli(args, lockKey, signal, doneMeta) {
 	if (locks.has("bulk") || (lockKey === "bulk" && locks.size > 0) || locks.has(lockKey)) {
 		const message = `An action is already running for ${doneMeta.target}`;
@@ -21,6 +28,7 @@ export function streamLockedCli(args, lockKey, signal, doneMeta) {
 	}
 
 	locks.add(lockKey);
+	taskStarted(lockKey, { ...doneMeta, started: Date.now() });
 
 	const encoder = new TextEncoder();
 	let closed = false;
@@ -33,14 +41,17 @@ export function streamLockedCli(args, lockKey, signal, doneMeta) {
 			};
 
 			runCli(args, {
-				signal,
-				onChunk: (text) => send({ type: "log", text }),
+				onChunk: (text) => {
+					taskOutput(lockKey, text);
+					send({ type: "log", text });
+				},
 				timeoutMs: doneMeta.timeoutMs,
 			})
 				.then((result) => {
 					const log = stripUrlMarker(`${result.stdout}\n${result.stderr}`).trim();
 					const failed = result.code !== 0;
 					const line = failureLine(log, `Failed to ${doneMeta.action} ${doneMeta.target}`);
+					taskFinished(lockKey, { ok: !failed, log, error: failed ? line : "" });
 					if (failed) {
 						recordDiagnostic({
 							source: "webui",
@@ -66,6 +77,7 @@ export function streamLockedCli(args, lockKey, signal, doneMeta) {
 				})
 				.catch((error) => {
 					const message = error.message || `Failed to ${doneMeta.action} ${doneMeta.target}`;
+					taskFinished(lockKey, { ok: false, error: message });
 					recordDiagnostic({
 						source: "webui",
 						action: doneMeta.action,
@@ -92,9 +104,9 @@ export function streamLockedCli(args, lockKey, signal, doneMeta) {
 					}
 				});
 		},
+		// The page went away. Stop sending; the command and its lock carry on until it ends.
 		cancel() {
 			closed = true;
-			locks.delete(lockKey);
 		},
 	});
 
