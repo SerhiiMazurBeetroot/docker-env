@@ -74,8 +74,20 @@ get_mysql_cmd() {
 	fi
 }
 
+# MySQL 8 dumps use a collation MariaDB lacks. Rewrite it only when present, and keep
+# the file's modified time, so the Web UI's newest-first list still shows when the copy was made.
 db_file_find_and_replace() {
-	sed_inplace 's/utf8mb4_0900_ai_ci/utf8mb4_unicode_520_ci/g' "$PROJECT_DATABASE_DIR/$DB_FILE"
+	local file="$PROJECT_DATABASE_DIR/$DB_FILE"
+	local stamp
+
+	[[ -f "$file" ]] || return 0
+	grep -q 'utf8mb4_0900_ai_ci' "$file" 2>/dev/null || return 0
+
+	stamp=$(mktemp "${TMPDIR:-/tmp}/db-stamp.XXXXXX")
+	touch -r "$file" "$stamp"
+	sed_inplace 's/utf8mb4_0900_ai_ci/utf8mb4_unicode_520_ci/g' "$file"
+	touch -r "$stamp" "$file"
+	rm -f "$stamp"
 }
 
 wait_for_docker_container() {
