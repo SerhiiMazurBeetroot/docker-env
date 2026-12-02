@@ -8,6 +8,7 @@ docker-env runs local sites in Docker behind one Nginx proxy. The CLI and the We
 | [Web UI](web-ui.md) | Dashboard at `http://127.0.0.1:7777` |
 | [System services](system.md) | Proxy, certificates, hosts, logs, mail |
 | [Troubleshooting](troubleshooting.md) | Ports, certs, hosts, login |
+| [Usage statistics](telemetry.md) | What the daily anonymous report contains, and how to turn it off |
 | [Projects](#projects) | How a stack is created |
 
 [Back to the project README](../../README.MD)

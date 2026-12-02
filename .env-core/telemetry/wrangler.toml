@@ -1,0 +1,17 @@
+# Receives docker-env usage reports. See README.md in this folder.
+name = "docker-env-telemetry"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "docker-env-telemetry"
+# Paste the id that `wrangler d1 create docker-env-telemetry` prints.
+database_id = "REPLACE_WITH_DATABASE_ID"
+
+# Daily clean-up of reports older than KEEP_DAYS.
+[triggers]
+crons = ["17 3 * * *"]
+
+[vars]
+KEEP_DAYS = "400"

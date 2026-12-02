@@ -8,6 +8,7 @@ import ConsoleSettings from "../console/ConsoleSettings";
 import LogSettings from "../logs/LogSettings";
 import ThemePicker from "../theme/ThemePicker";
 import DiagnosticsCard from "./DiagnosticsCard";
+import TelemetryCard from "./TelemetryCard";
 
 export default function SettingsPage() {
 	const router = useRouter();
@@ -22,7 +23,7 @@ export default function SettingsPage() {
 			<main className="w-full max-w-3xl px-4 py-8 sm:px-8">
 				<p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">docker-env</p>
 				<h2 className="m-0 mt-1 font-display text-3xl font-semibold">Settings</h2>
-				<p className="mt-2 text-sm text-muted">Appearance, console, log view, and diagnostics.</p>
+				<p className="mt-2 text-sm text-muted">Appearance, console, log view, diagnostics, and usage statistics.</p>
 
 				<section className="mt-8 overflow-hidden rounded-2xl border border-line bg-panel/90">
 					<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -43,6 +44,8 @@ export default function SettingsPage() {
 				</div>
 
 				<DiagnosticsCard />
+
+				<TelemetryCard />
 
 				<section className="mt-8 overflow-hidden rounded-2xl border border-line bg-panel/90">
 					<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">

@@ -19,6 +19,9 @@ primary_menu() {
 		if [[ "$updates_checked" -eq 0 ]]; then
 			updates_checked=1
 			env_check_updates
+			telemetry_sync_env
+			telemetry_notice
+			telemetry_daily_background
 		fi
 
 		userChoice=$(GET_USER_INPUT "select_one_of")

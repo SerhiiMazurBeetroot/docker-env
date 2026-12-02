@@ -13,6 +13,7 @@ env_settings() {
 		ECHO_KEY_VALUE "[1] ENV_UPDATES:" "$ENV_UPDATES"
 		ECHO_KEY_VALUE "[2] ENV_THEME:" "$ENV_THEME"
 		ECHO_KEY_VALUE "[3] Versions"
+		ECHO_KEY_VALUE "[4] TELEMETRY:" "$(telemetry_status_text)"
 
 		settings=$(GET_USER_INPUT "select_one_of")
 
@@ -28,6 +29,9 @@ env_settings() {
 			;;
 		3)
 			versions
+			;;
+		4)
+			telemetry_settings_toggle
 			;;
 		esac
 	done

@@ -3,7 +3,7 @@ import path from "path";
 
 const MEDIA_EXT = new Set([".gif", ".jpg", ".jpeg", ".png", ".webp", ".svg"]);
 
-const ROOT_ORDER = ["README.md", "getting-started.md", "web-ui.md", "system.md", "troubleshooting.md"];
+const ROOT_ORDER = ["README.md", "getting-started.md", "web-ui.md", "system.md", "troubleshooting.md", "telemetry.md"];
 
 function envDir() {
 	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");

@@ -6,6 +6,8 @@
 
 # shellcheck disable=SC1091
 source "${ENV_DIR}/.env-core/sh/project/setup/versions/catalog.sh"
+# shellcheck disable=SC1091
+source "${ENV_DIR}/.env-core/sh/project/setup/versions/nodejs.sh"
 
 version_catalog_log() {
 	printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2
@@ -78,12 +80,9 @@ version_catalog_fetch_laravel() {
 		| version_catalog_pick_majors 3
 }
 
+# Only majors Docker Hub already has an image for: docker-node lists a new major first.
 version_catalog_fetch_node() {
-	version_catalog_curl 'https://raw.githubusercontent.com/nodejs/docker-node/main/versions.json' \
-		| jq -r 'keys[]' \
-		| grep -E '^[0-9]+$' \
-		| sort -Vr \
-		| awk 'NR<=3 { print }'
+	node_published_majors 3
 }
 
 version_catalog_fetch_nextjs() {
@@ -294,9 +293,19 @@ version_catalog_updates_check() {
 	) || version_catalog_log "updates check failed; keeping the previous file"
 }
 
+# Anonymous usage report from the Web UI (sh/core/telemetry.sh). Never fails the loop.
+version_catalog_telemetry() {
+	(
+		# shellcheck disable=SC1091
+		source "${ENV_DIR}/.env-core/sh/core/telemetry.sh"
+		telemetry_daily webui
+	) >/dev/null 2>&1 || true
+}
+
 version_catalog_refresh_loop() {
 	while true; do
 		version_catalog_updates_check
+		version_catalog_telemetry
 		if version_catalog_due; then
 			if ! version_catalog_refresh force; then
 				version_catalog_log "catalog refresh failed; keeping the previous file"

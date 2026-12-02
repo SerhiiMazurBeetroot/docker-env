@@ -167,6 +167,7 @@ The Web UI asks for a sign-in token. Get it from **System → Web UI → Sign-in
 | [Web UI](./.env-core/docs/web-ui.md) | Use the browser dashboard |
 | [System services](./.env-core/docs/system.md) | Understand the proxy, certificates, hosts file, logs and mail |
 | [Troubleshooting](./.env-core/docs/troubleshooting.md) | Fix busy ports, certificate warnings, hosts or login problems |
+| [Usage statistics](./.env-core/docs/telemetry.md) | One anonymous report a day, on by default. Turn it off with `DOCKER_ENV_TELEMETRY=false` |
 
 ## Credits
 
