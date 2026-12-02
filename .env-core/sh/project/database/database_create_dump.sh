@@ -3,7 +3,12 @@
 # shellcheck disable=SC1091
 source "${ENV_DIR}/.env-core/sh/common.sh"
 
-# Keep the newest BACKUP_KEEP *.sql files in a directory. Older dumps are removed.
+# Name of every automatic backup: dump-<db>-<YYYY-MM-DD-HHMMSS>.sql (Web UI, stop, before delete).
+DATABASE_BACKUP_GLOB='dump-*-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].sql'
+
+# Keep the newest BACKUP_KEEP automatic backups in a directory and remove older ones.
+# Only files named like a backup are counted or removed: uploads, terminal exports with
+# a name of their own (db.sql) and anything else in the folder are never touched.
 database_backup_rotate() {
 	local dir="$1"
 	local keep="${BACKUP_KEEP:-5}"
@@ -13,6 +18,8 @@ database_backup_rotate() {
 
 	[[ -d "$dir" ]] || return 0
 	[[ "$keep" =~ ^[0-9]+$ ]] || keep=5
+	# The backup just written is always kept.
+	((keep >= 1)) || keep=1
 
 	while IFS= read -r file; do
 		[[ -n "$file" ]] || continue
@@ -21,7 +28,7 @@ database_backup_rotate() {
 			rm -f "$file"
 		fi
 	done < <(
-		find "$dir" -maxdepth 1 -type f -name '*.sql' -print | while IFS= read -r file; do
+		find "$dir" -maxdepth 1 -type f -name "$DATABASE_BACKUP_GLOB" -print | while IFS= read -r file; do
 			if stamp=$(stat -f %m "$file" 2>/dev/null); then
 				printf '%s %s\n' "$stamp" "$file"
 			else
