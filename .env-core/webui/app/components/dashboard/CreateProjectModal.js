@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { IconClose, IconPlus } from "../ui/Icons";
 import DevBadge from "../ui/DevBadge";
+import useScrollLock from "../ui/useScrollLock";
 import { normalizeProjectDomain } from "../../../lib/domain";
 import { versionsForOption } from "../../../lib/versionChoices";
 
@@ -73,6 +74,9 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 	useEffect(() => {
 		setOptions({});
 	}, [type]);
+
+	// The page behind the modal stays put while it is open.
+	useScrollLock(open);
 
 	if (!open) return null;
 

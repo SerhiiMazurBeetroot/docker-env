@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { IconClose, IconExternal, IconPlay, Spinner } from "../ui/Icons";
+import useScrollLock from "../ui/useScrollLock";
 
 /*
  * Shown when a link of a stopped project is clicked: the host would only answer with a proxy error.
@@ -18,6 +19,9 @@ export default function NotRunningModal({ open, project, url, starting = false, 
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, [open, onClose]);
+
+	// The page behind the dialog stays put while it is open.
+	useScrollLock(open);
 
 	if (!open || typeof document === "undefined") return null;
 
