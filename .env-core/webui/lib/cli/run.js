@@ -49,12 +49,15 @@ function spawnCli(args) {
 		DOCKER_ENV_DIR: cwd,
 	};
 	const cli = cliPath();
+	// No stdin: nobody can answer a prompt here, and `docker exec -i` (database
+	// drop/import, permissions) waits forever on an open stdin pipe.
+	const options = { cwd, env, stdio: ["ignore", "pipe", "pipe"] };
 
 	if (process.platform === "linux") {
-		return spawn("stdbuf", ["-oL", "-eL", "bash", cli, ...args], { cwd, env });
+		return spawn("stdbuf", ["-oL", "-eL", "bash", cli, ...args], options);
 	}
 
-	return spawn("bash", [cli, ...args], { cwd, env });
+	return spawn("bash", [cli, ...args], options);
 }
 
 export function runCli(args, { onChunk, signal, timeoutMs } = {}) {

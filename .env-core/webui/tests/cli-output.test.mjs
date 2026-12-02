@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { extractJson, extractUrls, stripUrlMarker } from "../lib/cli/run.js";
+import { extractJson, extractUrls, runCli, stripUrlMarker } from "../lib/cli/run.js";
 import { failureLine } from "../lib/cli/shared.js";
 import { versionChoiceError, versionsForOption } from "../lib/versionChoices.js";
+import { makeEnvDir, withEnv } from "./helpers.mjs";
 
 test("extractJson finds the JSON in noisy CLI output", () => {
 	assert.deepEqual(extractJson('{"ok":true}'), { ok: true });
@@ -88,4 +89,15 @@ test("failureLine skips docker warnings when there is no [ERROR] line", () => {
 test("failureLine falls back when the log has nothing useful", () => {
 	assert.equal(failureLine('time="2026-11-26T10:36:57Z" level=warning msg="x"', "Delete failed"), "Delete failed");
 	assert.equal(failureLine(""), "Command failed");
+});
+
+test("CLI commands get no stdin, so docker exec -i cannot hang on it", async (t) => {
+	// Reads stdin to the end, like `docker exec -i` does. An open pipe would never end.
+	const dir = makeEnvDir(t, { ".env-core/webui/webui_cli.sh": 'cat >/dev/null\necho "stdin closed"\n' });
+	withEnv(t, { ENV_DIR: dir, DOCKER_ENV_DIR: dir });
+	const started = Date.now();
+	const result = await runCli(["list"], { timeoutMs: 5000 });
+	assert.equal(result.code, 0);
+	assert.match(result.stdout, /stdin closed/);
+	assert.ok(Date.now() - started < 4000, "finished before the timeout");
 });
