@@ -83,6 +83,14 @@
 
 	html {
 		@apply antialiased;
+		/* The page always has its scrollbar (an empty track while the page is short), so the
+		   layout does not shift sideways when content grows past the window. Chrome does not
+		   keep scrollbar-gutter on the root element, so that is not enough here. Modals hide it
+		   with useScrollLock, which pads by the scrollbar width instead. */
+		overflow-y: scroll;
+		/* No elastic bounce at the top and bottom of the page (macOS): it dragged the
+		   sticky sidebar along with the page. */
+		overscroll-behavior-y: none;
 	}
 
 	html:not([data-theme]) {

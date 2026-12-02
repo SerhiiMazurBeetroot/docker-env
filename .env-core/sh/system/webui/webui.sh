@@ -50,6 +50,9 @@ webui_dispatch() {
 	db)
 		webui_database "${2:-}" "${3:-}" "${4:-}" "${5:-}"
 		;;
+	adopt)
+		webui_adopt_site "${2:-}" "${3:-}"
+		;;
 	updates)
 		# Developer updates check (sh/system/updates). Writes data/updates.json.
 		updates_check_refresh force
