@@ -103,7 +103,8 @@ assert_true "notice shown the first time" test -n "$(telemetry_notice)"
 assert_eq "" "$(telemetry_notice)" "notice not shown again"
 
 unset -f curl
-unset TEL_SENT TEL_CURL_FAIL first_id TELEMETRY_FILE FILE_INSTANCES DOCKER_ENV_TELEMETRY_URL
+unset TEL_SENT TEL_CURL_FAIL first_id TELEMETRY_FILE DOCKER_ENV_TELEMETRY_URL
+export FILE_INSTANCES="$DIR_DATA/instances.json"
 [[ -n "$tel_saved_ci" ]] && export CI="$tel_saved_ci"
 [[ -n "$tel_saved_dnt" ]] && export DO_NOT_TRACK="$tel_saved_dnt"
 [[ -n "$tel_saved_off" ]] && export DOCKER_ENV_TELEMETRY="$tel_saved_off"
