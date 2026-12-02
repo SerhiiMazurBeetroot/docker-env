@@ -1,0 +1,152 @@
+import fs from "fs";
+import path from "path";
+import { extractJson, runCli } from "./run.js";
+import { streamLockedCli } from "./stream.js";
+import { envDir, isSafeDomain, locks } from "./shared.js";
+
+// Database tools for the project drawer. The shell owns the rules (where dumps
+// live, which container holds the database); Node lists, serves and receives files.
+
+export const DB_ACTIONS = new Set(["backup", "import", "replace"]);
+export const DB_TERM_MAX = 500;
+
+export function isSafeDumpName(name) {
+	return /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.sql$/.test(name || "") && !name.includes("..");
+}
+
+// Search and replace terms go to the shell as single argv items, never through a shell.
+// Control characters are refused so a term cannot span lines in logs or SQL files.
+export function isSafeTerm(value, { allowEmpty = false } = {}) {
+	const text = String(value ?? "");
+	if (!text) return allowEmpty;
+	if (text.length > DB_TERM_MAX) return false;
+	return !/[\u0000-\u001f\u007f]/.test(text);
+}
+
+// The dump folder must sit inside ENV_DIR; a shell answer pointing elsewhere is ignored.
+export function dumpDirInside(dir, root = envDir()) {
+	if (!dir || !path.isAbsolute(dir)) return "";
+	const resolved = path.resolve(dir);
+	const base = path.resolve(root);
+	return resolved.startsWith(`${base}${path.sep}`) ? resolved : "";
+}
+
+export function dumpPath(dir, name) {
+	if (!dir || !isSafeDumpName(name)) return "";
+	const file = path.resolve(dir, name);
+	return path.dirname(file) === path.resolve(dir) ? file : "";
+}
+
+export function listDumps(dir) {
+	if (!dir) return [];
+	let entries = [];
+	try {
+		entries = fs.readdirSync(dir, { withFileTypes: true });
+	} catch {
+		return [];
+	}
+	const files = [];
+	for (const entry of entries) {
+		if (!entry.isFile() || !isSafeDumpName(entry.name)) continue;
+		try {
+			const stat = fs.statSync(path.join(dir, entry.name));
+			files.push({ name: entry.name, size: stat.size, mtime: stat.mtime.toISOString() });
+		} catch {
+			// removed between readdir and stat
+		}
+	}
+	return files.sort((a, b) => b.mtime.localeCompare(a.mtime) || a.name.localeCompare(b.name));
+}
+
+// Unused name in dir: blog.sql, then blog-1.sql, blog-2.sql, ...
+export function freeDumpName(dir, wanted) {
+	const ext = ".sql";
+	const stem = wanted.slice(0, -ext.length);
+	let name = wanted;
+	for (let i = 1; fs.existsSync(path.join(dir, name)); i += 1) {
+		name = `${stem}-${i}${ext}`;
+	}
+	return name;
+}
+
+export async function readDatabaseInfo(domain, signal) {
+	if (!isSafeDomain(domain)) {
+		return { status: 400, body: { ok: false, error: "Invalid domain" } };
+	}
+	const result = await runCli(["db", "info", domain], { signal, timeoutMs: 20000 });
+	const info = extractJson(result.stdout);
+	if (result.code !== 0 || !info?.ok) {
+		return { status: 500, body: { ok: false, error: "Could not read database info" } };
+	}
+	const dir = dumpDirInside(info.dir);
+	return {
+		status: 200,
+		body: {
+			ok: true,
+			dbType: info.dbType || "",
+			dbName: info.dbName || "",
+			container: info.container || "",
+			running: !!info.running,
+			dir,
+			files: info.dbType ? listDumps(dir) : [],
+			busy: locks.has(`domain:${domain}`) || locks.has("bulk"),
+		},
+	};
+}
+
+export function streamDatabaseAction(domain, action, body, signal) {
+	if (!DB_ACTIONS.has(action)) {
+		return { error: { status: 404, body: { ok: false, error: "Not found" } } };
+	}
+	if (!isSafeDomain(domain)) {
+		return { error: { status: 400, body: { ok: false, error: "Invalid domain" } } };
+	}
+
+	const args = ["db", action, domain];
+	let label = `db ${action}`;
+
+	if (action === "import") {
+		const file = String(body?.file || "");
+		if (!isSafeDumpName(file)) {
+			return { error: { status: 400, body: { ok: false, error: "Invalid dump file name" } } };
+		}
+		args.push(file);
+		label = "db restore";
+	}
+
+	if (action === "replace") {
+		const search = body?.search;
+		const replace = body?.replace ?? "";
+		if (!isSafeTerm(search) || !isSafeTerm(replace, { allowEmpty: true })) {
+			return {
+				error: {
+					status: 400,
+					body: { ok: false, error: `Terms must be one line, up to ${DB_TERM_MAX} characters. Search cannot be empty.` },
+				},
+			};
+		}
+		args.push(String(search), String(replace));
+		label = "search-replace";
+	}
+
+	return streamLockedCli(args, `domain:${domain}`, signal, {
+		domain,
+		action: label,
+		target: domain,
+		timeoutMs: 30 * 60 * 1000,
+	});
+}
+
+// A browser file name made safe for the dump folder, or "" when nothing usable is left.
+export function sanitizeDumpName(raw) {
+	const base = String(raw || "").split(/[\\/]/).pop() || "";
+	if (!/\.sql$/i.test(base)) return "";
+	const stem = base
+		.slice(0, -4)
+		.replace(/[^A-Za-z0-9._-]+/g, "-")
+		.replace(/\.{2,}/g, ".")
+		.replace(/^[^A-Za-z0-9]+/, "")
+		.slice(0, 180);
+	const name = `${stem}.sql`;
+	return isSafeDumpName(name) ? name : "";
+}

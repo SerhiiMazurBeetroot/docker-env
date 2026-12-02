@@ -42,6 +42,11 @@ export function projectUrls(project) {
 	return [];
 }
 
+// Sites with a database get a phpMyAdmin or pgAdmin link (DOMAIN_DB), running or not.
+export function projectHasDatabase(project) {
+	return projectUrls(project || {}).some((item) => item.key === "DOMAIN_DB");
+}
+
 export const DOZZLE_DEFAULT_URL = "http://127.0.0.1:7007";
 export const PROJECT_FILTER_KEY = "docker-env-project-filter";
 export const PROJECT_QUERY_KEY = "docker-env-project-query";

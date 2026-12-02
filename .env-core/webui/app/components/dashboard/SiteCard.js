@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { dozzleContainerUrl, projectKind, projectUrls, typeTone, URL_LABELS } from "../../lib/projects";
+import { dozzleContainerUrl, projectHasDatabase, projectKind, projectUrls, typeTone, URL_LABELS } from "../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
 import GlowChart from "../ui/GlowChart";
 import HostsStatus from "../ui/HostsStatus";
 import NotRunningModal from "./NotRunningModal";
-import { IconChevron, IconInfo, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
+import { IconChevron, IconDatabase, IconInfo, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
 import ErrorHint from "../ui/ErrorHint";
 import ServiceChip from "../ui/ServiceChip";
 import UrlChip from "../ui/UrlChip";
@@ -139,11 +139,15 @@ export default function SiteCard({
 		</>
 	);
 
+	const hasDatabase = projectHasDatabase(project);
+	const openDatabase = onOpen && hasDatabase ? () => onOpen(project.domain, "database") : null;
+
 	const menu = (
 		<CardMenu
 			waiting={waiting}
 			deleting={action === "delete"}
 			onDelete={() => onDelete?.(project.domain)}
+			onDatabase={openDatabase}
 		/>
 	);
 
@@ -263,15 +267,28 @@ export default function SiteCard({
 			</div>
 		) : null;
 
-	// The project drawer (paths, volumes, env keys) opens only from this button,
-	// so a stray click on the card never pops it open.
+	// The project drawer (database, paths, volumes, env keys) opens only from these buttons,
+	// so a stray click on the card never pops it open. The database button opens it
+	// scrolled to the Database section.
+	const databaseButton = openDatabase ? (
+		<button
+			type="button"
+			onClick={openDatabase}
+			title="Database: back up, restore, upload, search-replace"
+			aria-label="Database: back up, restore, upload, search-replace"
+			className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-fg/10 hover:text-fg"
+		>
+			<IconDatabase />
+		</button>
+	) : null;
+
 	const infoButton = onOpen ? (
 		<button
 			type="button"
 			onClick={() => onOpen(selected ? "" : project.domain)}
 			aria-pressed={selected}
-			title="Project info: paths, volumes, env keys"
-			aria-label="Project info: paths, volumes, env keys"
+			title="Project info: database, paths, volumes, env keys"
+			aria-label="Project info: database, paths, volumes, env keys"
 			className={`inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-fg/10 hover:text-fg ${
 				selected ? "bg-accent/15 text-accent" : "text-muted"
 			}`}
@@ -332,6 +349,7 @@ export default function SiteCard({
 						{primaryAction}
 						{secondaryActions}
 						{detailsToggle}
+						{databaseButton}
 						{infoButton}
 						{menu}
 					</div>
@@ -421,6 +439,7 @@ export default function SiteCard({
 						{secondaryActions}
 						<div className="ml-auto flex items-center gap-1">
 							{detailsToggle}
+							{databaseButton}
 							{infoButton}
 							{menu}
 						</div>
@@ -503,6 +522,7 @@ export default function SiteCard({
 				/>
 				<div className="ml-auto flex items-center gap-1">
 					{detailsToggle}
+					{databaseButton}
 					{infoButton}
 					{menu}
 				</div>
@@ -551,7 +571,7 @@ export function CardButton({ label, icon, tone = "", iconOnly = false, disabled,
 	);
 }
 
-function CardMenu({ waiting, deleting, onDelete }) {
+function CardMenu({ waiting, deleting, onDelete, onDatabase }) {
 	const [open, setOpen] = useState(false);
 	const root = useRef(null);
 
@@ -589,6 +609,20 @@ function CardMenu({ waiting, deleting, onDelete }) {
 					role="menu"
 					className="absolute bottom-[calc(100%+0.35rem)] right-0 z-40 min-w-[11rem] overflow-hidden rounded-xl border border-line bg-panel py-1 shadow-card"
 				>
+					{onDatabase ? (
+						<button
+							type="button"
+							role="menuitem"
+							onClick={() => {
+								setOpen(false);
+								onDatabase();
+							}}
+							className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-semibold text-fg hover:bg-fg/10"
+						>
+							<IconDatabase />
+							Database tools
+						</button>
+					) : null}
 					<button
 						type="button"
 						role="menuitem"

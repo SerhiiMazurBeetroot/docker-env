@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterProjects, groupProjectsByType, projectTypeCounts } from "../app/lib/projects.js";
+import { filterProjects, groupProjectsByType, projectHasDatabase, projectTypeCounts } from "../app/lib/projects.js";
 
 const SITES = [
 	{ domain: "blog", type: "wordpress", running: true },
@@ -49,4 +49,13 @@ test("groupProjectsByType makes one sorted section per type with its guide", () 
 		],
 	);
 	assert.deepEqual(groupProjectsByType([]), []);
+});
+
+test("projectHasDatabase follows the database admin link, running or not", () => {
+	const db = { key: "DOMAIN_DB", url: "https://dev.blog.local.phpmyadmin" };
+	assert.equal(projectHasDatabase({ urls: [{ key: "DOMAIN_FULL", url: "https://dev.blog.local" }, db] }), true);
+	assert.equal(projectHasDatabase({ running: false, urls: [db] }), true);
+	assert.equal(projectHasDatabase({ url: "https://dev.php.local" }), false);
+	assert.equal(projectHasDatabase({ urls: [] }), false);
+	assert.equal(projectHasDatabase(null), false);
 });

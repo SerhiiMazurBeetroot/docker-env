@@ -94,3 +94,9 @@ export function unauthorizedJson() {
 export function notConfiguredJson() {
 	return Response.json({ ok: false, error: AUTH_NOT_CONFIGURED_ERROR }, { status: 503 });
 }
+
+// For routes the proxy skips (large uploads): the same check the proxy makes.
+export function authErrorResponse(request) {
+	if (isAuthorizedRequest(request)) return null;
+	return isAuthConfigured() ? unauthorizedJson() : notConfiguredJson();
+}

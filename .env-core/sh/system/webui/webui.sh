@@ -47,6 +47,9 @@ webui_dispatch() {
 	service)
 		webui_compose_service "${2:-}" "${3:-}" "${4:-}"
 		;;
+	db)
+		webui_database "${2:-}" "${3:-}" "${4:-}" "${5:-}"
+		;;
 	updates)
 		# Developer updates check (sh/system/updates). Writes data/updates.json.
 		updates_check_refresh force

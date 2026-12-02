@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { IconCheck, IconClose, IconCopy, IconExternal, IconTrash, Spinner } from "../ui/Icons";
+import useScrollLock from "../ui/useScrollLock";
+import DatabaseSection from "./DatabaseSection";
 
-export default function ProjectDetail({ domain, onClose, onDelete }) {
+export default function ProjectDetail({ domain, onClose, onDelete, onDatabase }) {
 	const [data, setData] = useState(null);
 	const [error, setError] = useState("");
 	const [loading, setLoading] = useState(false);
@@ -43,6 +45,9 @@ export default function ProjectDetail({ domain, onClose, onDelete }) {
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, [domain, onClose]);
+
+	// The page behind the drawer stays put while it is open.
+	useScrollLock(!!domain);
 
 	if (!domain) return null;
 
@@ -85,14 +90,14 @@ export default function ProjectDetail({ domain, onClose, onDelete }) {
 						</div>
 					) : null}
 					{error ? <p className="m-0 text-sm text-danger">{error}</p> : null}
-					{data ? <DetailBody data={data} /> : null}
+					{data ? <DetailBody data={data} onDatabase={onDatabase} /> : null}
 				</div>
 			</aside>
 		</div>
 	);
 }
 
-function DetailBody({ data }) {
+function DetailBody({ data, onDatabase }) {
 	const last = data.lastAction;
 	return (
 		<div className="grid gap-5">
@@ -107,6 +112,8 @@ function DetailBody({ data }) {
 					{!last.ok && last.message ? <p className="m-0 mt-1 text-sm text-danger">{last.message}</p> : null}
 				</section>
 			) : null}
+
+			<DatabaseSection domain={data.domain} onOpen={() => onDatabase?.(data.domain)} />
 
 			<section>
 				<SectionTitle>Files</SectionTitle>

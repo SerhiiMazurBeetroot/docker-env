@@ -41,6 +41,8 @@ export function proxy(request) {
 	return NextResponse.redirect(login);
 }
 
+// /api/uploads/ is left out: running the proxy makes Next buffer the request body
+// and cut it at 10 MB. Those routes call authErrorResponse() themselves.
 export const config = {
-	matcher: ["/((?!_next/static|_next/image).*)"],
+	matcher: ["/((?!_next/static|_next/image|api/uploads/).*)"],
 };

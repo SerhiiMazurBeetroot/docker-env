@@ -138,6 +138,31 @@ export function IconInfo({ className = "h-3.5 w-3.5" }) {
 	);
 }
 
+export function IconDatabase({ className = "h-3.5 w-3.5" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+			<ellipse cx="8" cy="4" rx="5" ry="1.9" />
+			<path d="M3 4v8c0 1 2.2 1.9 5 1.9s5-.9 5-1.9V4M3 8c0 1 2.2 1.9 5 1.9S13 9 13 8" />
+		</svg>
+	);
+}
+
+export function IconDownload({ className = "h-3.5 w-3.5" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+			<path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	);
+}
+
+export function IconUpload({ className = "h-3.5 w-3.5" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+			<path d="M8 10.5V3M4.8 6.2 8 3l3.2 3.2M3 13h10" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	);
+}
+
 export function IconWarn({ className = "h-3.5 w-3.5" }) {
 	return (
 		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>

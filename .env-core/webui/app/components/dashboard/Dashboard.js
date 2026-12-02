@@ -5,12 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { appendCliLog, readSse, visibleLog } from "../../lib/logs";
 import { filterProjects, projectStats, projectTypes, projectTypeCounts, bulkTargets, dozzleBaseUrl, dozzleContainerUrl, readProjectFilter, readProjectQuery, readProjectTypeFilter, writeProjectFilter, writeProjectQuery, writeProjectTypeFilter } from "../../lib/projects";
 import { expectFromAction, pendingResolved } from "../../lib/waiting";
+import { loadActivity, saveActivity } from "../../lib/database";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
 import { useConsoleSettings } from "../console/ConsoleSettingsProvider";
 import AppShell from "../layout/AppShell";
 import ActivityView from "./ActivityView";
 import ConsoleDock from "./ConsoleDock";
 import CreateProjectModal from "./CreateProjectModal";
+import DatabaseModal from "./DatabaseModal";
 import ProjectDetail from "./ProjectDetail";
 import SiteGrid from "./SiteGrid";
 import SummaryStats from "./SummaryStats";
@@ -46,6 +48,19 @@ export default function Dashboard() {
 	const [logTitle, setLogTitle] = useState("Console");
 	const [logContainer, setLogContainer] = useState("");
 	const [detailDomain, setDetailDomain] = useState("");
+	const [databaseDomain, setDatabaseDomain] = useState("");
+	const [databaseActivity, setDatabaseActivity] = useState({});
+
+	// Cards call onOpen(domain) for the drawer and onOpen(domain, "database") for the
+	// database modal. The drawer closes when the modal opens so they never stack.
+	function openDetail(domain, focus = "") {
+		if (domain && focus === "database") {
+			setDetailDomain("");
+			setDatabaseDomain(domain);
+			return;
+		}
+		setDetailDomain(domain || "");
+	}
 	const [createOpen, setCreateOpen] = useState(false);
 	const logsSource = useRef(null);
 	const taskSeq = useRef(0);
@@ -54,8 +69,14 @@ export default function Dashboard() {
 		setFilter(readProjectFilter());
 		setQuery(readProjectQuery());
 		setTypeFilter(readProjectTypeFilter());
+		setDatabaseActivity(loadActivity());
 		setConsoleReady(true);
 	}, []);
+
+	// Saved only after the load above (consoleReady), so the empty first render never wipes it.
+	useEffect(() => {
+		if (consoleReady) saveActivity(databaseActivity);
+	}, [consoleReady, databaseActivity]);
 
 	useEffect(() => {
 		if (!consoleReady) return;
@@ -149,9 +170,11 @@ export default function Dashboard() {
 		return () => clearTimeout(timer);
 	}, [pending]);
 
-	async function runStream(path, key, label, action, pendingKeys = [], body = null) {
+	// onFinish({ ok, log }) gets the run's own output, whatever the console shows later.
+	async function runStream(path, key, label, action, pendingKeys = [], body = null, onFinish = null) {
 		const expect = expectFromAction(action);
 		let succeeded = false;
+		let runLog = "";
 		const waitKeys = pendingKeys.length ? pendingKeys : [key];
 		stopLogs();
 		setConsoleMode("cli");
@@ -181,26 +204,31 @@ export default function Dashboard() {
 			const contentType = response.headers.get("content-type") || "";
 			if (!contentType.includes("text/event-stream")) {
 				const data = await response.json();
-				setLog(visibleLog(data.log || data.error || ""));
+				runLog = visibleLog(data.log || data.error || "");
+				setLog(runLog);
 				succeeded = !!data.ok;
-				return;
+				return succeeded;
 			}
 			await readSse(response, (event) => {
 				if (event.type === "log") {
 					if (autoOpen) setLogOpen(true);
+					runLog = appendCliLog(runLog, event.text);
 					setLog((current) => appendCliLog(current, event.text));
 					return;
 				}
 				if (event.type === "done") {
 					succeeded = !!event.ok;
 					if (event.log) {
-						setLog(visibleLog(event.log));
+						runLog = visibleLog(event.log);
+						setLog(runLog);
 					} else if (event.error) {
+						runLog = appendCliLog(runLog, `\n${event.error}`);
 						setLog((current) => appendCliLog(current, `\n${event.error}`));
 					}
 				}
 			});
 		} catch (err) {
+			runLog = appendCliLog(runLog, `\n${err.message}`);
 			setLog((current) => appendCliLog(current, `\n${err.message}`));
 			reportError({
 				source: "browser",
@@ -227,7 +255,9 @@ export default function Dashboard() {
 					return next;
 				});
 			}
+			onFinish?.({ ok: succeeded, log: runLog });
 		}
+		return succeeded;
 	}
 
 	function runAction(action, domain) {
@@ -264,6 +294,27 @@ export default function Dashboard() {
 			`${action} ${service}`,
 			action
 		);
+	}
+
+	const DATABASE_LABELS = { backup: "db backup", import: "db restore", replace: "search-replace" };
+
+	function runDatabase(action, domain, body, onFinish) {
+		return runStream(
+			`/api/projects/${encodeURIComponent(domain)}/database/${action}`,
+			domain,
+			DATABASE_LABELS[action] || `db ${action}`,
+			`db-${action}`,
+			[],
+			body || {},
+			onFinish
+		);
+	}
+
+	// Database modal history per site. It lives here so closing the modal keeps it,
+	// and a restore that ends while the modal is closed still records its result.
+	// The modal passes its own domain: databaseDomain is "" once the modal is closed.
+	function changeDatabaseActivity(domain, change) {
+		setDatabaseActivity((current) => ({ ...current, [domain]: change(current[domain] || []) }));
 	}
 
 	function runHosts(action, domain) {
@@ -394,7 +445,7 @@ export default function Dashboard() {
 							onAction={runAction}
 							onLogs={followLogs}
 							onServiceAction={runServiceAction}
-							onOpen={setDetailDomain}
+							onOpen={openDetail}
 							onHosts={runHosts}
 							onDelete={runDelete}
 							onCreate={() => setCreateOpen(true)}
@@ -429,8 +480,17 @@ export default function Dashboard() {
 
 			<ProjectDetail
 				domain={detailDomain}
-				onClose={() => setDetailDomain("")}
+				onClose={() => openDetail("")}
 				onDelete={runDelete}
+				onDatabase={(domain) => openDetail(domain, "database")}
+			/>
+			<DatabaseModal
+				domain={databaseDomain}
+				activity={databaseActivity[databaseDomain] || []}
+				onActivity={changeDatabaseActivity}
+				onClose={() => setDatabaseDomain("")}
+				onRun={runDatabase}
+				log={log}
 			/>
 			<CreateProjectModal
 				open={createOpen}

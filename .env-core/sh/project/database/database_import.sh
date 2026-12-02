@@ -15,7 +15,14 @@ database_import() {
 
 		if [[ -d "$PROJECT_DATABASE_DIR" ]]; then
 			ECHO_YELLOW "Getting DB from '/database/' and updating local"
-			get_db_file
+			# DB_IMPORT_FILE picks one dump (Web UI). Without it, the last *.sql is used.
+			if [[ -n "${DB_IMPORT_FILE:-}" ]]; then
+				DB_FILE="$DB_IMPORT_FILE"
+				# The collation fix is a text edit; Postgres dumps may be binary (tar).
+				[[ "${DB_TYPE:-}" == "POSTGRES" ]] || db_file_find_and_replace
+			else
+				get_db_file
+			fi
 
 			if [[ "$DB_FILE" ]]; then
 				get_db_info
@@ -48,7 +55,10 @@ database_import() {
 							docker exec -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" -i "$DOCKER_CONTAINER_DB" \
 								sh -c "$MYSQL_ADMIN_CMD -h 127.0.0.1 -uroot create $(printf '%q' "$DB_NAME") -f"
 							docker exec -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" -i "$DOCKER_CONTAINER_DB" \
-								sh -c "$MYSQL_CMD -h 127.0.0.1 -uroot $(printf '%q' "$db_target") < /docker-entrypoint-initdb.d/dump.sql"
+								sh -c "$MYSQL_CMD -h 127.0.0.1 -uroot $(printf '%q' "$db_target") < /docker-entrypoint-initdb.d/dump.sql" || {
+								ECHO_ERROR "Import failed: $DB_FILE"
+								return 1
+							}
 							;;
 						"POSTGRES")
 							database_import_postgres "$DB_NAME" "$DB_USER" || return 1
@@ -57,7 +67,10 @@ database_import() {
 
 						ECHO_SUCCESS "DB dump for inserted [$PROJECT_ROOT_DIR]"
 
-						database_search_replace
+						# The search-replace prompt loops until it gets y/n, so skip it with no terminal.
+						if [[ ${CLI_NONINTERACTIVE:-0} -ne 1 && ${TEST_RUNNING:-0} -ne 1 ]]; then
+							database_search_replace
+						fi
 					else
 						attempts=$((attempts + 1))
 						if ((attempts >= max_attempts)); then
