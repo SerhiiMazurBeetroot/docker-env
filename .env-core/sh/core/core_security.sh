@@ -29,7 +29,7 @@ protect_settings_file() {
 # Load KEY=VAL files without executing shell in values (no source).
 env_load_file() {
 	local file="${1:-}"
-	local key value
+	local key value ref quoted
 
 	[[ -f "$file" ]] || return 1
 
@@ -51,16 +51,26 @@ env_load_file() {
 		esac
 
 		value="${value#"${value%%[![:space:]]*}"}"
+		quoted=""
 		case "$value" in
 		\'*\')
 			value="${value#\'}"
 			value="${value%\'}"
+			quoted="single"
 			;;
 		\"*\")
 			value="${value#\"}"
 			value="${value%\"}"
 			;;
 		esac
+
+		# A whole value of ${NAME} takes NAME's value, as Docker Compose reads it
+		# (e.g. DB_NAME="${MYSQL_DATABASE}"). Single quotes stay literal, as in Compose.
+		# Only this exact form is expanded, by name lookup, so nothing is executed.
+		if [[ "$quoted" != "single" && "$value" =~ ^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$ ]]; then
+			ref="${BASH_REMATCH[1]}"
+			value="${!ref-}"
+		fi
 
 		printf -v "$key" '%s' "$value"
 		export "${key?}"
