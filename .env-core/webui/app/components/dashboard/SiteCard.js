@@ -87,6 +87,10 @@ export default function SiteCard({
 
 	const compact = variant === "compact";
 	const wide = variant === "comfortable";
+	// CPU and memory only mean something while the site runs. Comfortable and compact cards
+	// leave them out when stopped. Grid cards keep the row: every card in a grid row has the
+	// same height, so leaving it out would only open a gap and push the buttons out of line.
+	const showMetrics = running;
 
 	const frame = waiting
 		? "neon-busy border-warn/40"
@@ -337,8 +341,15 @@ export default function SiteCard({
 						{errorHint}
 					</span>
 					<div className="flex shrink-0 items-center gap-4 font-mono text-[12px] tabular-nums">
-						<InlineMetric label="CPU" value={running && resources ? resources.cpu : "—"} warn={resources?.high} />
-						<InlineMetric label="MEM" value={running && resources ? resources.mem : "—"} warn={resources?.high} />
+						{/* Fixed width, empty while stopped: compact rows keep their columns lined up. */}
+						<span className="inline-flex w-52 shrink-0 items-center gap-4">
+							{showMetrics ? (
+								<>
+									<InlineMetric label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
+									<InlineMetric label="MEM" value={resources ? resources.mem : "—"} warn={resources?.high} />
+								</>
+							) : null}
+						</span>
 						{services.length ? (
 							<span className="text-muted" title="Running containers">
 								{runningServices}/{services.length}
@@ -349,7 +360,8 @@ export default function SiteCard({
 						{primaryAction}
 						{secondaryActions}
 						{detailsToggle}
-						{databaseButton}
+						{/* Sites without a database keep the button's space, so compact rows line up. */}
+						{databaseButton || (openDatabase === null && onOpen ? <span className="inline-block h-8 w-8" aria-hidden /> : null)}
 						{infoButton}
 						{menu}
 					</div>
@@ -369,9 +381,9 @@ export default function SiteCard({
 
 	const chart = (
 		<div>
-			<GlowChart values={running ? cpuHistory : []} tone={running ? tone : "muted"} height={wide ? 96 : 40} grid />
+			<GlowChart values={cpuHistory} tone={tone} height={wide ? 96 : 40} grid />
 			<p className="m-0 mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-				{running ? (cpuHistory.length > 1 ? "CPU · last 5 min" : "CPU · collecting samples…") : "Stopped"}
+				{cpuHistory.length > 1 ? "CPU · last 5 min" : "CPU · collecting samples…"}
 			</p>
 		</div>
 	);
@@ -380,7 +392,9 @@ export default function SiteCard({
 		return (
 			<article
 				aria-label={`${project.domain}, ${statusLabel}`}
-				className={`relative grid min-w-0 gap-x-6 gap-y-4 rounded-2xl border bg-panel/90 p-5 transition hover:border-accent/40 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${frame} ${
+				className={`relative grid min-w-0 gap-x-6 gap-y-4 rounded-2xl border bg-panel/90 p-5 transition hover:border-accent/40 ${
+					showMetrics || details ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""
+				} ${frame} ${
 					selected ? "ring-1 ring-accent/50" : ""
 				}`}
 			>
@@ -423,16 +437,18 @@ export default function SiteCard({
 
 					{alerts}
 
-					<div className="grid grid-cols-3 gap-2">
-						<Metric boxed label="CPU" value={running && resources ? resources.cpu : "—"} warn={resources?.high} />
-						<Metric boxed label="Memory" value={running && resources ? resources.mem : "—"} warn={resources?.high} />
-						<Metric
-							boxed
-							label="Mem %"
-							value={running && resources?.memPerc ? resources.memPerc : "—"}
-							hint="Share of the memory Docker can use"
-						/>
-					</div>
+					{showMetrics ? (
+						<div className="grid grid-cols-3 gap-2">
+							<Metric boxed label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
+							<Metric boxed label="Memory" value={resources ? resources.mem : "—"} warn={resources?.high} />
+							<Metric
+								boxed
+								label="Mem %"
+								value={resources?.memPerc ? resources.memPerc : "—"}
+								hint="Share of the memory Docker can use"
+							/>
+						</div>
+					) : null}
 
 					<footer className="mt-auto flex flex-wrap items-center gap-2 pt-1">
 						{primaryAction}
@@ -446,10 +462,12 @@ export default function SiteCard({
 					</footer>
 				</div>
 
-				<div className="flex min-w-0 flex-col gap-4 lg:border-l lg:border-line lg:pl-6">
-					{chart}
-					{details}
-				</div>
+				{showMetrics || details ? (
+					<div className="flex min-w-0 flex-col gap-4 lg:border-l lg:border-line lg:pl-6">
+						{showMetrics ? chart : null}
+						{details}
+					</div>
+				) : null}
 			</article>
 		);
 	}
