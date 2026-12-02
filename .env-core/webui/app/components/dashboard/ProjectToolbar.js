@@ -12,6 +12,8 @@ import { activeFilterChips, statusFilters, typeFilterLabel, typeTone } from "../
  *   search · status (pick one) · type (pick any) ······ start / stop · view
  * A second line appears only while a filter is on: "Showing 1 of 3 sites" with one
  * removable chip per filter, so it is always clear why a site is missing.
+ * Status also has "Not managed" while containers run next to the sites that no site owns;
+ * it swaps the cards for that list, so Type does not apply there and is hidden.
  */
 export default function ProjectToolbar({
 	stats,
@@ -29,9 +31,11 @@ export default function ProjectToolbar({
 	busy = "",
 	onBulk,
 	shown = 0,
+	unmanaged = [],
 }) {
-	const statuses = statusFilters(stats, filter);
-	const chips = activeFilterChips({ filter, types: activeTypes, query });
+	const statuses = statusFilters(stats, filter, unmanaged);
+	const outside = filter === "unmanaged";
+	const chips = activeFilterChips({ filter, types: outside ? [] : activeTypes, query });
 
 	function removeChip(key) {
 		if (key === "status") onFilter("all");
@@ -55,8 +59,8 @@ export default function ProjectToolbar({
 					<input
 						value={query}
 						onChange={(event) => onQuery(event.target.value)}
-						placeholder="Search sites"
-						aria-label="Search sites by name, type or container"
+						placeholder={outside ? "Search containers" : "Search sites"}
+						aria-label={outside ? "Search containers by group, folder, name or image" : "Search sites by name, type or container"}
 						className="h-9 w-full rounded-xl border border-line bg-panel pl-10 pr-3 text-sm text-fg outline-none placeholder:text-muted/70 focus:border-accent/50"
 					/>
 				</label>
@@ -74,6 +78,13 @@ export default function ProjectToolbar({
 									on ? "bg-fg text-ink" : "text-muted hover:text-fg"
 								}`}
 							>
+								{item.alert ? (
+									<span
+										className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn"
+										title="Some of these containers are running"
+										aria-label="some running"
+									/>
+								) : null}
 								{item.label}
 								<span className={`tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{loading ? "…" : item.count}</span>
 							</button>
@@ -82,7 +93,7 @@ export default function ProjectToolbar({
 				</div>
 
 				{/* One type means nothing to filter, unless a saved choice still needs switching off. */}
-				{typeCounts.length > 1 || activeTypes.length ? (
+				{!outside && (typeCounts.length > 1 || activeTypes.length) ? (
 					<TypeMenu typeCounts={typeCounts} activeTypes={activeTypes} onToggle={onToggleType} onClear={onClearTypes} />
 				) : null}
 
@@ -94,10 +105,17 @@ export default function ProjectToolbar({
 
 			{chips.length && !loading ? (
 				<div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13px] text-muted" role="status">
-					<span>
-						Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
-						<span className="tabular-nums text-fg">{stats?.total || 0}</span> sites
-					</span>
+					{outside ? (
+						<span>
+							Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
+							<span className="tabular-nums text-fg">{unmanaged.length}</span> container groups docker-env does not manage
+						</span>
+					) : (
+						<span>
+							Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
+							<span className="tabular-nums text-fg">{stats?.total || 0}</span> sites
+						</span>
+					)}
 					{chips.map((chip) => (
 						<button
 							key={chip.key}

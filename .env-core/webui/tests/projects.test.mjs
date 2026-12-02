@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeFilterChips, filterProjects, groupProjectsByType, projectHasDatabase, projectTypeCounts, statusFilters, typeFilterLabel } from "../app/lib/projects.js";
+import { activeFilterChips, filterProjects, filterUnmanaged, groupProjectsByType, projectHasDatabase, projectTypeCounts, statusFilters, typeFilterLabel } from "../app/lib/projects.js";
 
 const SITES = [
 	{ domain: "blog", type: "wordpress", running: true },
@@ -93,4 +93,26 @@ test("activeFilterChips lists every filter that hides sites", () => {
 		{ key: "type:php", label: "php" },
 		{ key: "query", label: "“blog”" },
 	]);
+});
+
+test("statusFilters adds Not managed only while such containers exist", () => {
+	const stats = { total: 2, running: 1, stopped: 1 };
+	assert.equal(statusFilters(stats).some((item) => item.id === "unmanaged"), false);
+	const groups = [{ id: "a", running: false }, { id: "b", running: true }];
+	assert.deepEqual(statusFilters(stats, "all", groups).at(-1), { id: "unmanaged", label: "Not managed", count: 2, alert: true });
+	assert.equal(statusFilters(stats, "all", [{ id: "a", running: false }]).at(-1).alert, false);
+	// Still shown while picked, so the empty list can say so.
+	assert.deepEqual(statusFilters(stats, "unmanaged", []).at(-1), { id: "unmanaged", label: "Not managed", count: 0, alert: false });
+});
+
+test("filterUnmanaged searches group, folder, container and image names", () => {
+	const groups = [
+		{ id: "wf_dev", relDir: "directus/wf-stage", containers: [{ name: "db-dev", image: "postgres:17-alpine" }] },
+		{ id: "signal-desk", relDir: "signal-desk/docker", containers: [{ name: "signal-desk-directus", image: "directus/directus:11" }] },
+	];
+	assert.equal(filterUnmanaged(groups, "").length, 2);
+	assert.deepEqual(filterUnmanaged(groups, "POSTGRES").map((g) => g.id), ["wf_dev"]);
+	assert.deepEqual(filterUnmanaged(groups, "wf-stage").map((g) => g.id), ["wf_dev"]);
+	assert.deepEqual(filterUnmanaged(groups, "directus").map((g) => g.id), ["wf_dev", "signal-desk"]);
+	assert.deepEqual(filterUnmanaged(null, "x"), []);
 });

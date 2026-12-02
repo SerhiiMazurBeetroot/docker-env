@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { appendCliLog, readSse, visibleLog } from "../../lib/logs";
-import { filterProjects, projectStats, projectTypes, projectTypeCounts, bulkTargets, dozzleBaseUrl, dozzleContainerUrl, readProjectFilter, readProjectQuery, readProjectTypeFilter, writeProjectFilter, writeProjectQuery, writeProjectTypeFilter } from "../../lib/projects";
+import { filterProjects, filterUnmanaged, projectStats, projectTypes, projectTypeCounts, bulkTargets, dozzleBaseUrl, dozzleContainerUrl, readProjectFilter, readProjectQuery, readProjectTypeFilter, writeProjectFilter, writeProjectQuery, writeProjectTypeFilter } from "../../lib/projects";
 import { expectFromAction, pendingResolved } from "../../lib/waiting";
 import { loadActivity, saveActivity } from "../../lib/database";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
@@ -19,6 +19,7 @@ import SummaryStats from "./SummaryStats";
 import ProjectToolbar from "./ProjectToolbar";
 import SystemView from "./SystemView";
 import SetupChecklist from "./SetupChecklist";
+import UnmanagedList from "./UnmanagedList";
 import { reportError } from "../../lib/reportError";
 import { IconPlus } from "../ui/Icons";
 
@@ -29,7 +30,7 @@ const VIEWS = {
 };
 
 export default function Dashboard() {
-	const { projects, system, error, setup, history } = useSnapshot();
+	const { projects, system, unmanaged, error, setup, history } = useSnapshot();
 	const searchParams = useSearchParams();
 	const view = VIEWS[searchParams.get("view")] ? searchParams.get("view") : "sites";
 	const [tasks, setTasks] = useState([]);
@@ -358,6 +359,7 @@ export default function Dashboard() {
 	const typeCounts = useMemo(() => projectTypeCounts(projects), [projects]);
 	// Only types that still have sites count, so a stale saved choice never hides every card.
 	const activeTypes = useMemo(() => typeFilter.filter((type) => types.includes(type)), [typeFilter, types]);
+	const outsideGroups = useMemo(() => filterUnmanaged(unmanaged, query), [unmanaged, query]);
 	const visible = useMemo(
 		() => filterProjects(projects, query, filter, activeTypes),
 		[projects, query, filter, activeTypes]
@@ -418,7 +420,8 @@ export default function Dashboard() {
 						<SetupChecklist setup={setup} loading={loading} busy={busy} onHosts={runHosts} />
 						<ProjectToolbar
 							stats={stats}
-							shown={visible.length}
+							shown={filter === "unmanaged" ? outsideGroups.length : visible.length}
+							unmanaged={unmanaged}
 							filter={filter}
 							onFilter={setFilter}
 							typeCounts={typeCounts}
@@ -433,24 +436,33 @@ export default function Dashboard() {
 							busy={busy.bulk || ""}
 							onBulk={runBulk}
 						/>
-						<SiteGrid
-							projects={projects}
-							visible={visible}
-							error={error}
-							history={history}
-							busy={busy}
-							pending={pending}
-							onAction={runAction}
-							onLogs={followLogs}
-							onServiceAction={runServiceAction}
-							onOpen={openDetail}
-							onHosts={runHosts}
-							onDelete={runDelete}
-							onCreate={() => setCreateOpen(true)}
-							selectedDomain={detailDomain}
-							logContainer={logContainer}
-							dozzleBase={dozzleBase}
-						/>
+						{filter === "unmanaged" ? (
+							<UnmanagedList
+								groups={outsideGroups}
+								total={(unmanaged || []).length}
+								query={query}
+								onShowAll={() => setFilter("all")}
+							/>
+						) : (
+							<SiteGrid
+								projects={projects}
+								visible={visible}
+								error={error}
+								history={history}
+								busy={busy}
+								pending={pending}
+								onAction={runAction}
+								onLogs={followLogs}
+								onServiceAction={runServiceAction}
+								onOpen={openDetail}
+								onHosts={runHosts}
+								onDelete={runDelete}
+								onCreate={() => setCreateOpen(true)}
+								selectedDomain={detailDomain}
+								logContainer={logContainer}
+								dozzleBase={dozzleBase}
+							/>
+						)}
 					</>
 				) : null}
 

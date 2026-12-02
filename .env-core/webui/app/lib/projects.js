@@ -228,13 +228,46 @@ export function projectStats(projects) {
 
 // Status options for the toolbar. Building and Archived only show when a site is in that
 // state, or when one is the saved choice, so it can always be switched off again.
-export const STATUS_LABELS = { all: "All", running: "Running", building: "Building", stopped: "Stopped", archived: "Archived" };
+export const STATUS_LABELS = {
+	all: "All",
+	running: "Running",
+	building: "Building",
+	stopped: "Stopped",
+	archived: "Archived",
+	unmanaged: "Not managed",
+};
 
-export function statusFilters(stats, current = "all") {
+// The Status buttons. Building and Archived show only while a site is in that state.
+// Not managed (containers no site owns, see lib/unmanaged.js) shows only while there are
+// some; alert marks it when any of them runs, since those can hold ports and hosts.
+// unmanaged: the snapshot's groups.
+export function statusFilters(stats, current = "all", unmanaged = []) {
 	const counts = stats || {};
-	return ["all", "running", "building", "stopped", "archived"]
+	const groups = Array.isArray(unmanaged) ? unmanaged : [];
+	const list = ["all", "running", "building", "stopped", "archived"]
 		.filter((id) => !(id === "building" || id === "archived") || (counts[id] || 0) > 0 || current === id)
 		.map((id) => ({ id, label: STATUS_LABELS[id], count: id === "all" ? counts.total || 0 : counts[id] || 0 }));
+	if (groups.length || current === "unmanaged") {
+		list.push({
+			id: "unmanaged",
+			label: STATUS_LABELS.unmanaged,
+			count: groups.length,
+			alert: groups.some((group) => group.running),
+		});
+	}
+	return list;
+}
+
+// Unmanaged groups matching the search box: group, folder, container or image names.
+export function filterUnmanaged(groups, query = "") {
+	const text = String(query || "").trim().toLowerCase();
+	const list = Array.isArray(groups) ? groups : [];
+	if (!text) return list;
+	return list.filter((group) =>
+		[group.id, group.relDir, group.dir, ...(group.containers || []).flatMap((item) => [item.name, item.image])]
+			.filter(Boolean)
+			.some((value) => String(value).toLowerCase().includes(text))
+	);
 }
 
 // Text on the Type button: "All types", the one picked type, or "3 types".

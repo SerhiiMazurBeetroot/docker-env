@@ -40,6 +40,7 @@ function nextHistory(current, stats) {
 let memory = {
 	projects: null,
 	system: [],
+	unmanaged: [],
 	error: "",
 	resources: {},
 	setup: null,
@@ -83,6 +84,8 @@ function nextSnapshot(current, data) {
 	return {
 		projects,
 		system,
+		// The lite list does not look at other containers: keep the last full answer.
+		unmanaged: Array.isArray(data.unmanaged) ? data.unmanaged : current.unmanaged || [],
 		error: "",
 		resources: current.resources || {},
 		history: current.history,
@@ -188,6 +191,7 @@ export function SnapshotProvider({ children }) {
 		return {
 			projects,
 			system: snapshot.system,
+			unmanaged: snapshot.unmanaged || [],
 			error: snapshot.error,
 			setup: snapshot.setup || null,
 			features: snapshot.features || {},

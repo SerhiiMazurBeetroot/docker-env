@@ -1,7 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { spawn } from "child_process";
-import { composeRelForType, loadProjectCatalog } from "./catalog.js";
+import { catalogTypeIds, composeRelForType, loadProjectCatalog } from "./catalog.js";
+import { siteFolderHasEnv, unmanagedGroups } from "./unmanaged.js";
 
 function envDir() {
 	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
@@ -589,6 +590,28 @@ function systemFromPs(psRows) {
 	];
 }
 
+// Containers next to the sites that no site or system service owns (see unmanaged.js).
+export function unmanagedFromPs(psRows, rows, catalog) {
+	const composeRel = (type) => composeRelForType(catalog, type);
+	return unmanagedGroups(psRows, rows, {
+		envDir: envDir(),
+		types: catalogTypeIds(catalog),
+		composeRel,
+		siteLooksReal: (site) => siteFolderHasEnv(envDir(), site, composeRel),
+		webuiContainer: process.env.WEBUI_CONTAINER || "nginx-webui",
+	});
+}
+
+// Fresh unmanaged groups, for the Stop and Add actions to check what they act on.
+export async function listUnmanaged() {
+	const [captured, catalog] = await Promise.all([
+		dockerCapture(["ps", "-a", "--format", "{{json .}}"], 8000),
+		loadProjectCatalog().catch(() => null),
+	]);
+	if (captured.code !== 0 && !captured.stdout) return null;
+	return unmanagedFromPs(parseJsonLines(captured.stdout), readInstanceSites(), catalog);
+}
+
 export async function listProjectsFast() {
 	const [captured, hosts, catalog] = await Promise.all([
 		dockerCapture(["ps", "-a", "--format", "{{json .}}"], 8000),
@@ -627,6 +650,7 @@ export async function listProjectsFast() {
 			partial: false,
 			projects,
 			system: systemFromPs(psRows),
+			unmanaged: unmanagedFromPs(psRows, rows, catalog),
 		},
 	};
 }

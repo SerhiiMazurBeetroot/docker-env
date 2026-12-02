@@ -43,6 +43,15 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - Create a new project with **New site** (same types as the CLI). Work-in-progress types are listed only when `ENV_MODE=development` and are marked **dev**. Version fields list the published releases in `.env-core/data/catalog.json`. The Web UI refreshes that file once a day. Leave a field on Default to use the type’s default version. A version that is not in that file is rejected before Docker starts.
 - Read these guides from **Documentation** in the header (`/docs`)
 
+### Containers docker-env does not manage
+
+**Status** gets a **Not managed** button when containers run next to your sites that no site and no docker-env service owns: they are on the `dockerwp` network, or were started from a folder inside docker-env. Such containers can hold a port or a host name a new site needs, without showing anywhere else, so an amber dot on the button marks it while any of them runs. Pick it to see, in place of the site cards, each group (one per Compose project): its folder, its containers, their images and the ports they publish. The search box then searches group, folder, container and image names.
+
+- **Stop** stops the group's running containers. Nothing is removed; start them again with `docker start` or from their folder.
+- **Add to my sites** appears when the group is a docker-env site folder that lost its row in the site list, for example `nextjs/dev.shop.local/docker`. It writes the row from the site's own `.env` (name, ports, database), and the site shows as a card again. The folder and the containers are not changed. It is refused when the name or port is already used by a site in your list, when the folder has no `.env`, or when the containers are not named `<site>-…`.
+
+Containers that have nothing to do with docker-env (another project on its own network, outside the docker-env folder) are not listed.
+
 ### Database tools
 
 Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database** button (cylinder icon) at the bottom of their card. **Database tools** in the card's **⋯** menu and in the site's details open the same window. It has three tabs.
