@@ -104,7 +104,7 @@ export default function BulkMenu({ projects, types = [], loading = false, busy =
 									value={type}
 									onChange={(event) => setType(event.target.value)}
 									disabled={locked}
-									className="h-6 max-w-[8.5rem] rounded-md border border-line bg-raised px-1.5 text-[11px] font-semibold text-fg outline-none focus:border-accent/50"
+									className="h-6 max-w-[8.5rem] rounded-md border border-line bg-raised pl-1.5 pr-6 text-[11px] font-semibold text-fg outline-none focus:border-accent/50"
 									title="Project type"
 								>
 									{types.map((item) => (

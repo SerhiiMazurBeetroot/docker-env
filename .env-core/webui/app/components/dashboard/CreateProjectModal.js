@@ -124,7 +124,7 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 							setType(event.target.value);
 							setOptions({});
 						}}
-						className="h-9 w-full rounded-xl border border-line bg-raised px-3 text-sm outline-none focus:border-accent/50"
+						className="h-9 w-full rounded-xl border border-line bg-raised pl-3 pr-8 text-sm outline-none focus:border-accent/50"
 					>
 						{/* WIP types (tier "wip") are listed only in development mode. */}
 						{types.map((item) => (
@@ -170,7 +170,7 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 										return next;
 									});
 								}}
-								className="h-9 w-full rounded-xl border border-line bg-raised px-3 text-sm outline-none focus:border-accent/50"
+								className="h-9 w-full rounded-xl border border-line bg-raised pl-3 pr-8 text-sm outline-none focus:border-accent/50"
 							>
 								<option value="">Default</option>
 								{choices.map((version) => (
@@ -190,8 +190,8 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 					<button
 						type="submit"
 						disabled={busy}
-						className="inline-flex items-center gap-1.5 rounded-lg bg-ok px-3 py-1.5 text-sm font-semibold text-[#06281c] disabled:opacity-50"
-					>
+						className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110 disabled:opacity-50"
+						>
 						<IconPlus />
 						{busy ? "Creating…" : "Create"}
 					</button>

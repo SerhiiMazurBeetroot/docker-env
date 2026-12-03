@@ -60,7 +60,7 @@ function NativeSelect({ value, onChange, options }) {
 		<select
 			value={value}
 			onChange={(event) => onChange(event.target.value)}
-			className="h-8 rounded-lg border border-line bg-raised px-2 text-xs font-semibold text-fg"
+			className="h-8 rounded-lg border border-line bg-raised pl-2 pr-7 text-xs font-semibold text-fg"
 		>
 			{options.map((item) => (
 				<option key={item.id} value={item.id}>

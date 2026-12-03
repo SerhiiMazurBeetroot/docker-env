@@ -141,6 +141,20 @@
 		mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 70%);
 	}
 
+	/* Our own select arrow: the browser one sits against the right edge and ignores the
+	   padding. Two gradient triangles make a chevron in the theme's muted color. Give each
+	   select room on the right (pr-8, or pr-7 for small ones). */
+	select:not([multiple]):not([size]) {
+		appearance: none;
+		background-image: linear-gradient(45deg, transparent 50%, rgb(var(--muted)) 50%),
+			linear-gradient(135deg, rgb(var(--muted)) 50%, transparent 50%);
+		background-position:
+			calc(100% - 1rem) 50%,
+			calc(100% - 1rem + 4px) 50%;
+		background-size: 4px 4px;
+		background-repeat: no-repeat;
+	}
+
 	::selection {
 		background: rgb(var(--accent) / 0.28);
 	}
