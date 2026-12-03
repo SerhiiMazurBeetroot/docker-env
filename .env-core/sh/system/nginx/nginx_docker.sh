@@ -89,6 +89,71 @@ docker_nginx_stop() {
 	fi
 }
 
+# Hosts (VIRTUAL_HOST) of the current site's running containers, one per line.
+# Site containers are named <DOMAIN_NAME> or <DOMAIN_NAME>-<service>.
+docker_nginx_site_hosts() {
+	local name="${DOMAIN_NAME:-}" container
+	[[ -n "$name" ]] || return 0
+
+	docker ps --format '{{.Names}}' 2>/dev/null | while IFS= read -r container; do
+		[[ "$container" == "$name" || "$container" == "$name-"* ]] || continue
+		docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$container" 2>/dev/null | sed -n 's/^VIRTUAL_HOST=//p'
+	done | tr ',' '\n' | tr -d ' \r' | grep -E '^[A-Za-z0-9][A-Za-z0-9.-]*$' | sort -u
+}
+
+# mkcert makes a certificate for a new host a few seconds after its container starts,
+# but can not tell nginx-proxy ("can't get my container ID"), and nginx-proxy only
+# rebuilds its config when containers change. Reloading before the certificate exists
+# leaves the host without HTTPS until the next reload, so wait for it first.
+# Instant when every certificate is there. NGINX_CERT_WAIT: seconds, default 60.
+docker_nginx_wait_certs() {
+	local timeout="${1:-${NGINX_CERT_WAIT:-60}}" hosts host missing waited=0 said=0
+
+	docker ps --format '{{.Names}}' 2>/dev/null | grep -qx 'nginx-mkcert' || return 0
+	hosts=$(docker_nginx_site_hosts)
+	[[ -n "$hosts" ]] || return 0
+
+	while true; do
+		missing=""
+		while IFS= read -r host; do
+			docker exec nginx-proxy test -s "/etc/nginx/certs/${host}.crt" 2>/dev/null || missing+="${missing:+, }${host}"
+		done <<<"$hosts"
+		[[ -z "$missing" ]] && return 0
+
+		if ((waited >= timeout)); then
+			ECHO_WARN_YELLOW "No HTTPS certificate yet for ${missing}. Restart Nginx once it is made (Nginx → Restart)."
+			return 0
+		fi
+		if ((!said)); then
+			ECHO_TEXT "Waiting for the HTTPS certificate of ${missing}..."
+			said=1
+		fi
+		sleep 2
+		waited=$((waited + 2))
+	done
+}
+
+# After a restart nginx-proxy needs a moment to write its config. Wait (up to 20s) until
+# the config uses the certificate of each site host that has one, so the site answers
+# on HTTPS when this returns.
+docker_nginx_wait_ready() {
+	local hosts host waited=0 pending
+
+	hosts=$(docker_nginx_site_hosts)
+	[[ -n "$hosts" ]] || return 0
+
+	while ((waited < 20)); do
+		pending=0
+		while IFS= read -r host; do
+			docker exec nginx-proxy test -s "/etc/nginx/certs/${host}.crt" 2>/dev/null || continue
+			docker exec nginx-proxy grep -qF "/etc/nginx/certs/${host}.crt" /etc/nginx/conf.d/default.conf 2>/dev/null || pending=1
+		done <<<"$hosts"
+		((pending)) || return 0
+		sleep 1
+		waited=$((waited + 1))
+	done
+}
+
 docker_nginx_restart() {
 	if [[ ! -d "${DIR_NGINX:-}" ]]; then
 		ECHO_WARN_YELLOW "Nginx compose directory not found: ${DIR_NGINX:-}"
@@ -96,7 +161,9 @@ docker_nginx_restart() {
 	fi
 
 	if [[ "${NGINX_EXISTS:-0}" -eq 1 ]]; then
+		docker_nginx_wait_certs
 		docker_compose_runner "restart nginx" "$DIR_NGINX" || return 0
+		docker_nginx_wait_ready
 
 		if [[ $OSTYPE == "linux" ]]; then
 			docker_nghost_restart

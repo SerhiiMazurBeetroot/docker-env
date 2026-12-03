@@ -62,6 +62,10 @@ Pick another version and create the site again; nothing is left behind. Images a
 
 The site cert is fine only after the **root CA** is trusted. See [Trust the local CA](system.md#trust-the-local-ca). Restart the browser. After Nginx **Reset SSL**, install the new root.
 
+## New site has no HTTPS ("unrecognized name", connection reset)
+
+mkcert makes a certificate for each new host a few seconds after the site starts. Create, Start and Restart wait for it (up to 60 seconds, `NGINX_CERT_WAIT` to change) before Nginx reloads, then wait until Nginx serves it. If the wait ran out ("No HTTPS certificate yet for …"), mkcert was slow or not running: check `docker logs nginx-mkcert`, then **Nginx → Restart**.
+
 ## Site does not resolve
 
 `DOMAIN_FULL` must be in the hosts file. macOS/Linux: re-run create or add the line with sudo. Windows: edit `C:\Windows\System32\drivers\etc\hosts`. Include extras (`phpmyadmin`, `mail`, …) from the CLI success message.
