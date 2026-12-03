@@ -6,11 +6,12 @@ import { pipeline } from "stream/promises";
 import { NextResponse } from "next/server";
 import { authErrorResponse } from "../../../../../lib/auth.js";
 import { freeDumpName, isCompressedDump, readDatabaseInfo, sanitizeDumpName } from "../../../../../lib/cli/database.js";
+import { dumpFitsDatabase, dumpTypesFor } from "../../../../lib/dumps.js";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-// Upload a .sql or .sql.gz dump into the site's dump folder. The body is the raw file.
+// Upload a .sql or .sql.gz dump (or a .dump for PostgreSQL) into the site's dump folder. The body is the raw file.
 // proxy.js skips /api/uploads/ because the proxy buffers request bodies and cuts
 // them at 10 MB, so this route checks the sign-in token itself.
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 * 1024;
@@ -23,7 +24,7 @@ export async function POST(request, props) {
 	const domain = decodeURIComponent(params.domain || "");
 	const wanted = sanitizeDumpName(request.nextUrl.searchParams.get("name"));
 	if (!wanted) {
-		return NextResponse.json({ ok: false, error: "Choose a .sql or .sql.gz file" }, { status: 400 });
+		return NextResponse.json({ ok: false, error: "Choose a .sql, .sql.gz or .dump file" }, { status: 400 });
 	}
 	if (!request.body) {
 		return NextResponse.json({ ok: false, error: "Empty upload" }, { status: 400 });
@@ -33,6 +34,14 @@ export async function POST(request, props) {
 	if (!info.body.ok) return NextResponse.json(info.body, { status: info.status });
 	if (!info.body.dbType || !info.body.dir) {
 		return NextResponse.json({ ok: false, error: `${domain} has no database` }, { status: 400 });
+	}
+
+	if (!dumpFitsDatabase(wanted, info.body.dbType)) {
+		const { label } = dumpTypesFor(info.body.dbType);
+		return NextResponse.json(
+			{ ok: false, error: `A .dump file is for PostgreSQL. This site's database takes ${label} files.` },
+			{ status: 400 },
+		);
 	}
 
 	const dir = info.body.dir;

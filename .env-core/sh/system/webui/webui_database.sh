@@ -6,13 +6,14 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # Database tools for the Web UI project drawer.
 #   db info    <domain>                    JSON: database type, name, dump folder, container state
 #   db backup  <domain>                    dump-<db>-<timestamp>.sql into the dump folder
-#   db import  <domain> <file>             restore one dump file (.sql or .sql.gz) from the dump folder
+#   db import  <domain> <file>             restore one dump file (.sql, .sql.gz, or a PostgreSQL .dump) from the dump folder
 #   db replace <domain> <search> <replace> one search-replace pass, no prompts
 # Dumps live in PROJECT_DATABASE_DIR, the same folder the terminal menu uses.
 
-# A plain file name in the dump folder: no path parts, ends in .sql or .sql.gz.
+# A plain file name in the dump folder: no path parts, ends in .sql, .sql.gz or .dump
+# (pg_dump custom or tar format, PostgreSQL only).
 webui_db_file_is_safe() {
-	[[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.sql(\.gz)?$ && "${1:-}" != *..* ]]
+	[[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.(sql(\.gz)?|dump)$ && "${1:-}" != *..* ]]
 }
 
 # Folder (inside the dump folder) for a .sql.gz unpacked for one restore. Removed afterwards.
@@ -117,6 +118,11 @@ webui_db_import() {
 	fi
 
 	webui_db_require_running || return 1
+
+	if [[ "$file" == *.dump && "${DB_TYPE:-}" != "POSTGRES" ]]; then
+		ECHO_ERROR "A .dump file can only be restored into a PostgreSQL database"
+		return 1
+	fi
 
 	if [[ ! -f "$PROJECT_DATABASE_DIR/$file" ]]; then
 		ECHO_ERROR "Dump not found: $PROJECT_DATABASE_DIR/$file"

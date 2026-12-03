@@ -26,7 +26,7 @@ export async function GET(request, props) {
 	const stat = fs.statSync(/*turbopackIgnore: true*/ found.file);
 	return new Response(Readable.toWeb(fs.createReadStream(/*turbopackIgnore: true*/ found.file)), {
 		headers: {
-			"Content-Type": isCompressedDump(found.name) ? "application/gzip" : "application/sql",
+			"Content-Type": isCompressedDump(found.name) ? "application/gzip" : found.name.endsWith(".dump") ? "application/octet-stream" : "application/sql",
 			"Content-Length": String(stat.size),
 			"Content-Disposition": `attachment; filename="${found.name}"`,
 			"Cache-Control": "no-store",

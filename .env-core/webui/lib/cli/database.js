@@ -4,6 +4,7 @@ import { extractJson, runCli } from "./run.js";
 import { streamLockedCli } from "./stream.js";
 import { cleanTaskId, domainTasks } from "./tasks.js";
 import { envDir, isSafeDomain, locks } from "./shared.js";
+import { dumpExtension, dumpFitsDatabase, isSafeDumpName } from "../../app/lib/dumps.js";
 
 // Database tools for the project drawer. The shell owns the rules (where dumps
 // live, which container holds the database); Node lists, serves and receives files.
@@ -11,16 +12,8 @@ import { envDir, isSafeDomain, locks } from "./shared.js";
 export const DB_ACTIONS = new Set(["backup", "import", "replace"]);
 export const DB_TERM_MAX = 500;
 
-// A plain dump file name: no path parts, ends in .sql or .sql.gz (gzip-compressed).
-export function isSafeDumpName(name) {
-	return /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.sql(\.gz)?$/.test(name || "") && !name.includes("..");
-}
-
-// ".sql.gz" or ".sql" (any case), or "" for anything else.
-export function dumpExtension(name) {
-	const match = String(name || "").match(/\.sql(\.gz)?$/i);
-	return match ? match[0].toLowerCase() : "";
-}
+// Dump names and extensions: app/lib/dumps.js (shared with the page).
+export { dumpExtension, isSafeDumpName };
 
 export function isCompressedDump(name) {
 	return dumpExtension(name) === ".sql.gz";
@@ -49,7 +42,9 @@ export function dumpPath(dir, name) {
 	return path.dirname(file) === path.resolve(dir) ? file : "";
 }
 
-export function listDumps(dir) {
+// Dumps in the folder, newest first. With dbType, only the ones that database can restore
+// (a PostgreSQL .dump is left out for MySQL).
+export function listDumps(dir, dbType = "") {
 	if (!dir) return [];
 	let entries = [];
 	try {
@@ -60,6 +55,7 @@ export function listDumps(dir) {
 	const files = [];
 	for (const entry of entries) {
 		if (!entry.isFile() || !isSafeDumpName(entry.name)) continue;
+		if (dbType && !dumpFitsDatabase(entry.name, dbType)) continue;
 		try {
 			const stat = fs.statSync(path.join(dir, entry.name));
 			files.push({ name: entry.name, size: stat.size, mtime: stat.mtime.toISOString() });
@@ -100,7 +96,7 @@ export async function readDatabaseInfo(domain, signal) {
 			container: info.container || "",
 			running: !!info.running,
 			dir,
-			files: info.dbType ? listDumps(dir) : [],
+			files: info.dbType ? listDumps(dir, info.dbType) : [],
 			busy: locks.has(`domain:${domain}`) || locks.has("bulk"),
 		},
 	};

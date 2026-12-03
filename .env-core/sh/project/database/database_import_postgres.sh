@@ -79,17 +79,20 @@ database_import_postgres() {
 
 	format=$(docker exec -i "$container" pg_restore --list "$dump" 2>/dev/null | awk '/Format:/{print $NF}' || true)
 
+	# Custom and tar dumps (.dump) often come from another server, whose roles do not exist
+	# here: restore without owners and grants, so everything belongs to the site's user.
+
 	case "$format" in
 	TAR)
 		ECHO_INFO "Import format: TAR"
-		database_import_postgres_exec pg_restore --clean --if-exists -U "$user" -F t -d "$name" "$dump" || {
+		database_import_postgres_exec pg_restore --clean --if-exists --no-owner --no-privileges -U "$user" -F t -d "$name" "$dump" || {
 			ECHO_ERROR "Import failed. Previous database was kept as ${temp_db}"
 			return 1
 		}
 		;;
 	CUSTOM)
 		ECHO_INFO "Import format: CUSTOM"
-		database_import_postgres_exec pg_restore --clean --if-exists -U "$user" -F c -d "$name" "$dump" || {
+		database_import_postgres_exec pg_restore --clean --if-exists --no-owner --no-privileges -U "$user" -F c -d "$name" "$dump" || {
 			ECHO_ERROR "Import failed. Previous database was kept as ${temp_db}"
 			return 1
 		}

@@ -14,6 +14,8 @@ assert_false "tar.gz is refused" webui_db_file_is_safe "blog.tar.gz"
 assert_false "double .gz is refused" webui_db_file_is_safe "blog.sql.gz.gz"
 assert_false "dots in a row are refused" webui_db_file_is_safe "a..b.sql.gz"
 assert_false "space in the name is refused" webui_db_file_is_safe "my dump.sql"
+assert_true "PostgreSQL .dump is accepted" webui_db_file_is_safe "stage-wf_dev-2026-01-14.dump"
+assert_false "compressed .dump is refused" webui_db_file_is_safe "stage.dump.gz"
 
 DOMAIN_NAME=blog
 DB_TYPE=0
@@ -22,6 +24,16 @@ assert_false "site without a database is refused" webui_db_require
 DB_TYPE=MYSQL
 DOCKER_CONTAINER_DB=blog-mysql
 assert_true "site with a database passes" webui_db_require
+
+# A .dump is for PostgreSQL only; refused before anything touches the database.
+container_is_running() { return 0; }
+PROJECT_DATABASE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/db-dump.XXXXXX")"
+printf 'PGDMP' >"$PROJECT_DATABASE_DIR/stage.dump"
+assert_false "a .dump is refused for MySQL" webui_db_import stage.dump
+assert_true "the MySQL refusal names the reason" bash -c "$(declare -f webui_db_import webui_db_file_is_safe webui_db_require webui_db_require_running container_is_running ECHO_ERROR ECHO_YELLOW 2>/dev/null); DB_TYPE=MYSQL DOCKER_CONTAINER_DB=x PROJECT_DATABASE_DIR='$PROJECT_DATABASE_DIR' webui_db_import stage.dump 2>&1 | grep -q 'only be restored into a PostgreSQL'"
+rm -rf "$PROJECT_DATABASE_DIR"
+unset -f container_is_running
+unset PROJECT_DATABASE_DIR
 
 PROJECT_TYPE=nextjs
 assert_false "search-replace refuses an empty search" webui_db_replace "" "x"

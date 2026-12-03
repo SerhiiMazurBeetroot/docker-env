@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { dumpFitsDatabase, dumpTypesFor } from "../app/lib/dumps.js";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -17,7 +18,7 @@ import {
 } from "../lib/cli/database.js";
 import { makeEnvDir, withEnv } from "./helpers.mjs";
 
-test("isSafeDumpName accepts plain .sql and .sql.gz names only", () => {
+test("isSafeDumpName accepts plain .sql, .sql.gz and .dump names only", () => {
 	assert.equal(isSafeDumpName("blog.sql.gz"), true);
 	assert.equal(isCompressedDump("blog.sql.gz"), true);
 	assert.equal(isCompressedDump("blog.sql"), false);
@@ -25,7 +26,9 @@ test("isSafeDumpName accepts plain .sql and .sql.gz names only", () => {
 	assert.equal(dumpExtension("prod.zip"), "");
 	assert.equal(isSafeDumpName("dump-blog-2026-12-01-101500.sql"), true);
 	assert.equal(isSafeDumpName("prod.blog_v2.sql"), true);
-	for (const bad of ["", "blog", "blog.gz", "blog.sql.gz.gz", "blog.tar.gz", "blog.SQL", "../blog.sql.gz", "a/b.sql", ".hidden.sql", "a..b.sql", "my dump.sql"]) {
+	assert.equal(isSafeDumpName("stage-wf_dev-2026-01-14.dump"), true);
+	assert.equal(dumpExtension("Prod.DUMP"), ".dump");
+	for (const bad of ["", "blog", "blog.gz", "blog.dump.gz", "blog.sql.dump.gz", "blog.sql.gz.gz", "blog.tar.gz", "blog.SQL", "../blog.sql.gz", "a/b.sql", ".hidden.sql", "a..b.sql", "my dump.sql"]) {
 		assert.equal(isSafeDumpName(bad), false, bad);
 	}
 });
@@ -88,6 +91,22 @@ test("listDumps lists .sql files newest first and skips everything else", (t) =>
 		],
 	);
 	assert.deepEqual(listDumps(path.join(dir, "missing")), []);
+});
+
+test("a .dump is listed and accepted for PostgreSQL only", (t) => {
+	const dir = path.join(makeEnvDir(t), "site", "database");
+	fs.mkdirSync(dir, { recursive: true });
+	fs.writeFileSync(path.join(dir, "stage.dump"), "PGDMP");
+	fs.writeFileSync(path.join(dir, "plain.sql"), "x");
+	assert.deepEqual(listDumps(dir, "POSTGRES").map((file) => file.name).sort(), ["plain.sql", "stage.dump"]);
+	assert.deepEqual(listDumps(dir, "MYSQL").map((file) => file.name), ["plain.sql"]);
+	assert.equal(dumpFitsDatabase("stage.dump", "POSTGRES"), true);
+	assert.equal(dumpFitsDatabase("stage.dump", "MYSQL"), false);
+	assert.equal(dumpFitsDatabase("blog.sql.gz", "MYSQL"), true);
+	assert.equal(dumpFitsDatabase("notes.txt", "POSTGRES"), false);
+	assert.equal(dumpTypesFor("POSTGRES").label, ".sql, .sql.gz or .dump");
+	assert.equal(dumpTypesFor("MYSQL").accept, ".sql,.gz");
+	assert.equal(sanitizeDumpName("wf stage (prod).dump"), "wf-stage-prod-.dump");
 });
 
 test("freeDumpName never overwrites an existing dump", (t) => {

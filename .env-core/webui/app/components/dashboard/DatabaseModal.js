@@ -15,6 +15,7 @@ import {
 } from "../../lib/database";
 import { IconCheck, IconChevron, IconClose, IconDatabase, IconDownload, IconTrash, IconUpload, IconWarn, Spinner } from "../ui/Icons";
 import useScrollLock from "../ui/useScrollLock";
+import { dumpFitsDatabase, dumpTypesFor } from "../../lib/dumps";
 
 // Names for each task: in the status bar while running / done / failed, and as an Activity title.
 const TASKS = {
@@ -78,7 +79,7 @@ export function databaseLabel(type) {
 
 /*
  * Database tools for one site, in three tabs:
- *   Backups           back up now, upload a .sql or .sql.gz, and the saved copies (restore, download, delete)
+ *   Backups           back up now, upload a .sql or .sql.gz (or a .dump for PostgreSQL), and the saved copies
  *   Search & replace  one find/replace pass over the database
  *   Activity          every task run here, with its time and full output
  * The history (`activity`) lives in the dashboard per site, so it survives closing the modal.
@@ -197,8 +198,8 @@ function DatabaseDialog({ domain, onClose, onRun, log, activity, onActivity }) {
 	function upload(file) {
 		if (!file) return;
 		const id = Date.now();
-		if (!/\.sql(\.gz)?$/i.test(file.name)) {
-			const message = "Choose a file that ends in .sql or .sql.gz";
+		if (!dumpFitsDatabase(file.name, info?.dbType)) {
+			const message = `Choose a file that ends in ${dumpTypesFor(info?.dbType).label}`;
 			record({ id, kind: "upload", subject: file.name, state: "failed", started: id, ended: id, error: message, log: message });
 			return;
 		}
@@ -351,7 +352,7 @@ function DatabaseDialog({ domain, onClose, onRun, log, activity, onActivity }) {
 					<input
 						ref={fileInput}
 						type="file"
-						accept=".sql,.gz"
+						accept={dumpTypesFor(info?.dbType).accept}
 						className="hidden"
 						onChange={(event) => {
 							upload(event.target.files?.[0]);
@@ -386,7 +387,7 @@ function BackupsTab({ info, base, busy, stopped, confirm, setConfirm, onBackup, 
 				<ActionCard
 					icon={<IconUpload className="h-4 w-4" />}
 					title="Upload a dump"
-					text="Add a .sql or .sql.gz file from your computer, then restore it."
+					text={`Add a ${dumpTypesFor(info.dbType).label} file from your computer, then restore it.`}
 					disabled={busy}
 					onClick={onPickFile}
 				/>
@@ -416,10 +417,10 @@ function BackupsTab({ info, base, busy, stopped, confirm, setConfirm, onBackup, 
 				) : (
 					<div className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-[13px] text-muted">
 						{stopped ? (
-							<>No saved copies yet. Start the site and back up, or upload a .sql or .sql.gz file.</>
+							<>No saved copies yet. Start the site and back up, or upload a {dumpTypesFor(info.dbType).label} file.</>
 						) : (
 							<>
-								No saved copies yet. Use <span className="font-semibold text-fg">Back up now</span> or upload a .sql or .sql.gz file.
+								No saved copies yet. Use <span className="font-semibold text-fg">Back up now</span> or upload a {dumpTypesFor(info.dbType).label} file.
 							</>
 						)}
 					</div>
