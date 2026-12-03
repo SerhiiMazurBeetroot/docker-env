@@ -3,7 +3,7 @@
 # shellcheck disable=SC1091
 source "${ENV_DIR}/.env-core/sh/common.sh"
 
-# Anonymous usage statistics, on by default (like Directus), at most one report a day
+# Anonymous usage statistics, on by default, at most one report a day
 # from the terminal and one from the Web UI. A report is a random install id, the
 # docker-env version, OS and CPU type, and how many sites of each type exist. Never
 # site names, domains, paths, IP addresses or anything from inside a site.

@@ -2,7 +2,7 @@
 
 docker-env sends a small anonymous report once a day, so it is possible to know how many
 people use it, which versions they run, and which site types matter. It is on by default,
-like Directus telemetry, and easy to turn off.
+and easy to turn off.
 
 ## What is sent
 
@@ -19,8 +19,8 @@ like Directus telemetry, and easy to turn off.
 
 | Field | What it is |
 | --- | --- |
-| `id` | A random id made on first use and kept in `.env-core/data/telemetry.json`. It is not derived from your machine, name or account. |
-| `version` | docker-env version (`CORE_VERSION` in `setup.sh`) |
+| `id` | A random id made on first use. It is not derived from your machine, name or account. |
+| `version` | docker-env version |
 | `source` | `cli` from the terminal menu, `webui` from the Web UI |
 | `os`, `arch` | Operating system and CPU type, as `uname` reports them |
 | `sites` | How many sites of each type you have |
@@ -28,8 +28,7 @@ like Directus telemetry, and easy to turn off.
 Never sent: site names, domains, paths, ports, database names, file contents, tokens,
 or anything from inside a site. The server does not store your IP address.
 
-The last report sent is in `.env-core/data/telemetry.json` (`lastReport`) and in the
-Web UI under **Settings → Usage statistics**.
+The last report sent is in the Web UI under **Settings → Usage statistics**.
 
 ## When it is sent
 
@@ -53,5 +52,3 @@ reports back on after removing the variable, use the Settings switch.
 
 CI runs (`CI` set) never send. The first time a report would be sent, the terminal
 shows a short notice about it.
-
-The server side is in [.env-core/telemetry](../telemetry/README.md).
