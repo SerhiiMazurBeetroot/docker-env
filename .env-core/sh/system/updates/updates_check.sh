@@ -401,9 +401,14 @@ updates_check_webui_base() {
 				note="${note:+$note }Node ${major} reached end of life on ${end}."
 			elif [[ -n "$days" && "$days" -lt "$UPDATES_EOL_WARN_DAYS" ]]; then
 				note="${note:+$note }Node ${major} reaches end of life on ${end}."
-				[[ "$status" == "ok" ]] && status="eol-soon"
+				[[ "$status" == "ok" || "$status" == "major" ]] && status="eol-soon"
 			else
 				note="${note:+$note }Supported until ${end}."
+				# A newer LTS while the pinned one is still supported: worth knowing, not a to-do.
+				if [[ "$status" == "major" ]]; then
+					status="lts"
+					note="${note} Node ${newest%.x} is the current LTS; move to it when convenient."
+				fi
 			fi
 		fi
 

@@ -41,13 +41,15 @@ const STATUS = {
 	recreate: { label: "recreate container", tone: "warn" },
 	rebuild: { label: "rebuild image", tone: "warn" },
 	"eol-soon": { label: "end of life soon", tone: "warn" },
+	// The pinned Node major is still supported; a newer one is LTS.
+	lts: { label: "newer LTS available", tone: "muted" },
 	eol: { label: "end of life", tone: "danger" },
 	unpinned: { label: "not pinned", tone: "danger" },
 	stale: { label: "no recent release", tone: "muted" },
 	unknown: { label: "unknown", tone: "muted" },
 };
 
-// Statuses with something to do. "stale" and "unknown" are information only.
+// Statuses with something to do. "lts", "stale" and "unknown" are information only.
 const ACTIONABLE = new Set(["update", "major", "recreate", "rebuild", "eol-soon", "eol", "unpinned"]);
 
 const KIND = { image: "image", node: "runtime", npm: "npm", release: "release" };

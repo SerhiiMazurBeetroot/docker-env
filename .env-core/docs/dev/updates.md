@@ -25,6 +25,7 @@ The check is read-only. It never edits a pin, pulls an image, or restarts a cont
 | `new major` | A newer major exists. Change the pin on purpose, after reading the changelog |
 | `recreate container` | The container runs a different image than the pin. **System → Nginx → Rebuild** |
 | `rebuild image` | The Web UI image was built from an older pin. **System → Web UI → Rebuild image** |
+| `newer LTS available` | A newer Node major is LTS, and the pinned one is still supported (the note says until when). Not a to-do: move when convenient |
 | `end of life soon` / `end of life` | Node major within 90 days of, or past, its end of life |
 | `not pinned` | The image uses `latest` or no tag |
 | `no recent release` | The newest tag is more than two years old (mkcert) |

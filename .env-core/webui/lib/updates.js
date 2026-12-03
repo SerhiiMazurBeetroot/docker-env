@@ -8,8 +8,8 @@ import { envDir } from "./cli/shared.js";
 // This module only reads that file and starts a forced check.
 
 const CHECK_TIMEOUT_MS = 3 * 60 * 1000;
-const STATUS_ORDER = ["eol", "rebuild", "recreate", "unpinned", "major", "update", "eol-soon", "stale", "unknown", "ok"];
-// Same set as the page: "stale" and "unknown" are information, not a to-do.
+const STATUS_ORDER = ["eol", "rebuild", "recreate", "unpinned", "major", "update", "eol-soon", "lts", "stale", "unknown", "ok"];
+// Same set as the page: "lts", "stale" and "unknown" are information, not a to-do.
 const ACTIONABLE = new Set(["update", "major", "recreate", "rebuild", "eol-soon", "eol", "unpinned"]);
 
 let running = null;

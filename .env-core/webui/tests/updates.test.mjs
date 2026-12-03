@@ -9,6 +9,7 @@ const items = [
 	{ id: "c", name: "next", status: "update" },
 	{ id: "d", name: "node", status: "rebuild" },
 	{ id: "e", name: "tailwind", status: "major" },
+	{ id: "lts", name: "node 22", status: "lts" },
 	{ id: "f", name: "zz", status: "unknown" },
 	{ id: "g", name: "eol-thing", status: "eol" },
 	{ id: "h", name: "autoprefixer", status: "update" },
@@ -17,13 +18,13 @@ const items = [
 test("sortUpdateItems puts work first, then by name", () => {
 	assert.deepEqual(
 		sortUpdateItems(items).map((item) => item.name),
-		["eol-thing", "node", "tailwind", "autoprefixer", "next", "mkcert", "zz", "react"],
+		["eol-thing", "node", "tailwind", "autoprefixer", "next", "node 22", "mkcert", "zz", "react"],
 	);
 	assert.equal(items[0].name, "react", "input is not mutated");
 });
 
 test("summarizeUpdates counts only actionable rows as attention", () => {
-	assert.deepEqual(summarizeUpdates(items), { total: 8, attention: 5, ok: 1 });
+	assert.deepEqual(summarizeUpdates(items), { total: 9, attention: 5, ok: 1 });
 	assert.deepEqual(summarizeUpdates([]), { total: 0, attention: 0, ok: 0 });
 });
 
