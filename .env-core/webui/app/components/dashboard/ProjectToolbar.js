@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import BulkMenu from "./BulkMenu";
 import { useDisplay } from "../display/DisplayProvider";
 import { IconCheck, IconChevron, IconClose, IconFilter, IconSearch, IconSliders } from "../ui/Icons";
@@ -14,6 +14,9 @@ import { activeFilterChips, statusFilters, typeFilterLabel, typeTone } from "../
  * removable chip per filter, so it is always clear why a site is missing.
  * Status also has "Not managed" while containers run next to the sites that no site owns;
  * it swaps the cards for that list, so Type does not apply there and is hidden.
+ * On desktop the toolbar sticks to the top while the cards scroll under it; it gets a
+ * background and a bottom line only once it is stuck. Phones leave it in place: there the
+ * top bar is already sticky and the toolbar wraps onto several lines.
  */
 export default function ProjectToolbar({
 	stats,
@@ -49,91 +52,113 @@ export default function ProjectToolbar({
 		onClearTypes?.();
 	}
 
+	// A 1px marker right above the toolbar: once it has scrolled out of view, the toolbar is stuck.
+	// The toolbar starts 8px above the marker (md:-mt-2), hence the 9px root margin.
+	const marker = useRef(null);
+	const [stuck, setStuck] = useState(false);
+	useEffect(() => {
+		const node = marker.current;
+		if (!node || typeof IntersectionObserver === "undefined") return undefined;
+		const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting), {
+			rootMargin: "-9px 0px 0px 0px",
+		});
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, []);
+
 	return (
-		<div className="mb-10">
-			<div className="flex flex-wrap items-center gap-2">
-				<label className="relative block w-full min-w-0 sm:w-64">
-					<span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
-						<IconSearch />
-					</span>
-					<input
-						value={query}
-						onChange={(event) => onQuery(event.target.value)}
-						placeholder={outside ? "Search containers" : "Search sites"}
-						aria-label={outside ? "Search containers by group, folder, name or image" : "Search sites by name, type or container"}
-						className="h-9 w-full rounded-xl border border-line bg-panel pl-10 pr-3 text-sm text-fg outline-none placeholder:text-muted/70 focus:border-accent/50"
-					/>
-				</label>
+		<>
+			<div ref={marker} aria-hidden className="-mb-px h-px" />
+			{/* Padding plus matching negative margin: same place at rest, room for the background when stuck. */}
+			<div
+				className={`-mx-4 mb-8 px-4 pb-2 sm:-mx-8 sm:px-8 md:sticky md:top-0 md:z-30 md:-mt-2 md:pt-2 md:transition-[background-color,box-shadow] ${
+					stuck ? "md:bg-ink/85 md:shadow-[inset_0_-1px_0_var(--line)] md:backdrop-blur-xl" : ""
+				}`}
+			>
+				<div className="flex flex-wrap items-center gap-2">
+					<label className="relative block w-full min-w-0 sm:w-64">
+						<span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+							<IconSearch />
+						</span>
+						<input
+							value={query}
+							onChange={(event) => onQuery(event.target.value)}
+							placeholder={outside ? "Search containers" : "Search sites"}
+							aria-label={outside ? "Search containers by group, folder, name or image" : "Search sites by name, type or container"}
+							className="h-9 w-full rounded-xl border border-line bg-panel pl-10 pr-3 text-sm text-fg outline-none placeholder:text-muted/70 focus:border-accent/50"
+						/>
+					</label>
 
-				<div role="group" aria-label="Status" className="inline-flex h-9 items-center rounded-xl border border-line bg-panel p-0.5">
-					{statuses.map((item) => {
-						const on = filter === item.id;
-						return (
+					<div role="group" aria-label="Status" className="inline-flex h-9 items-center rounded-xl border border-line bg-panel p-0.5">
+						{statuses.map((item) => {
+							const on = filter === item.id;
+							return (
+								<button
+									key={item.id}
+									type="button"
+									aria-pressed={on}
+									onClick={() => onFilter(item.id)}
+									className={`inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition ${
+										on ? "bg-fg text-ink" : "text-muted hover:text-fg"
+									}`}
+								>
+									{item.alert ? (
+										<span
+											className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn"
+											title="Some of these containers are running"
+											aria-label="some running"
+										/>
+									) : null}
+									{item.label}
+									<span className={`tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{loading ? "…" : item.count}</span>
+								</button>
+							);
+						})}
+					</div>
+
+					{/* One type means nothing to filter, unless a saved choice still needs switching off. */}
+					{!outside && (typeCounts.length > 1 || activeTypes.length) ? (
+						<TypeMenu typeCounts={typeCounts} activeTypes={activeTypes} onToggle={onToggleType} onClear={onClearTypes} />
+					) : null}
+
+					<div className="ml-auto flex items-center gap-2">
+						<BulkMenu projects={projects} types={types} loading={loading} busy={busy} onBulk={onBulk} />
+						<ViewMenu canGroup={typeCounts.length > 1} />
+					</div>
+				</div>
+
+				{chips.length && !loading ? (
+					<div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13px] text-muted" role="status">
+						{outside ? (
+							<span>
+								Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
+								<span className="tabular-nums text-fg">{unmanaged.length}</span> container groups docker-env does not manage
+							</span>
+						) : (
+							<span>
+								Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
+								<span className="tabular-nums text-fg">{stats?.total || 0}</span> sites
+							</span>
+						)}
+						{chips.map((chip) => (
 							<button
-								key={item.id}
+								key={chip.key}
 								type="button"
-								aria-pressed={on}
-								onClick={() => onFilter(item.id)}
-								className={`inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition ${
-									on ? "bg-fg text-ink" : "text-muted hover:text-fg"
-								}`}
+								onClick={() => removeChip(chip.key)}
+								title={`Remove filter: ${chip.label}`}
+								className="inline-flex h-6 items-center gap-1 rounded-full bg-accent/15 pl-2.5 pr-1.5 text-[12px] font-medium text-accent hover:bg-accent/25"
 							>
-								{item.alert ? (
-									<span
-										className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn"
-										title="Some of these containers are running"
-										aria-label="some running"
-									/>
-								) : null}
-								{item.label}
-								<span className={`tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{loading ? "…" : item.count}</span>
+								{chip.label}
+								<IconClose className="h-3 w-3" />
 							</button>
-						);
-					})}
-				</div>
-
-				{/* One type means nothing to filter, unless a saved choice still needs switching off. */}
-				{!outside && (typeCounts.length > 1 || activeTypes.length) ? (
-					<TypeMenu typeCounts={typeCounts} activeTypes={activeTypes} onToggle={onToggleType} onClear={onClearTypes} />
-				) : null}
-
-				<div className="ml-auto flex items-center gap-2">
-					<BulkMenu projects={projects} types={types} loading={loading} busy={busy} onBulk={onBulk} />
-					<ViewMenu canGroup={typeCounts.length > 1} />
-				</div>
-			</div>
-
-			{chips.length && !loading ? (
-				<div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13px] text-muted" role="status">
-					{outside ? (
-						<span>
-							Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
-							<span className="tabular-nums text-fg">{unmanaged.length}</span> container groups docker-env does not manage
-						</span>
-					) : (
-						<span>
-							Showing <span className="tabular-nums text-fg">{shown}</span> of{" "}
-							<span className="tabular-nums text-fg">{stats?.total || 0}</span> sites
-						</span>
-					)}
-					{chips.map((chip) => (
-						<button
-							key={chip.key}
-							type="button"
-							onClick={() => removeChip(chip.key)}
-							title={`Remove filter: ${chip.label}`}
-							className="inline-flex h-6 items-center gap-1 rounded-full bg-accent/15 pl-2.5 pr-1.5 text-[12px] font-medium text-accent hover:bg-accent/25"
-						>
-							{chip.label}
-							<IconClose className="h-3 w-3" />
+						))}
+						<button type="button" onClick={clearAll} className="px-1 text-[12px] font-semibold text-muted hover:text-fg">
+							Clear all
 						</button>
-					))}
-					<button type="button" onClick={clearAll} className="px-1 text-[12px] font-semibold text-muted hover:text-fg">
-						Clear all
-					</button>
-				</div>
-			) : null}
-		</div>
+					</div>
+				) : null}
+			</div>
+		</>
 	);
 }
 
