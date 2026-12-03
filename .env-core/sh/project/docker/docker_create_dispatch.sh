@@ -67,5 +67,12 @@ docker_create_dispatch() {
 		printf -v "$key" '%s' "$value"
 	done
 
-	docker_create_project "$after"
+	# The flags hold for this create only, also when it fails halfway (the terminal
+	# menu keeps running, and the next create may be another type).
+	local status=0
+	docker_create_project "$after" || status=$?
+	for pair in $flags; do
+		unset "${pair%%=*}"
+	done
+	return "$status"
 }

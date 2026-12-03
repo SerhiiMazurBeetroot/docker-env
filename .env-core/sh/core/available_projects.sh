@@ -119,6 +119,8 @@ PROJECT_DIR_QUESTIONS=(
 # in docker_create.sh (fix permissions, reload Nginx). The template always comes
 # from docker-env-template-<id> on GitHub, or a local copy with
 # CREATE_TEMPLATE_SOURCE=local (docker_create_template_check).
+#   CREATE_SCAFFOLD=<function> the app comes from that function (Next.js: create-next-app
+#                              at the picked version); the template only adds docker/
 #   CREATE_SYNC_PORT_FRONT=1   publish the app on the same host port as the proxy
 #   CREATE_SKIP_PERMISSIONS=1  do not chown the project tree after start
 #   CREATE_SKIP_DOCKER_RESTART=1  do not reload Nginx; the after hook may do it
@@ -126,7 +128,7 @@ PROJECT_CREATE_FLAGS=(
 	""    # wordpress
 	"CREATE_SKIP_DOCKER_RESTART=1 CREATE_SKIP_PERMISSIONS=1"    # bedrock
 	""    # php
-	"CREATE_SYNC_PORT_FRONT=1"    # nextjs
+	"CREATE_SYNC_PORT_FRONT=1 CREATE_SCAFFOLD=docker_create_nextjs_scaffold"    # nextjs
 	""    # directus
 	"CREATE_SKIP_DOCKER_RESTART=1"    # elasticsearch — after hook reloads Nginx
 	""    # laravel

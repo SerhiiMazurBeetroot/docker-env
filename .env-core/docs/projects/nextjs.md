@@ -10,12 +10,18 @@ CLI: **2 New site → Next.js**, then:
 
 | Key | Mode |
 | --- | --- |
-| 1 Docker | App from the Next.js template, routed through Nginx |
+| 1 Docker | `create-next-app` in a Node container, Docker files from the template, routed through Nginx |
 | 2 Local | `create-next-app` on the host, then the same Nginx route |
 
 Web UI create uses the Docker path.
 
-Nginx is required for both modes. Docker mode runs the template image.
+Nginx is required for both modes.
+
+Docker mode:
+
+- The app is made by `create-next-app` at the Next.js version you pick, run in a `node:<version>-alpine` container with the Node version you pick. You do not need Node on your machine for this step. The files belong to you, not root.
+- Only the `docker/` folder (Dockerfiles, `docker-compose.yml`, `.env.example`) comes from the [Next.js template](https://github.com/SerhiiMazurBeetroot/docker-env-template-nextjs), or from `../docker-env-templates/docker-env-template-nextjs` with `CREATE_TEMPLATE_SOURCE=local`. The rest of the template is not used.
+- The site's host is added to `allowedDevOrigins` in `next.config.mjs`. Next.js 16 dev blocks its own scripts and live reload on any host but `localhost` unless it is listed there. Add more hosts there if you open the site another way.
 
 Local mode:
 
@@ -25,7 +31,7 @@ Local mode:
 
 You choose Next.js and Node versions (Enter accepts the listed defaults). Confirm with `y`.
 
-Docker create runs `npm i` in the project folder after containers are up.
+Docker create runs `npm i` in the project folder after containers are up, for your editor. The dev container keeps its own `node_modules`.
 
 ## URLs
 

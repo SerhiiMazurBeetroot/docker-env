@@ -65,28 +65,33 @@ create_nextjs_app() {
 
 }
 
+# create-next-app arguments for a Next.js version, one per line. Shared by the local
+# install and the Docker create, so both make the same app.
+nextjs_create_args() {
+	local version="${1:-}" major
+	major="${version%%.*}"
+	[[ "$major" =~ ^[0-9]+$ ]] || major=0
+
+	printf '%s\n' "create-next-app@${version}" . --js --eslint --src-dir "--import-alias=@/*" --tailwind
+	if ((major >= 15)); then
+		printf '%s\n' --app --turbopack
+	elif ((major == 14)); then
+		printf '%s\n' --app
+	fi
+}
+
 install_nextjs() {
 	cd "$PROJECT_ROOT_DIR" || {
 		ECHO_ERROR "Cannot cd into $PROJECT_ROOT_DIR"
 		return 1
 	}
 
-	MAJOR_VERSION=$(echo "$NEXTJS_VERSION" | cut -d'.' -f1)
+	local npx_cmd=(npx)
+	local arg
+	while IFS= read -r arg; do
+		npx_cmd+=("$arg")
+	done < <(nextjs_create_args "$NEXTJS_VERSION")
 
-	local npx_cmd=(npx "create-next-app@${NEXTJS_VERSION}" . --js --eslint --src-dir --import-alias="@/*")
-
-	if [[ "$MAJOR_VERSION" -ge 15 ]]; then
-		# > 15
-		npx_cmd+=(--tailwind --app --turbopack)
-	elif [[ "$MAJOR_VERSION" -eq 14 ]]; then
-		# 14
-		npx_cmd+=(--tailwind --app)
-	else
-		# 13 or older
-		npx_cmd+=(--tailwind)
-	fi
-
-	# Run the assembled command
 	"${npx_cmd[@]}"
 
 	npm i

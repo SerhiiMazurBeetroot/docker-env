@@ -98,6 +98,44 @@ docker_create_clone_template() {
 	GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" "$PROJECT_ROOT_DIR"
 }
 
+# For a type whose app is generated (CREATE_SCAFFOLD): the generator fills the empty
+# site folder, then only the template's docker/ folder is added (Dockerfiles, compose
+# file, .env.example). The rest of the template is not used.
+docker_create_scaffold_with_docker_files() {
+	local source="${1:-github}" tmp src
+
+	if ! declare -F "${CREATE_SCAFFOLD:-}" >/dev/null 2>&1; then
+		ECHO_ERROR "Scaffold step missing: ${CREATE_SCAFFOLD:-}"
+		return 1
+	fi
+	"$CREATE_SCAFFOLD" || return 1
+
+	tmp=$(mktemp -d "${TMPDIR:-/tmp}/docker-env-template.XXXXXX") || return 1
+	if [[ "$source" == "local" ]]; then
+		src=$(docker_create_local_template_dir "${PROJECT_TYPE:-}") || {
+			rm -rf "$tmp"
+			ECHO_ERROR "Local template not found for ${PROJECT_TYPE:-}"
+			return 1
+		}
+		ECHO_INFO "Using docker/ from the local template ${src}"
+	else
+		src="$tmp/template"
+		if ! GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 "$(docker_create_template_url "${PROJECT_TYPE:-}")" "$src"; then
+			rm -rf "$tmp"
+			return 1
+		fi
+	fi
+
+	if [[ ! -d "$src/docker" ]]; then
+		rm -rf "$tmp"
+		ECHO_ERROR "The ${PROJECT_TYPE:-} template has no docker/ folder"
+		return 1
+	fi
+	mkdir -p "$PROJECT_ROOT_DIR/docker"
+	cp -R "$src/docker/." "$PROJECT_ROOT_DIR/docker/"
+	rm -rf "$tmp"
+}
+
 # Optional flags (unset at end of docker_create_project). docker_create_dispatch
 # sets these from PROJECT_CREATE_FLAGS in core/available_projects.sh:
 #   CREATE_TEMPLATE_SOURCE=github|local
@@ -107,6 +145,9 @@ docker_create_clone_template() {
 #   CREATE_COMPOSE_CMD="up -d"
 #   CREATE_COMPOSE_DIR=
 #   CREATE_ENV_FILE=
+#   CREATE_SCAFFOLD=<function>
+#     the app comes from that function (create-next-app for Next.js); the template
+#     only adds its docker/ folder (docker_create_scaffold_with_docker_files).
 #   CREATE_SYNC_PORT_FRONT=1
 #   CREATE_SKIP_PERMISSIONS=1
 #   CREATE_SKIP_DOCKER_RESTART=1
@@ -137,7 +178,12 @@ docker_create_project() {
 	if [[ $template_source == "local" ]]; then
 		template_step="docker_create_copy_local_template"
 	fi
-	if ! "$template_step"; then
+	local -a template_args=()
+	if [[ -n "${CREATE_SCAFFOLD:-}" ]]; then
+		template_step="docker_create_scaffold_with_docker_files"
+		template_args=("$template_source")
+	fi
+	if ! "$template_step" "${template_args[@]+"${template_args[@]}"}"; then
 		ECHO_ERROR "Could not get the ${PROJECT_TYPE:-} template."
 		docker_create_rollback
 		return 1
@@ -199,5 +245,5 @@ docker_create_project() {
 	notice_project_vars "$notice_mode"
 
 	unset CREATE_COMPOSE_CMD CREATE_COMPOSE_DIR CREATE_ENV_FILE
-	unset CREATE_SYNC_PORT_FRONT CREATE_SKIP_PERMISSIONS CREATE_SKIP_DOCKER_RESTART
+	unset CREATE_SYNC_PORT_FRONT CREATE_SKIP_PERMISSIONS CREATE_SKIP_DOCKER_RESTART CREATE_SCAFFOLD
 }
