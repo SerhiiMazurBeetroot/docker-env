@@ -1,9 +1,9 @@
 import { Spinner } from "./Icons";
 
 const TONES = {
-	start: "bg-ok text-[#06281c] hover:brightness-110",
+	start: "bg-ok text-on-ok hover:brightness-110",
 	restart: "bg-fg/10 text-fg hover:bg-fg/15",
-	rebuild: "bg-warn/90 text-[#3b2704] hover:brightness-110",
+	rebuild: "bg-warn/90 text-on-warn hover:brightness-110",
 	stop: "bg-danger/90 text-on-danger hover:brightness-110",
 };
 
@@ -31,7 +31,7 @@ export default function ActionButton({
 			aria-label={label}
 			disabled={disabled}
 			onClick={onClick}
-			className={`inline-flex items-center gap-1.5 rounded-lg font-semibold transition disabled:pointer-events-none disabled:bg-white/[0.2] disabled:text-var(--btn-start-text-disabled) disabled:bg-var(--btn-start-bg-disabled) disabled:hover:brightness-100 ${sizing} ${TONES[tone]} ${className}`}
+			className={`inline-flex items-center gap-1.5 rounded-lg font-semibold transition disabled:pointer-events-none disabled:bg-fg/10 disabled:text-muted disabled:hover:brightness-100 ${sizing} ${TONES[tone]} ${className}`}
 		>
 			{loading ? <Spinner className="h-3.5 w-3.5" /> : icon}
 			{iconOnly ? null : label}
