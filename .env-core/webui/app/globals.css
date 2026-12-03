@@ -14,6 +14,8 @@
 		--accent: 138 164 255;
 		--ok: 62 224 162;
 		--danger: 255 107 138;
+		/* Text on a solid danger button (Stop, Delete). */
+		--on-danger: 59 7 20;
 		--warn: 255 180 84;
 		--glow-a: rgba(138, 164, 255, 0.16);
 		--glow-b: rgba(62, 224, 162, 0.08);
@@ -41,6 +43,7 @@
 		   text on white panels and on their own /15 tints stays above 4.5:1. */
 		--ok: 4 112 80;
 		--danger: 190 40 75;
+		--on-danger: 255 255 255;
 		--warn: 150 88 6;
 		--glow-a: rgba(61, 95, 208, 0.12);
 		--glow-b: rgba(11, 157, 108, 0.08);
@@ -67,6 +70,7 @@
 		--accent: 8 247 254;
 		--ok: 0 255 65;
 		--danger: 254 83 187;
+		--on-danger: 59 7 20;
 		--warn: 245 211 0;
 		--glow-a: rgba(8, 247, 254, 0.07);
 		--glow-b: rgba(254, 83, 187, 0.06);
@@ -104,6 +108,8 @@
 		--accent: 138 164 255;
 		--ok: 62 224 162;
 		--danger: 255 107 138;
+		/* Text on a solid danger button (Stop, Delete). */
+		--on-danger: 59 7 20;
 		--warn: 255 180 84;
 		--glow-a: rgba(138, 164, 255, 0.16);
 		--glow-b: rgba(62, 224, 162, 0.08);

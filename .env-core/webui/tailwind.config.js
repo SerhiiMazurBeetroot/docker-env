@@ -14,6 +14,7 @@ module.exports = {
 				accent: "rgb(var(--accent) / <alpha-value>)",
 				ok: "rgb(var(--ok) / <alpha-value>)",
 				danger: "rgb(var(--danger) / <alpha-value>)",
+				"on-danger": "rgb(var(--on-danger) / <alpha-value>)",
 				warn: "rgb(var(--warn) / <alpha-value>)",
 				c1: "rgb(var(--c1) / <alpha-value>)",
 				c2: "rgb(var(--c2) / <alpha-value>)",

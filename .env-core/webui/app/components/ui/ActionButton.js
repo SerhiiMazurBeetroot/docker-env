@@ -4,7 +4,7 @@ const TONES = {
 	start: "bg-ok text-[#06281c] hover:brightness-110",
 	restart: "bg-fg/10 text-fg hover:bg-fg/15",
 	rebuild: "bg-warn/90 text-[#3b2704] hover:brightness-110",
-	stop: "bg-danger/90 text-[#3b0714] hover:brightness-110",
+	stop: "bg-danger/90 text-on-danger hover:brightness-110",
 };
 
 export default function ActionButton({

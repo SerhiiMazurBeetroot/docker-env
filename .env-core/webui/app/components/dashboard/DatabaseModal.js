@@ -459,7 +459,7 @@ function CopyRow({ file, latest, href, dbName, confirm, busy, stopped, onAsk, on
 						type="button"
 						autoFocus
 						onClick={restore ? onRestore : onDelete}
-						className="h-8 rounded-lg bg-danger/90 px-3 text-[12px] font-semibold text-[#3b0714] hover:brightness-110"
+						className="h-8 rounded-lg bg-danger/90 px-3 text-[12px] font-semibold text-on-danger hover:brightness-110"
 					>
 						{restore ? "Yes, restore" : "Yes, delete"}
 					</button>
@@ -580,7 +580,7 @@ function ReplaceTab({ dbName, disabled, onBackup, onRun }) {
 								setReviewing(false);
 								onRun(search, replace);
 							}}
-							className="h-8 rounded-lg bg-danger/90 px-3 text-[12px] font-semibold text-[#3b0714] hover:brightness-110 disabled:opacity-40"
+							className="h-8 rounded-lg bg-danger/90 px-3 text-[12px] font-semibold text-on-danger hover:brightness-110 disabled:opacity-40"
 						>
 							Yes, replace
 						</button>
