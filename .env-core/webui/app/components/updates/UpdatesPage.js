@@ -96,7 +96,7 @@ export default function UpdatesPage({ enabled }) {
 
 	return (
 		<AppShell active="updates">
-			<main className="w-full max-w-5xl px-4 py-8 sm:px-8">
+			<main className="w-full max-w-5xl px-4 py-6 sm:px-8">
 				<p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
 					docker-env / developer
 				</p>

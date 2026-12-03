@@ -157,7 +157,7 @@ export default function SiteGrid({
 				<button
 					type="button"
 					onClick={onCreate}
-					className="flex min-h-[14rem] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-6 text-center text-muted transition hover:border-accent/60 hover:text-accent"
+					className="flex min-h-[205px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-6 text-center text-muted transition hover:border-accent/60 hover:text-accent"
 				>
 					<span className="grid h-10 w-10 place-items-center rounded-full border border-current">
 						<IconPlus className="h-4 w-4" />

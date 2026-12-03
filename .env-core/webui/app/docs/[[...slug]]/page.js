@@ -36,7 +36,7 @@ export default async function DocsPage(props) {
 
 	return (
 		<AppShell active="docs">
-			<div className="grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[220px_minmax(0,1fr)]">
+			<div className="grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:grid-cols-[220px_minmax(0,1fr)]">
 				<nav className="lg:sticky lg:top-6 lg:self-start">
 					{devMode ? (
 						<div className="mb-5 flex rounded-lg border border-line p-0.5 text-xs font-semibold">
