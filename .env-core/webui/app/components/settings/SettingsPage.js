@@ -9,6 +9,7 @@ import ConsoleSettings from "../console/ConsoleSettings";
 import LogSettings from "../logs/LogSettings";
 import ThemePicker from "../theme/ThemePicker";
 import DiagnosticsCard from "./DiagnosticsCard";
+import EnvUpdateCard from "./EnvUpdateCard";
 import TelemetryCard from "./TelemetryCard";
 
 const CARDS = {
@@ -17,6 +18,7 @@ const CARDS = {
 	logs: LogSettings,
 	diagnostics: DiagnosticsCard,
 	usage: TelemetryCard,
+	updates: EnvUpdateCard,
 	access: AccessCard,
 };
 

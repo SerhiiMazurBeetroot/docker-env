@@ -53,6 +53,10 @@ webui_dispatch() {
 	adopt)
 		webui_adopt_site "${2:-}" "${3:-}"
 		;;
+	update)
+		# docker-env itself: status | apply | migrate (sh/system/updates/env_update.sh).
+		env_update_dispatch "${2:-}"
+		;;
 	updates)
 		# Developer updates check (sh/system/updates). Writes data/updates.json.
 		updates_check_refresh force

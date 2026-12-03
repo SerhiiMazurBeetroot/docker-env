@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
 import LiveLogo, { liveLogoSummary } from "./LiveLogo";
 import DevBadge from "../ui/DevBadge";
+import ReleaseNotice from "../updates/ReleaseNotice";
 
 const NAV = [
 	{ id: "sites", label: "Sites", href: "/", icon: IconGlobe },
@@ -35,11 +36,19 @@ export default function AppShell({ active = "sites", badges = {}, children }) {
 						<NavItem key={item.id} item={item} active={active === item.id} count={counts[item.id]} />
 					))}
 				</nav>
-				<SystemLights system={system} />
+				<div className="mt-auto">
+					<SystemLights system={system} />
+					<div className="mt-3 border-t border-line pt-3">
+						<ReleaseNotice />
+					</div>
+				</div>
 			</aside>
 
 			<header className="sticky top-0 z-40 border-b border-line bg-ink/85 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl md:hidden">
-				<Brand projects={projects} system={system} />
+				<div className="flex items-center justify-between gap-3">
+					<Brand projects={projects} system={system} />
+					<ReleaseNotice compact />
+				</div>
 				<nav className="-mx-1 mt-2 flex gap-1 overflow-x-auto pb-1" aria-label="Main">
 					{nav.map((item) => (
 						<NavItem key={item.id} item={item} active={active === item.id} count={counts[item.id]} compact />
@@ -93,7 +102,7 @@ function SystemLights({ system = [] }) {
 	return (
 		<Link
 			href="/?view=system"
-			className="mt-auto grid gap-2 border-t border-line px-2.5 pt-4 text-xs text-muted hover:text-fg"
+			className="grid gap-2 border-t border-line px-2.5 pt-4 text-xs text-muted hover:text-fg"
 			title="System services"
 		>
 			{system.map((service) => (

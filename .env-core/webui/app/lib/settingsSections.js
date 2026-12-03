@@ -6,6 +6,7 @@ export const SETTINGS_SECTIONS = [
 	{ id: "logs", label: "Logs", hint: "How container logs look." },
 	{ id: "diagnostics", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
 	{ id: "usage", label: "Usage statistics", hint: "The anonymous daily report." },
+	{ id: "updates", label: "Updates", hint: "This copy's docker-env version, and updating it." },
 	{ id: "access", label: "Access", hint: "Sign-in token and signing out." },
 ];
 

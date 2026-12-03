@@ -70,6 +70,29 @@ On the other tabs, a bar under the tabs shows the latest task and whether it wor
 
 The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
 
+## Updating docker-env
+
+The megaphone at the bottom of the sidebar (top right on a phone) shows this copy's version. A dot on it means something is new. Its panel lists:
+
+- **Updates available**: how many changes `master` on GitHub has that this copy does not, and what kind (features, fixes, other changes, from the commit titles). It opens **Settings → Updates**.
+- The **latest release**, with the first sentence of its notes. It opens the release on GitHub.
+- **All releases** on GitHub.
+- In [development mode](getting-started.md#development-mode) only, marked *dev*: how many pinned images and packages the **Updates** page found to bump. Those are for the developer to change in the repo. Users get them with the next docker-env update.
+
+The Web UI checks GitHub at most once a day. **Settings → Updates → Check now** checks again.
+
+**Settings → Updates → Update** brings this copy up to date with `master`, runs the migrations of the new version, then restarts the Web UI. The page reloads by itself when the Web UI is back. A normal Web UI rebuilds its image first, which takes a few minutes. In develop mode the dev server loads the new code by itself. The rebuild runs in a short-lived helper container, `docker-env-webui-update`, so it keeps going while the Web UI restarts. Its output is in `.env-core/data/env-update.log`.
+
+The update is careful with your copy. **Update** is turned off, and the reason shown, when:
+
+- the copy is on a branch other than `master`;
+- it has uncommitted changes to files docker-env tracks (untracked files, such as your sites, do not count);
+- it has commits that `master` does not have.
+
+Nothing is reset or lost: the update only moves `master` forward. It downloads over public HTTPS, so it does not need your SSH keys and does not change your git remotes.
+
+The terminal update (**Settings → ENV_UPDATES**) works as before: it resets the copy to `master`, uncommitted changes included.
+
 ## Develop image (optional)
 
 **Rebuild image** and **Develop mode** show only in [development mode](getting-started.md#development-mode), marked *dev only*. For normal use, Start / Stop / Open is enough.
