@@ -65,7 +65,7 @@ function ChartChip({ label, value, values, tone, sampled }) {
 			</span>
 			<div
 				role="tooltip"
-				className="pointer-events-none invisible absolute left-0 top-[calc(100%+0.4rem)] z-30 w-64 rounded-xl border border-line bg-panel p-3 opacity-0 shadow-card transition group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+				className="pointer-events-none invisible absolute left-0 top-[calc(100%+0.4rem)] z-40 w-64 rounded-xl border border-line bg-panel p-3 opacity-0 shadow-card transition group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
 			>
 				<div className="flex items-baseline justify-between gap-2">
 					<span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{label}</span>
