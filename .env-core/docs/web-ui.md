@@ -12,7 +12,7 @@ The dashboard asks for a token on `/login`.
 2. Copy the `WEBUI_TOKEN` value
 3. Paste it on the login page
 
-The token is created the first time that menu item runs, or the first time the Web UI starts. It is also written into `.env-core/system/nginx/.env` so the container can read it. Sign out from **Settings**.
+The token is created the first time that menu item runs, or the first time the Web UI starts. It is also written into `.env-core/system/nginx/.env` so the container can read it. Sign out from **Settings → Access**.
 
 With no token set, the dashboard refuses every page and API call (the API answers `503`). The Web UI container controls Docker, so it never runs open. Create the token from the menu above, then restart the Web UI.
 
@@ -68,7 +68,7 @@ Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database*
 
 On the other tabs, a bar under the tabs shows the latest task and whether it worked. **View log** opens it in Activity. Back up, restore and search & replace need the site to be running. Each new backup keeps the newest 5 backups in the folder (set `BACKUP_KEEP` to change it) and removes older ones. Only files named like a backup (`dump-<db>-<date>.sql`) count: uploads, terminal exports with a name of their own such as `db.sql`, and anything else in the folder are never removed.
 
-The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. Settings → **Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
+The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
 
 ## Develop image (optional)
 

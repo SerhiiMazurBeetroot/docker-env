@@ -61,7 +61,7 @@ export default function TelemetryCard() {
 	}
 
 	return (
-		<section className="mt-8 overflow-hidden rounded-2xl border border-line bg-panel/90">
+		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
 			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
 				Usage statistics
 			</div>

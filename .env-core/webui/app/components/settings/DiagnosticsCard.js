@@ -55,7 +55,7 @@ export default function DiagnosticsCard() {
 		count == null ? "Checking saved errors…" : count === 0 ? "No errors saved in the last 24 hours." : `${count} error${count === 1 ? "" : "s"} saved in the last 24 hours.`;
 
 	return (
-		<section className="mt-8 overflow-hidden rounded-2xl border border-line bg-panel/90">
+		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
 			<div className="flex items-center gap-2 border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
 				<BugIcon />
 				Diagnostics
@@ -85,7 +85,7 @@ export default function DiagnosticsCard() {
 					type="button"
 					onClick={download}
 					disabled={busy}
-					className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+					className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
 				>
 					<DownloadIcon />
 					{busy ? "Preparing…" : "Download bug report"}
