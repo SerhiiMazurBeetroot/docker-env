@@ -271,9 +271,8 @@ export default function SiteCard({
 			</div>
 		) : null;
 
-	// The project drawer (database, paths, volumes, env keys) opens only from these buttons,
-	// so a stray click on the card never pops it open. The database button opens it
-	// scrolled to the Database section.
+	// The site page opens only from these buttons, so a stray click on the card never leaves
+	// the grid. The database button opens it on the Database tab.
 	const databaseButton = openDatabase ? (
 		<button
 			type="button"
@@ -289,10 +288,9 @@ export default function SiteCard({
 	const infoButton = onOpen ? (
 		<button
 			type="button"
-			onClick={() => onOpen(selected ? "" : project.domain)}
-			aria-pressed={selected}
-			title="Project info: database, paths, volumes, env keys"
-			aria-label="Project info: database, paths, volumes, env keys"
+			onClick={() => onOpen(project.domain)}
+			title="Open site page: versions, database, address"
+			aria-label="Open site page: versions, database, address"
 			className={`inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-fg/10 hover:text-fg ${
 				selected ? "bg-accent/15 text-accent" : "text-muted"
 			}`}

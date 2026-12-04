@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { appendCliLog, readSse, visibleLog } from "../../lib/logs";
 import { filterProjects, filterUnmanaged, projectStats, projectTypes, projectTypeCounts, bulkTargets, dozzleBaseUrl, dozzleContainerUrl, readProjectFilter, readProjectQuery, readProjectTypeFilter, writeProjectFilter, writeProjectQuery, writeProjectTypeFilter } from "../../lib/projects";
 import { expectFromAction, pendingResolved } from "../../lib/waiting";
@@ -12,8 +12,7 @@ import AppShell from "../layout/AppShell";
 import ActivityView from "./ActivityView";
 import ConsoleDock from "./ConsoleDock";
 import CreateProjectModal from "./CreateProjectModal";
-import DatabaseModal from "./DatabaseModal";
-import ProjectDetail from "./ProjectDetail";
+import SitePage from "../site/SitePage";
 import SiteGrid from "./SiteGrid";
 import SummaryStats from "./SummaryStats";
 import ProjectToolbar from "./ProjectToolbar";
@@ -29,10 +28,19 @@ const VIEWS = {
 	activity: { eyebrow: "Tasks and logs", title: "Activity" },
 };
 
+function sitePath(domain, tab = "") {
+	return `/?site=${encodeURIComponent(domain)}${tab ? `&tab=${encodeURIComponent(tab)}` : ""}`;
+}
+
 export default function Dashboard() {
 	const { projects, system, unmanaged, error, setup, history } = useSnapshot();
 	const searchParams = useSearchParams();
 	const view = VIEWS[searchParams.get("view")] ? searchParams.get("view") : "sites";
+	// /?site=<name>: one site's own page. A view of this component, so the console,
+	// tasks and busy states keep going when you move between the page and the grid.
+	const site = view === "sites" ? searchParams.get("site") || "" : "";
+	const siteTab = searchParams.get("tab") || "";
+	const router = useRouter();
 	const [tasks, setTasks] = useState([]);
 	const { autoOpen } = useConsoleSettings();
 	const [busy, setBusy] = useState({});
@@ -48,19 +56,13 @@ export default function Dashboard() {
 	const [logEntries, setLogEntries] = useState([]);
 	const [logTitle, setLogTitle] = useState("Console");
 	const [logContainer, setLogContainer] = useState("");
-	const [detailDomain, setDetailDomain] = useState("");
-	const [databaseDomain, setDatabaseDomain] = useState("");
 	const [databaseActivity, setDatabaseActivity] = useState({});
 
-	// Cards call onOpen(domain) for the drawer and onOpen(domain, "database") for the
-	// database modal. The drawer closes when the modal opens so they never stack.
+	// Cards call onOpen(domain) for the site page and onOpen(domain, "database") for its
+	// Database tab.
 	function openDetail(domain, focus = "") {
-		if (domain && focus === "database") {
-			setDetailDomain("");
-			setDatabaseDomain(domain);
-			return;
-		}
-		setDetailDomain(domain || "");
+		if (!domain) return;
+		router.push(sitePath(domain, focus === "database" ? "database" : ""));
 	}
 	const [createOpen, setCreateOpen] = useState(false);
 	const logsSource = useRef(null);
@@ -280,8 +282,13 @@ export default function Dashboard() {
 			`Delete ${domain}?\n\nStops containers if they exist, then removes site files and the site record. Matching images and volumes are removed when present.`
 		);
 		if (!ok) return;
-		if (detailDomain === domain) setDetailDomain("");
+		if (site === domain) router.push("/");
 		return runAction("delete", domain);
+	}
+
+	// Shows as a rebuild on the card while it runs.
+	function runVersions(domain, changes) {
+		return runStream(`/api/projects/${encodeURIComponent(domain)}/versions`, domain, "versions", "rebuild", [domain], { changes });
 	}
 
 	function runSystemAction(action, id) {
@@ -311,9 +318,8 @@ export default function Dashboard() {
 		);
 	}
 
-	// Database modal history per site. It lives here so closing the modal keeps it,
-	// and a restore that ends while the modal is closed still records its result.
-	// The modal passes its own domain: databaseDomain is "" once the modal is closed.
+	// Database task history per site. It lives here so leaving the site page keeps it,
+	// and a restore that ends while you are elsewhere still records its result.
 	function changeDatabaseActivity(domain, change) {
 		setDatabaseActivity((current) => ({ ...current, [domain]: change(current[domain] || []) }));
 	}
@@ -392,6 +398,31 @@ export default function Dashboard() {
 	return (
 		<AppShell active={view} badges={{ activity: runningTasks || null }}>
 			<main className="w-full px-4 pb-8 pt-6 sm:px-8">
+				{site ? (
+					<SitePage
+						project={(projects || []).find((item) => item.domain === site)}
+						loading={loading}
+						busy={busy}
+						pending={pending}
+						onAction={runAction}
+						tab={siteTab}
+						onTab={(next) => router.replace(sitePath(site, next === "overview" ? "" : next), { scroll: false })}
+						onVersions={runVersions}
+						onHosts={runHosts}
+						onLogs={followLogs}
+						onServiceAction={runServiceAction}
+						onDelete={runDelete}
+						logContainer={logContainer}
+						dozzleBase={dozzleBase}
+						database={{
+							activity: databaseActivity[site] || [],
+							onActivity: changeDatabaseActivity,
+							onRun: runDatabase,
+							log,
+						}}
+					/>
+				) : null}
+				{site ? null : (
 				<header className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
 					<div className="min-w-0">
 						<p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">{VIEWS[view].eyebrow}</p>
@@ -414,8 +445,9 @@ export default function Dashboard() {
 						</button>
 					) : null}
 				</header>
+				)}
 
-				{view === "sites" ? (
+				{view === "sites" && !site ? (
 					<>
 						<SetupChecklist setup={setup} loading={loading} busy={busy} onHosts={runHosts} />
 						<ProjectToolbar
@@ -458,7 +490,6 @@ export default function Dashboard() {
 								onHosts={runHosts}
 								onDelete={runDelete}
 								onCreate={() => setCreateOpen(true)}
-								selectedDomain={detailDomain}
 								logContainer={logContainer}
 								dozzleBase={dozzleBase}
 							/>
@@ -488,20 +519,8 @@ export default function Dashboard() {
 				<ConsoleDock open={logOpen} onToggle={() => setLogOpen((open) => !open)} consoleProps={consoleProps} />
 			) : null}
 
-			<ProjectDetail
-				domain={detailDomain}
-				onClose={() => openDetail("")}
-				onDelete={runDelete}
-				onDatabase={(domain) => openDetail(domain, "database")}
-			/>
-			<DatabaseModal
-				domain={databaseDomain}
-				activity={databaseActivity[databaseDomain] || []}
-				onActivity={changeDatabaseActivity}
-				onClose={() => setDatabaseDomain("")}
-				onRun={runDatabase}
-				log={log}
-			/>
+
+
 			<CreateProjectModal
 				open={createOpen}
 				onClose={() => setCreateOpen(false)}

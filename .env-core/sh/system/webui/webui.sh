@@ -53,6 +53,10 @@ webui_dispatch() {
 	adopt)
 		webui_adopt_site "${2:-}" "${3:-}"
 		;;
+	version)
+		# Change an existing site's versions: info | set (webui_versions.sh).
+		webui_versions "${@:2}"
+		;;
 	update)
 		# docker-env itself: status | apply | migrate (sh/system/updates/env_update.sh).
 		env_update_dispatch "${2:-}"

@@ -54,7 +54,7 @@ Containers that have nothing to do with docker-env (another project on its own n
 
 ### Database tools
 
-Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database** button (cylinder icon) at the bottom of their card. **Database tools** in the card's **⋯** menu and in the site's details open the same window. It has three tabs.
+Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database** tab on their site page (`/?site=<name>&tab=database`). The **Database** button (cylinder icon) at the bottom of the card, **Database tools** in the card's **⋯** menu, and **Database tools** on the page's Overview all open it. It has three sections.
 
 **Backups**
 
@@ -64,11 +64,42 @@ Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database*
 
 **Search & replace** changes a piece of text everywhere in the database, for example `https://example.com` to `https://dev.blog.local` after restoring a copy from another server. **Review change** shows what will happen before you confirm. WordPress uses `wp search-replace`, so serialized data stays valid.
 
-**Activity** lists the recent tasks run on the site, newest first, with their time, how long they took, and their full output. A running task shows its output live. Restore and search & replace switch to this tab when they start. The list is kept in this browser, so it survives closing the window and reloading the page: the last 20 tasks per site, each log cut to its last 20,000 characters. **Clear** removes a site's list. Reloading or closing the page does not stop a running task: it runs to the end on the server. When you open the window again, a task that is still running shows its output so far and keeps updating, and one that ended meanwhile shows its result. Only if the Web UI itself restarted in between is the result unknown; the entry then says so.
+**Activity** lists the recent tasks run on the site, newest first, with their time, how long they took, and their full output. A running task shows its output live. Restore and search & replace switch to this tab when they start. The list is kept in this browser, so it survives leaving the page and reloading it: the last 20 tasks per site, each log cut to its last 20,000 characters. **Clear** removes a site's list. Reloading or closing the page does not stop a running task: it runs to the end on the server. When you come back to the tab, a task that is still running shows its output so far and keeps updating, and one that ended meanwhile shows its result. Only if the Web UI itself restarted in between is the result unknown; the entry then says so.
 
 On the other tabs, a bar under the tabs shows the latest task and whether it worked. **View log** opens it in Activity. Back up, restore and search & replace need the site to be running. Each new backup keeps the newest 5 backups in the folder (set `BACKUP_KEEP` to change it) and removes older ones. Only files named like a backup (`dump-<db>-<date>.sql`) count: uploads, terminal exports with a name of their own such as `db.sql`, and anything else in the folder are never removed.
 
 The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
+
+### Change a site's versions
+
+Each site has its own page: the **ⓘ** button on its card opens it (the address is `/?site=<name>`, with `&tab=<tab>` for a tab other than Overview). The header shows the site's status with **Admin**, **Open site**, **Start / Stop**, **Restart** and **Rebuild**. The tabs:
+
+- **Overview**: the versions (each with a picker, below), database, address, tools and folder.
+- **Database**: backups, restore, search and replace, and their activity (sites with a database, see [Database tools](#database-tools)).
+- **Containers**: each container with its state, uptime and published ports. **Logs** follows its log in the console, **Dozzle** opens it in Dozzle, **Start / Stop** runs just that container.
+- **Settings**: the project folder, compose file and env file (each opens in your editor or copies the path), volumes and the project size, the env key names (values are never shown), the last action, and **Delete site**.
+
+The versions on the Overview each have a picker:
+
+| Site type | Versions |
+| --- | --- |
+| WordPress | PHP, WordPress |
+| Bedrock, PHP | PHP (Bedrock's WordPress version comes from its `composer.json`) |
+| Next.js | Node.js (the Next.js version is in the site's `package.json`) |
+| Directus | Directus |
+| Elasticsearch | Elasticsearch (with Kibana and Logstash) |
+
+Pick a new version: a bar under the versions says what will change. Click **Apply**. Progress shows in the console. What happens:
+
+1. The version is checked: it must be on the list, and for WordPress the WordPress and PHP pair must have an image.
+2. When the change touches the database (WordPress, Directus), the database is backed up first, like **Back up now**. The site must be running for this.
+3. The new version goes into the site's `.env` file, and the site is rebuilt. The site is down for a minute or two.
+4. If the site does not build or start with the new version, the old version goes back in and the site is rebuilt again, so it keeps working.
+5. After a WordPress change, WordPress updates its database tables (`wp core update-db`).
+
+Directus and Elasticsearch only move forward: the newer version upgrades the site's data, which the older one can not read, so older versions are not offered. To go back, restore a backup made before the upgrade.
+
+The database server version (MariaDB, PostgreSQL) can not be changed here yet.
 
 ## Updating docker-env
 
