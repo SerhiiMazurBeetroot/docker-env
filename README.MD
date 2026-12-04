@@ -1,5 +1,8 @@
 <p align="center">
-  <img alt="docker-env" src="./.env-core/docs/images/docker-env.webp" width="50%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.env-core/docs/images/docker-env.webp">
+    <img alt="docker-env" src="./.env-core/docs/images/docker-env.webp" width="420">
+  </picture>
 </p>
 
 <p align="center">
@@ -10,9 +13,11 @@
 
 # docker-env
 
-Run local WordPress, PHP, Next.js and other sites in Docker, each on its own HTTPS domain such as `https://dev.blog.local`.
+**Every stack you build, running locally in minutes.**
 
-You answer a few questions in a terminal menu (or click **New site** in the browser dashboard) and docker-env sets up the containers, the database, the SSL certificate and the hosts entry for you.
+WordPress, Bedrock, PHP, Next.js, Directus and Elasticsearch, each project in its own Docker containers. Click **New site** in the browser dashboard (or answer a few questions in the terminal) and docker-env sets up the containers, the database, a trusted HTTPS address such as `https://dev.blog.local`, and the hosts entry.
+
+No PHP, MySQL or web server on your computer, no version clashes between projects. Free and open source (MIT): no account, no paid tier.
 
 <p align="center">
   <img alt="Docker" src="https://img.shields.io/badge/docker-2496ED?style=for-the-badge&logo=docker&logoColor=white">
@@ -42,11 +47,11 @@ You answer a few questions in a terminal menu (or click **New site** in the brow
 
 ## What you get
 
-- **One proxy for every site.** A shared Nginx reverse proxy routes each domain to its project, so sites never fight over ports.
-- **Trusted HTTPS.** mkcert issues local certificates. Trust the local CA once and the browser shows no warnings.
-- **Ready-made stacks.** Database, admin tool and mail catcher come set up with each project.
-- **Two ways to work.** A terminal menu (`docker-env`) and a browser dashboard at [http://127.0.0.1:7777](http://127.0.0.1:7777). Both run the same scripts.
-- **Logs in the browser.** Dozzle at [http://127.0.0.1:7007](http://127.0.0.1:7007) shows live logs for every container.
+- **Every project on its own.** Each site runs in its own containers with its own PHP, Node or database version, so one project's upgrade never breaks another.
+- **A dashboard for the daily work.** Create, start and stop sites, read logs, back up and restore databases, search and replace, and update docker-env itself, at [http://127.0.0.1:7777](http://127.0.0.1:7777). Prefer the keyboard? The `docker-env` terminal menu runs the same scripts.
+- **HTTPS that just works.** Every site gets a local address with a trusted certificate. Trust the local CA once and the browser shows no warnings.
+- **The tools come with it.** WordPress and Bedrock sites get MariaDB, phpMyAdmin and a mail catcher; Directus gets PostgreSQL and pgAdmin. Nothing to wire up.
+- **No port juggling.** One shared Nginx proxy routes each address to its site. Live logs for every container are in Dozzle at [http://127.0.0.1:7007](http://127.0.0.1:7007).
 
 ## Requirements
 
@@ -167,8 +172,9 @@ The Web UI asks for a sign-in token. Get it from **System → Web UI → Sign-in
 | [Web UI](./.env-core/docs/web-ui.md) | Use the browser dashboard |
 | [System services](./.env-core/docs/system.md) | Understand the proxy, certificates, hosts file, logs and mail |
 | [Troubleshooting](./.env-core/docs/troubleshooting.md) | Fix busy ports, certificate warnings, hosts or login problems |
-| [Usage statistics](./.env-core/docs/telemetry.md) | One anonymous report a day, on by default. Turn it off with `DOCKER_ENV_TELEMETRY=false` |
 
 ## Credits
 
 Built on [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy), [mkcert-for-nginx-proxy](https://github.com/aegypius/mkcert-for-nginx-proxy) and [Dozzle](https://dozzle.dev/). See also [Docker best practices](https://docs.docker.com/build/building/best-practices/).
+
+docker-env is an independent project, not affiliated with or endorsed by Docker, Inc. Docker and the Docker logo are trademarks or registered trademarks of Docker, Inc. in the United States and/or other countries.
