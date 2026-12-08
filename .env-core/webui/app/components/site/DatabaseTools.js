@@ -14,6 +14,7 @@ import {
 } from "../../lib/database";
 import { IconCheck, IconChevron, IconClose, IconDatabase, IconDownload, IconTrash, IconUpload, IconWarn, Spinner } from "../ui/Icons";
 import { dumpFitsDatabase, dumpTypesFor } from "../../lib/dumps";
+import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
 
 // Names for each task: in the status bar while running / done / failed, and as an Activity title.
 const TASKS = {
@@ -39,12 +40,13 @@ function useNow(active) {
 }
 
 // Database info and saved copies for one site. load() reads them again after a task.
+// The last answer shows at once (site page cache); the fresh one follows.
 export function useDatabaseInfo(domain) {
-	const [info, setInfo] = useState(null);
+	const base = domain ? `/api/projects/${encodeURIComponent(domain)}/database` : "";
+	const [info, setInfo] = useState(() => cachedSiteData(base) ?? null);
 	const [error, setError] = useState("");
 	const [reloads, setReloads] = useState(0);
 	const load = useCallback(() => setReloads((count) => count + 1), []);
-	const base = domain ? `/api/projects/${encodeURIComponent(domain)}/database` : "";
 
 	useEffect(() => {
 		if (!base) return undefined;
@@ -58,6 +60,7 @@ export function useDatabaseInfo(domain) {
 					return;
 				}
 				setError("");
+				rememberSiteData(base, body);
 				setInfo(body);
 			})
 			.catch((err) => {

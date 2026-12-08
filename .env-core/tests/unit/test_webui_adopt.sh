@@ -31,7 +31,7 @@ DOMAIN_NAME='pre-bit'
 POSTGRES_DB="directus"
 ENV
 assert_true "adds the site" webui_adopt_site directus dev.pre-bit.local
-assert_eq '{"port":3320,"status":"inactive","domain_name":"pre-bit","domain_full":"dev.pre-bit.local","db_name":"directus","db_type":"POSTGRES","project_type":"directus","port_front":5020}' \
+assert_eq '{"port":3320,"status":"inactive","domain_name":"pre-bit","domain_full":"dev.pre-bit.local","db_name":"directus","db_type":"POSTGRES","project_type":"directus","port_front":5020,"versions":{}}' \
 	"$(jq -c '.sites[1]' "$FILE_INSTANCES")" "row from the site's .env"
 assert_false "not added twice" webui_adopt_site directus dev.pre-bit.local
 assert_eq "2" "$(jq '.sites | length' "$FILE_INSTANCES")" "still two rows"

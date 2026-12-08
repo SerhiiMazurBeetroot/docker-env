@@ -1,29 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
 
 /*
  * A site's versions (GET /api/projects/<domain>/versions) and the picks not applied yet.
  * The change itself runs through onChange(domain, changes), which streams it to the console.
  */
 export default function useSiteVersions(domain, onChange) {
-	const [info, setInfo] = useState(null);
+	const key = domain ? `/api/projects/${encodeURIComponent(domain)}/versions` : "";
+	const [info, setInfo] = useState(() => cachedSiteData(key) ?? null);
 	const [error, setError] = useState("");
 	const [picked, setPicked] = useState({});
 	const [running, setRunning] = useState(false);
 
 	const load = useCallback(() => {
 		if (!domain) return;
-		fetch(`/api/projects/${encodeURIComponent(domain)}/versions`, { cache: "no-store" })
+		fetch(key, { cache: "no-store" })
 			.then((response) => response.json())
 			.then((body) => {
 				if (!body?.ok) throw new Error(body?.error || "Could not read the versions");
 				setError("");
+				rememberSiteData(key, body);
 				setInfo(body);
 				setPicked({});
 			})
 			.catch((err) => setError(err.message || "Could not read the versions"));
-	}, [domain]);
+	}, [domain, key]);
 
 	useEffect(() => {
 		load();

@@ -57,6 +57,7 @@ create_nextjs_app() {
 
 		print_to_file_instances
 		nextjs_local_start || return 1
+		instances_set_versions "$(nextjs_local_compose_dir)/.env" || true
 		notice_project_vars open
 	else
 		echo_site_exists

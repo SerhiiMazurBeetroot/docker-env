@@ -43,3 +43,5 @@ docker-env/
 | `.env-core/system/nginx/.env` | Compose env for the proxy stack, including `WEBUI_TOKEN` |
 
 `instances.json` is the source of truth for “which sites exist”. Docker state (running or stopped) is read from containers at list time.
+
+Each site's row also keeps its `versions` (PHP, WordPress, Node.js, Next.js, Directus, Elasticsearch, Laravel), a copy of the version keys in the site's docker `.env`. docker-env writes it on create, adopt and version change, and fills it in once for older rows when the terminal menu starts (`instances_backfill_versions`). The Web UI site page reads versions, the database type and name, and the dump folder from here and from disk, never through the CLI, so its tabs open at once. A version changed by hand in a site's `.env` does not reach the row, so the site page keeps showing the old value: change versions on the site page instead, which updates both.

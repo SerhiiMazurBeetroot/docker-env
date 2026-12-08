@@ -406,7 +406,9 @@ export default function Dashboard() {
 						pending={pending}
 						onAction={runAction}
 						tab={siteTab}
-						onTab={(next) => router.replace(sitePath(site, next === "overview" ? "" : next), { scroll: false })}
+						// History API, not router.replace: Next.js keeps ?tab= in sync without fetching
+						// the page from the server again, so switching tabs is instant.
+						onTab={(next) => window.history.replaceState(null, "", sitePath(site, next === "overview" ? "" : next))}
 						onVersions={runVersions}
 						onHosts={runHosts}
 						onLogs={followLogs}

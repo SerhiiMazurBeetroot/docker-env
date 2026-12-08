@@ -1,10 +1,10 @@
 import fs from "fs";
 import path from "path";
-import { extractJson, runCli } from "./run.js";
 import { streamLockedCli } from "./stream.js";
 import { cleanTaskId, domainTasks } from "./tasks.js";
 import { envDir, isSafeDomain, locks } from "./shared.js";
 import { dumpExtension, dumpFitsDatabase, isSafeDumpName } from "../../app/lib/dumps.js";
+import { siteDatabaseRunning, siteDumpDir, siteRow } from "../siteFiles.js";
 
 // Database tools for the project drawer. The shell owns the rules (where dumps
 // live, which container holds the database); Node lists, serves and receives files.
@@ -77,26 +77,25 @@ export function freeDumpName(dir, wanted) {
 	return name;
 }
 
-export async function readDatabaseInfo(domain, signal) {
+// Database type and name from instances.json, the dump folder from the site type, the
+// files from disk, the running state from the last snapshot: no CLI, so it is quick.
+export async function readDatabaseInfo(domain) {
 	if (!isSafeDomain(domain)) {
 		return { status: 400, body: { ok: false, error: "Invalid domain" } };
 	}
-	const result = await runCli(["db", "info", domain], { signal, timeoutMs: 20000 });
-	const info = extractJson(result.stdout);
-	if (result.code !== 0 || !info?.ok) {
-		return { status: 500, body: { ok: false, error: "Could not read database info" } };
-	}
-	const dir = dumpDirInside(info.dir);
+	const row = siteRow(domain);
+	if (!row) return { status: 404, body: { ok: false, error: "Unknown project" } };
+	const dir = row.dbType ? dumpDirInside(siteDumpDir(row)) : "";
 	return {
 		status: 200,
 		body: {
 			ok: true,
-			dbType: info.dbType || "",
-			dbName: info.dbName || "",
-			container: info.container || "",
-			running: !!info.running,
+			dbType: row.dbType || "",
+			dbName: row.dbName || "",
+			container: "",
+			running: row.dbType ? siteDatabaseRunning(domain) : false,
 			dir,
-			files: info.dbType ? listDumps(dir, info.dbType) : [],
+			files: row.dbType ? listDumps(dir, row.dbType) : [],
 			busy: locks.has(`domain:${domain}`) || locks.has("bulk"),
 		},
 	};

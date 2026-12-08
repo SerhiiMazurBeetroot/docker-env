@@ -42,6 +42,11 @@ env_migration() {
 
 	export DIR_NGINX="$ENV_DIR/.env-core/system/nginx"
 
+	# Rows saved before instances.json kept versions get them once (Web UI site page).
+	if declare -F instances_backfill_versions >/dev/null 2>&1; then
+		instances_backfill_versions
+	fi
+
 	core_version
 }
 

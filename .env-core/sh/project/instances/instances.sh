@@ -5,7 +5,11 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 
 # instances.json:
 # { "sites": [ { "port", "status", "domain_name", "domain_full",
-#                "db_name", "db_type", "project_type", "port_front" } ] }
+#                "db_name", "db_type", "project_type", "port_front",
+#                "versions": { "PHP_VERSION": "8.3", "WP_VERSION": "7.0.4", ... } } ] }
+# versions mirrors the version keys of the site's docker .env, so the Web UI can show
+# them without reading each site's files. docker-env writes it on create, adopt and
+# version change; instances_backfill_versions fills it in for older rows.
 
 _instances_field() {
 	case "$1" in
@@ -189,6 +193,47 @@ instances_append() {
 		--arg type "${PROJECT_TYPE:-}" \
 		--argjson port "${PORT:-0}" \
 		--argjson front "$port_front"
+}
+
+# Version keys kept in a site's row.
+INSTANCES_VERSION_KEYS=(PHP_VERSION WP_VERSION NODE_VERSION NEXTJS_VERSION DIRECTUS_VERSION ELASTIC_VERSION LARAVEL_VERSION)
+
+# The version keys set in a site's .env, as a JSON object ({} when none).
+instances_versions_from_env() {
+	local file="$1" key value json='{}'
+	if [[ ! -f "$file" ]]; then
+		printf '{}'
+		return 0
+	fi
+	for key in "${INSTANCES_VERSION_KEYS[@]}"; do
+		value=$(awk -v k="$key" 'index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$file" | tr -d "\r\"'")
+		[[ -n "$value" && "$value" != *'$'* ]] || continue
+		json=$(jq -c --arg k "$key" --arg v "$value" '. + {($k): $v}' <<<"$json")
+	done
+	printf '%s' "$json"
+}
+
+# instances_set_versions [ENV_FILE] [DOMAIN]: save the site's versions into its row.
+instances_set_versions() {
+	local file="${1:-${PROJECT_DOCKER_DIR:-}/.env}" value="${2:-$DOMAIN_NAME}" json
+	json=$(instances_versions_from_env "$file")
+	_instances_write '
+		.sites |= map(if .domain_name == $val then .versions = $v else . end)
+	' --arg val "$value" --argjson v "$json"
+}
+
+# Rows saved before they had versions get them from the site's .env. Quick when none is missing.
+instances_backfill_versions() {
+	local domain type full rel dir
+	[[ -f "${FILE_INSTANCES:-}" ]] || return 0
+	while IFS=$'\t' read -r domain type full; do
+		[[ -n "$domain" && -n "$type" && -n "$full" ]] || continue
+		rel=$(project_field compose "$type" 2>/dev/null) || rel=""
+		dir="${ENV_DIR}/${type}/${full}"
+		[[ -n "$rel" && "$rel" != "." ]] && dir="${dir}/${rel}"
+		[[ -f "$dir/.env" ]] || continue
+		instances_set_versions "$dir/.env" "$domain" >/dev/null 2>&1 || true
+	done < <(jq -r '.sites[]? | select(.versions == null) | [.domain_name, .project_type, .domain_full] | @tsv' "$FILE_INSTANCES" 2>/dev/null)
 }
 
 instances_remove() {

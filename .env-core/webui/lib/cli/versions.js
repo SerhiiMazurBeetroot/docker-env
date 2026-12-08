@@ -1,6 +1,6 @@
 import { readVersionCatalog } from "../versions.js";
 import { versionsForOption } from "../versionChoices.js";
-import { extractJson, runCli } from "./run.js";
+import { siteRow, siteRunning, siteVersions } from "../siteFiles.js";
 import { streamLockedCli } from "./stream.js";
 import { isSafeDomain } from "./shared.js";
 
@@ -69,22 +69,21 @@ export function cleanVersionChanges(type, changes) {
 	return Object.fromEntries(entries.map(([key, value]) => [key, String(value)]));
 }
 
-export async function readSiteVersions(domain, signal) {
+// Read from instances.json (or the site's .env) and the last snapshot: no CLI, so it
+// answers in milliseconds.
+export async function readSiteVersions(domain) {
 	if (!isSafeDomain(domain)) return { status: 400, body: { ok: false, error: "Invalid domain" } };
-	const result = await runCli(["version", "info", domain], { signal, timeoutMs: 20000 });
-	const info = extractJson(result.stdout);
-	if (result.code !== 0 || !info?.ok) {
-		return { status: 500, body: { ok: false, error: "Could not read the site's versions" } };
-	}
+	const row = siteRow(domain);
+	if (!row) return { status: 404, body: { ok: false, error: "Unknown project" } };
 	const catalog = readVersionCatalog() || {};
 	return {
 		status: 200,
 		body: {
 			ok: true,
-			type: info.type,
-			running: !!info.running,
-			hasDatabase: !!info.hasDatabase,
-			rows: versionRows(info.type, info.values, catalog),
+			type: row.type,
+			running: siteRunning(domain),
+			hasDatabase: !!row.dbType,
+			rows: versionRows(row.type, await siteVersions(row), catalog),
 			wordpressPhp: catalog.wordpressPhp || {},
 		},
 	};

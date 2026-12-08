@@ -203,6 +203,8 @@ docker_create_project() {
 		env_create
 	fi
 	[[ "yes" == "${MULTISITE:-}" ]] && wp_multisite_env
+	# The Web UI shows a site's versions from its row in instances.json.
+	instances_set_versions "${CREATE_COMPOSE_DIR:-${PROJECT_DOCKER_DIR:-}}/.env" || true
 
 	EMPTY_LINE
 	ECHO_GREEN "Docker compose file set and container can be built and started"

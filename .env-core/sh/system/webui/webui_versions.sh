@@ -206,6 +206,7 @@ webui_version_set() {
 	fi
 
 	rm -f "$saved"
+	instances_set_versions "$env_file" || true
 	ECHO_SUCCESS "Versions changed for ${DOMAIN_NAME}"
 }
 

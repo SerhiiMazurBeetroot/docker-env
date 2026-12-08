@@ -217,6 +217,49 @@ function editorUrl(filePath) {
 	return `cursor://file${filePath}`;
 }
 
+// `docker compose config` takes seconds. Its answer only changes with the compose or env
+// file, so it is kept per site until one of them changes.
+const composeCache = new Map();
+
+function fileStamp(file) {
+	try {
+		return file ? String(fs.statSync(file).mtimeMs) : "";
+	} catch {
+		return "";
+	}
+}
+
+async function cachedComposeConfig(composeDir, composeFile, envFile) {
+	const stamp = `${fileStamp(composeFile)}|${fileStamp(envFile)}`;
+	const hit = composeCache.get(composeFile);
+	if (hit && hit.stamp === stamp) return hit.config;
+	const args = ["compose", "--project-directory", composeDir, "-f", composeFile, "config", "--format", "json"];
+	let config = parseComposeJson((await dockerCapture([...args, "--no-interpolate"], 12000)).stdout);
+	if (!config) config = parseComposeJson((await dockerCapture(args, 12000)).stdout);
+	if (config) composeCache.set(composeFile, { stamp, config });
+	return config;
+}
+
+// The folder size (du over the whole site, node_modules included) is slow and changes
+// slowly: kept for 5 minutes. On a first look it is measured in the background and the
+// answer goes out without it; the next look has it.
+const SIZE_TTL_MS = 5 * 60 * 1000;
+const sizeCache = new Map();
+
+async function cachedDirSize(dir) {
+	const hit = sizeCache.get(dir);
+	if (hit?.label && Date.now() - hit.at < SIZE_TTL_MS) return hit.label;
+	if (!hit?.pending) {
+		const pending = dirSizeLabel(dir).then((label) => {
+			sizeCache.set(dir, { label, at: Date.now() });
+			return label;
+		});
+		sizeCache.set(dir, { ...hit, pending });
+	}
+	const quick = await Promise.race([sizeCache.get(dir).pending, new Promise((resolve) => setTimeout(() => resolve(null), 300))]);
+	return quick ?? hit?.label ?? "";
+}
+
 export async function getProjectDetail(domain) {
 	if (!isSafeDomain(domain)) {
 		return { status: 400, body: { ok: false, error: "Invalid domain" } };
@@ -238,19 +281,10 @@ export async function getProjectDetail(domain) {
 			? path.join(root, ".env")
 			: "";
 
-	let composeConfig = null;
-	if (composeExists) {
-		const args = ["compose", "--project-directory", composeDir, "-f", composeFile, "config", "--format", "json"];
-		let captured = await dockerCapture([...args, "--no-interpolate"], 12000);
-		composeConfig = parseComposeJson(captured.stdout);
-		if (!composeConfig) {
-			captured = await dockerCapture(args, 12000);
-			composeConfig = parseComposeJson(captured.stdout);
-		}
-	}
+	const composeConfig = composeExists ? await cachedComposeConfig(composeDir, composeFile, envFile) : null;
 
 	const last = readSiteNotices()[domain] || null;
-	const disk = await dirSizeLabel(root);
+	const disk = await cachedDirSize(root);
 	const env = mergeEnvKeys(collectEnvKeys(composeDir, root), composeConfig ? envKeysFromCompose(composeConfig) : []);
 
 	return {

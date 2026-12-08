@@ -97,5 +97,6 @@ webui_adopt_site() {
 	fi
 
 	instances_append "$status" || return 1
+	instances_set_versions "$env_file" "$domain" || true
 	ECHO_SUCCESS "Added ${domain} (${type}, ${folder}) to your sites."
 }

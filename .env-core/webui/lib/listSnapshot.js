@@ -81,6 +81,10 @@ export function parseInstances(text) {
 					status: site.status || "",
 					domainFull: site.domain_full || "",
 					type: site.project_type || "",
+					// Saved by docker-env on create, adopt and version change (sh/project/instances).
+					dbName: site.db_name || "",
+					dbType: site.db_type && site.db_type !== "0" ? site.db_type : "",
+					versions: site.versions && typeof site.versions === "object" ? site.versions : null,
 				}))
 				.filter((row) => row.domain && row.domain !== "DOMAIN_NAME");
 		} catch (err) {
