@@ -14,3 +14,4 @@ export { getProjectDetail } from "./detail.js";
 export { listDatabaseTasks, readDatabaseInfo, streamDatabaseAction } from "./database.js";
 export { streamProjectSnapshots } from "./snapshots.js";
 export { readSiteVersions, streamVersionChange } from "./versions.js";
+export { CLONE_TYPES, cleanCloneName, streamCloneSite } from "./clone.js";

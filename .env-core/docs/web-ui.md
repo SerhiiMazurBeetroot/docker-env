@@ -70,6 +70,24 @@ On the other tabs, a bar under the tabs shows the latest task and whether it wor
 
 The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
 
+### Clone a site
+
+**Clone** in the site page header makes a new site from this one: same type and versions, a copy of its content, its own name and address. Enter the new name (it suggests `<name>-copy`) and click **Clone site**. Progress shows in the console, and the new site's page opens when it is done. The original keeps running and is not changed.
+
+| Site type | What is copied |
+| --- | --- |
+| WordPress | `wp-content` (themes, plugins, uploads) and the database |
+| Bedrock | the `app` folder (the new site keeps its own `app/.env`) and the database |
+| PHP | the `app` folder |
+| Next.js | the project files, not `node_modules` or `.next`; the image is rebuilt so its packages install |
+| Directus | the `backend` folder (uploads, extensions) and the database |
+
+Elasticsearch sites can not be cloned: their data is in a Docker volume, not in files.
+
+In the terminal: **3 Sites → pick the site → More → 6 Clone site**. It asks for the new name (Enter takes `<name>-copy`) and runs the same steps, with the progress in the terminal.
+
+How it works: the database gets a fresh backup first (so the site must be running), then the new site is created the normal way (ports, certificate, hosts entry). Its content is replaced with the source's, the backup is restored into it, and the old address (`dev.blog.local`) becomes the new one (`dev.blog-copy.local`) everywhere in the database. A version the source uses that is no longer offered falls back to the default, with a warning. If a step fails after the new site exists, it is deleted again.
+
 ### Change a site's versions
 
 Each site has its own page: the **ⓘ** button on its card opens it (the address is `/?site=<name>`, with `&tab=<tab>` for a tab other than Overview). The header shows the site's status with **Admin**, **Open site**, **Start / Stop**, **Restart** and **Rebuild**. The tabs:

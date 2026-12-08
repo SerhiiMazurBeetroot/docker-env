@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CLONE_TYPES } from "../../lib/clone";
 import { projectHasDatabase, projectKind, projectUrls, typeTone, URL_LABELS } from "../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
 import { CardButton } from "../dashboard/SiteCard";
 import DatabaseTools, { databaseLabel, useDatabaseInfo } from "./DatabaseTools";
 import { IconChevron, IconCopy, IconCheck, IconDatabase, IconExternal, IconPlay, IconRebuild, IconRestart, IconStop, Spinner } from "../ui/Icons";
+import CloneDialog from "./CloneDialog";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
 import useSiteDetail from "./useSiteDetail";
@@ -59,14 +61,14 @@ export default function SitePage(props) {
 	return <SiteView key={project.domain} {...props} />;
 }
 
-function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, onHosts, onLogs, onServiceAction, onDelete, logContainer, dozzleBase, database }) {
+function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, onHosts, onLogs, onServiceAction, onDelete, onClone, taken, logContainer, dozzleBase, database }) {
 	const { detail, error } = useSiteDetail(project.domain);
 	const tabs = TABS.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
 
 	return (
 		<div className="grid gap-5">
-			<SiteHeader project={project} busy={busy} pending={pending} onAction={onAction} />
+			<SiteHeader project={project} busy={busy} pending={pending} onAction={onAction} onClone={onClone} taken={taken} />
 			{tabs.length > 1 ? (
 				<nav className="flex gap-1 border-b border-line" aria-label="Site sections">
 					{tabs.map((item) => (
@@ -123,7 +125,8 @@ function BackLink() {
 	);
 }
 
-function SiteHeader({ project, busy, pending, onAction }) {
+function SiteHeader({ project, busy, pending, onAction, onClone, taken }) {
+	const [cloning, setCloning] = useState(false);
 	const action = busy[project.domain];
 	const expect = pending[project.domain];
 	const building = isBuildingProject(project);
@@ -173,8 +176,20 @@ function SiteHeader({ project, busy, pending, onAction }) {
 					)}
 					<CardButton label="Restart" icon={<IconRestart />} iconOnly disabled={!running || waiting} loading={action === "restart"} onClick={() => onAction("restart", project.domain)} />
 					<CardButton label="Rebuild" icon={<IconRebuild />} iconOnly disabled={waiting} loading={action === "rebuild"} onClick={() => onAction("rebuild", project.domain)} />
+					{CLONE_TYPES.has(project.type) && onClone ? (
+						<span title={projectHasDatabase(project) && !running ? "Start the site first: its database is copied into the clone" : undefined}>
+							<CardButton
+								label="Clone"
+								icon={<IconCopy className="h-3.5 w-3.5" />}
+								disabled={waiting || (projectHasDatabase(project) && !running)}
+								loading={action === "clone"}
+								onClick={() => setCloning(true)}
+							/>
+						</span>
+					) : null}
 				</div>
 			</div>
+			<CloneDialog project={project} taken={taken} open={cloning} onClose={() => setCloning(false)} onClone={onClone} />
 		</header>
 	);
 }

@@ -53,6 +53,10 @@ webui_dispatch() {
 	adopt)
 		webui_adopt_site "${2:-}" "${3:-}"
 		;;
+	clone)
+		# Clone a site into a new one: clone <source> <name> (webui_clone.sh).
+		webui_clone_site "${2:-}" "${3:-}"
+		;;
 	version)
 		# Change an existing site's versions: info | set (webui_versions.sh).
 		webui_versions "${@:2}"

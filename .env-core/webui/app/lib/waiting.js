@@ -8,6 +8,7 @@ export function waitLabel(expect, action) {
 	if (action === "rebuild") return "rebuilding";
 	if (action === "create") return "creating";
 	if (action === "delete") return "deleting";
+	if (action === "clone") return "cloning";
 	if (action === "restart") return "restarting";
 	if (expect === "stopped" || action === "stop") return "stopping";
 	if (expect === "running" || action === "start") return "starting";

@@ -1,0 +1,106 @@
+#!/bin/bash
+
+# SC2329: the catalog stub is called by the code under test.
+# shellcheck disable=SC2329
+
+unit_source "project/instances/instances.sh"
+unit_source "project/setup/versions/catalog.sh"
+unit_source "system/webui/webui_versions.sh"
+unit_source "system/webui/webui_clone.sh"
+
+assert_eq "wp-content" "$(webui_clone_paths wordpress)" "WordPress copies wp-content"
+assert_eq "." "$(webui_clone_paths nextjs)" "Next.js copies the project"
+assert_eq "" "$(webui_clone_paths elasticsearch)" "Elasticsearch can not be cloned"
+
+# --- copy: exact replacement, generated folders left out, new site's settings kept ---
+cl="$UNIT_TMP/clone"
+mkdir -p "$cl/src/src/app" "$cl/src/node_modules/x" "$cl/src/docker" "$cl/src/.next" "$cl/dst/docker" "$cl/dst/src/app"
+printf 'source page\n' >"$cl/src/src/app/page.js"
+printf '{"name":"blog"}\n' >"$cl/src/package.json"
+printf 'source compose\n' >"$cl/src/docker/docker-compose.yml"
+printf 'x\n' >"$cl/src/node_modules/x/index.js"
+printf 'new compose\n' >"$cl/dst/docker/docker-compose.yml"
+printf 'starter page\n' >"$cl/dst/src/app/page.js"
+printf 'starter\n' >"$cl/dst/AGENTS.md"
+
+assert_true "copy works" webui_clone_copy "$cl/src" "$cl/dst" nextjs
+assert_eq "source page" "$(cat "$cl/dst/src/app/page.js")" "source files replace the starter's"
+assert_false "starter-only files are removed" test -e "$cl/dst/AGENTS.md"
+assert_eq "new compose" "$(cat "$cl/dst/docker/docker-compose.yml")" "the new site's docker settings are kept"
+assert_false "node_modules is not copied" test -e "$cl/dst/node_modules"
+assert_false ".next is not copied" test -e "$cl/dst/.next"
+
+mkdir -p "$cl/bsrc" "$cl/bdst"
+printf 'WP_HOME=https://dev.old.local\n' >"$cl/bsrc/.env"
+printf 'theme\n' >"$cl/bsrc/style.css"
+printf 'WP_HOME=https://dev.new.local\n' >"$cl/bdst/.env"
+webui_clone_copy "$cl/bsrc" "$cl/bdst" bedrock
+assert_eq "WP_HOME=https://dev.new.local" "$(cat "$cl/bdst/.env")" "Bedrock keeps the new site's app/.env"
+assert_eq "theme" "$(cat "$cl/bdst/style.css")" "Bedrock app files copied"
+
+# --- versions for the create step ---
+cl_saved_instances="$FILE_INSTANCES"
+export FILE_INSTANCES="$cl/instances.json"
+printf '%s\n' '{"sites":[{"domain_name":"blog","versions":{"PHP_VERSION":"8.1","WP_VERSION":"7.0.4"}}]}' >"$FILE_INSTANCES"
+version_catalog_has() { [[ "$1:$2" == "wordpress:7.0.4" || "$1:$2" == "php:8.3" ]]; }
+DOMAIN_NAME=blog
+cl_out=$(webui_clone_version_options "$cl/none.env" 2>"$cl/warn")
+assert_eq "WP_VERSION=7.0.4" "$cl_out" "offered versions are kept"
+assert_true "a version no longer offered is reported" grep -q "PHP 8.1 is no longer offered" "$cl/warn"
+
+# --- each step starts with a clean environment ---
+# The source's settings must not reach the new site's create step (Compose prefers the
+# environment over a site's .env, which once pointed a clone at the source's database).
+cl_saved_env_dir="$ENV_DIR"
+export ENV_DIR="$cl/fake-env"
+mkdir -p "$ENV_DIR/.env-core/webui"
+printf '#!/bin/bash\necho "MYSQL_HOST=${MYSQL_HOST:-} ENV_DIR=$ENV_DIR ARGS=$*"\n' >"$ENV_DIR/.env-core/webui/webui_cli.sh"
+export MYSQL_HOST=source-mysql
+assert_eq "MYSQL_HOST= ENV_DIR=$ENV_DIR ARGS=create wordpress copy" "$(_webui_clone_cli create wordpress copy)" "source settings do not leak into a step"
+unset MYSQL_HOST
+export ENV_DIR="$cl_saved_env_dir"
+
+unset -f version_catalog_has
+unset DOMAIN_NAME
+export FILE_INSTANCES="$cl_saved_instances"
+
+# --- terminal: site menu → More → Clone site ---
+unit_source "menus/site_menu.sh"
+cl_saved_instances2="$FILE_INSTANCES"
+export FILE_INSTANCES="$cl/instances-menu.json"
+printf '%s\n' '{"sites":[{"domain_name":"blog"},{"domain_name":"blog-copy"}]}' >"$FILE_INSTANCES"
+assert_eq "blog-copy-2" "$(site_clone_suggest blog)" "suggests the first free name"
+
+CLONE_CALLS="$cl/clone-calls"
+_webui_clone_cli() { echo "$*" >>"$CLONE_CALLS"; }
+CLONE_ANSWERS=()
+GET_USER_INPUT() {
+	case "$1" in
+	enter) printf '%s' "${CLONE_NAME:-}" ;;
+	question) printf '%s' "${CLONE_YES:-n}" ;;
+	esac
+}
+DOMAIN_NAME=blog
+PROJECT_TYPE=wordpress
+DB_TYPE=MYSQL
+
+: >"$CLONE_CALLS"
+CLONE_NAME="" CLONE_YES=y site_clone >"$cl/menu-out" 2>&1
+assert_eq "clone blog blog-copy-2" "$(cat "$CLONE_CALLS")" "Enter takes the suggested name"
+assert_true "says what is copied" grep -q "Copies wp-content and the database" "$cl/menu-out"
+
+: >"$CLONE_CALLS"
+CLONE_NAME="staging" CLONE_YES=y site_clone >/dev/null 2>&1
+assert_eq "clone blog staging" "$(cat "$CLONE_CALLS")" "a typed name is used"
+
+: >"$CLONE_CALLS"
+CLONE_NAME="staging" CLONE_YES=n site_clone >/dev/null 2>&1
+assert_eq "" "$(cat "$CLONE_CALLS")" "no clone without a yes"
+
+PROJECT_TYPE=elasticsearch
+assert_false "Elasticsearch is refused" site_clone
+assert_eq "" "$(cat "$CLONE_CALLS")" "nothing run for a refused type"
+
+unset -f _webui_clone_cli GET_USER_INPUT
+unset DOMAIN_NAME PROJECT_TYPE DB_TYPE CLONE_NAME CLONE_YES CLONE_CALLS CLONE_ANSWERS
+export FILE_INSTANCES="$cl_saved_instances2"

@@ -291,6 +291,13 @@ export default function Dashboard() {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/versions`, domain, "versions", "rebuild", [domain], { changes });
 	}
 
+	// The new site's page opens when the clone is done.
+	function runClone(domain, name) {
+		return runStream(`/api/projects/${encodeURIComponent(domain)}/clone`, domain, "clone", "clone", [], { name }, ({ ok }) => {
+			if (ok) router.push(sitePath(name));
+		});
+	}
+
 	function runSystemAction(action, id) {
 		return runStream(`/api/system/${encodeURIComponent(id)}/${action}`, `system:${id}`, action, action);
 	}
@@ -414,6 +421,8 @@ export default function Dashboard() {
 						onLogs={followLogs}
 						onServiceAction={runServiceAction}
 						onDelete={runDelete}
+						onClone={runClone}
+						taken={(projects || []).map((item) => item.domain)}
 						logContainer={logContainer}
 						dozzleBase={dozzleBase}
 						database={{

@@ -217,7 +217,8 @@ site_more_menu() {
 		ECHO_GREEN "[3] Git"
 		ECHO_GREEN "[4] Archive / restore (ZIP)"
 		ECHO_GREEN "[5] ${mark}"
-		ECHO_RED "[6] Remove site"
+		ECHO_GREEN "[6] Clone site"
+		ECHO_RED "[7] Remove site"
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -242,6 +243,9 @@ site_more_menu() {
 			site_toggle_status
 			;;
 		6)
+			site_clone
+			;;
+		7)
 			if site_remove; then
 				return 0
 			fi
@@ -251,6 +255,46 @@ site_more_menu() {
 			;;
 		esac
 	done
+}
+
+# The first free "<name>-copy", "<name>-copy-2", ...
+site_clone_suggest() {
+	local name="${1}-copy" i=2
+	while [[ -n "$(instances_line "$name")" ]]; do
+		name="${1}-copy-${i}"
+		i=$((i + 1))
+	done
+	printf '%s' "$name"
+}
+
+# Clone this site into a new one: the same command the Web UI runs (webui_clone.sh),
+# as a fresh CLI, so the steps and the progress output are the same.
+site_clone() {
+	local paths suggested name yn what
+
+	paths=$(webui_clone_paths "${PROJECT_TYPE:-}")
+	if [[ -z "$paths" ]]; then
+		ECHO_ERROR "${PROJECT_TYPE:-This} sites can not be cloned: their data is not in the site's files."
+		return 1
+	fi
+
+	suggested=$(site_clone_suggest "$DOMAIN_NAME")
+	name=$(GET_USER_INPUT "enter" "New site name [default '${suggested}']: " "")
+	name="${name:-$suggested}"
+
+	what="${paths//$'\n'/, }"
+	[[ "$what" == "." ]] && what="the project files"
+	[[ "${DB_TYPE:-0}" != "0" ]] && what="${what} and the database"
+	EMPTY_LINE
+	ECHO_TEXT "Copies ${what} into a new ${PROJECT_TYPE} site with the same versions."
+	ECHO_TEXT "${DOMAIN_NAME} keeps running and is not changed."
+	yn=$(GET_USER_INPUT "question" "Clone ${DOMAIN_NAME} into ${name}?" "n")
+	if [[ ! "$yn" =~ ^[Yy] ]]; then
+		ECHO_YELLOW "Clone cancelled."
+		return 0
+	fi
+
+	_webui_clone_cli clone "$DOMAIN_NAME" "$name"
 }
 
 site_toggle_status() {

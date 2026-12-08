@@ -91,7 +91,7 @@ If you are not changing the Web UI code, switch to the production image with **S
 
 ## Project already exists
 
-The short domain is unique. Pick another name, or delete the old site (**3 Sites → pick the site → More → 6 Remove site**, or Delete in the Web UI).
+The short domain is unique. Pick another name, or delete the old site (**3 Sites → pick the site → More → 7 Remove site**, or Delete in the Web UI).
 
 ## Helpers that destroy Docker data
 
