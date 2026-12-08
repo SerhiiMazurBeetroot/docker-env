@@ -160,7 +160,11 @@ function SiteHeader({ project, busy, pending, onAction, onClone, taken }) {
 					) : null}
 				</div>
 				<div className="flex flex-wrap items-center gap-1.5">
-					{admin ? <LinkButton href={admin.url} label="Admin" disabled={!running} /> : null}
+					{admin && (project.type === "wordpress" || project.type === "projects") ? (
+						<AdminLoginButton domain={project.domain} fallback={admin.url} disabled={!running} />
+					) : admin ? (
+						<LinkButton href={admin.url} label="Admin" disabled={!running} />
+					) : null}
 					{project.url ? <LinkButton href={project.url} label="Open site" disabled={!running} /> : null}
 					{running ? (
 						<CardButton label="Stop" icon={<IconStop />} tone="stop" disabled={waiting} loading={action === "stop"} onClick={() => onAction("stop", project.domain)} />
@@ -191,6 +195,53 @@ function SiteHeader({ project, busy, pending, onAction, onClone, taken }) {
 			</div>
 			<CloneDialog project={project} taken={taken} open={cloning} onClose={() => setCloning(false)} onClone={onClone} />
 		</header>
+	);
+}
+
+// WordPress: signs the first administrator straight in (a one-time link, see lib/wpLogin.js).
+// The tab opens on the click itself, or the browser would block it after the request;
+// when the link can not be made, it shows the normal wp-admin login instead.
+function AdminLoginButton({ domain, fallback, disabled }) {
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+
+	async function open() {
+		const tab = window.open("about:blank", "_blank");
+		if (tab) tab.opener = null;
+		setBusy(true);
+		setError("");
+		let url = fallback;
+		try {
+			const response = await fetch(`/api/projects/${encodeURIComponent(domain)}/wp-login`, { method: "POST" });
+			const body = await response.json().catch(() => ({}));
+			if (body?.ok && body.url) url = body.url;
+			else setError(body?.error || "Could not sign in: the login page opened instead.");
+		} catch {
+			setError("Could not sign in: the login page opened instead.");
+		}
+		setBusy(false);
+		if (tab) tab.location.href = url;
+		else window.open(url, "_blank", "noopener");
+	}
+
+	return (
+		<span className="relative inline-flex">
+			<button
+				type="button"
+				onClick={open}
+				disabled={disabled || busy}
+				title={disabled ? "Start the site to open it" : error || "Opens wp-admin, already signed in"}
+				className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg transition hover:border-accent/50 hover:text-accent disabled:pointer-events-none disabled:opacity-40"
+			>
+				{busy ? <Spinner className="h-3.5 w-3.5" /> : <IconExternal className="h-3.5 w-3.5" />}
+				Admin
+			</button>
+			{error ? (
+				<span role="status" className="absolute right-0 top-[calc(100%+0.35rem)] z-20 w-60 rounded-lg border border-warn/40 bg-panel px-2.5 py-1.5 text-[11px] text-warn shadow-card">
+					{error}
+				</span>
+			) : null}
+		</span>
 	);
 }
 

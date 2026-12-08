@@ -70,6 +70,16 @@ On the other tabs, a bar under the tabs shows the latest task and whether it wor
 
 The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
 
+### One-click WP Admin
+
+On a WordPress site page, **Admin** opens wp-admin already signed in as the site's first administrator, with no login form. Each click makes a one-time link that works once, within 60 seconds:
+
+- docker-env puts a small script, `docker-env-login.php`, into the site's WordPress container (in the WordPress core folder, a Docker volume, not in `wp-content` or anything else in your project).
+- It stores only a hash of a random token in the site's database, as a WordPress transient that expires after 60 seconds.
+- The new tab opens the script with the token: it checks the token, deletes it, signs you in, deletes itself and goes to wp-admin. So the script only exists between your click and the sign-in; the next click writes it again. A bad or expired link leaves it in place.
+
+If the link can not be made (the site is still starting, or has no administrator), the tab opens the normal wp-admin login instead and the reason shows under the button. Bedrock sites keep the plain wp-admin link: their web folder is your project's `app/`, and the script would end up in your files.
+
 ### Clone a site
 
 **Clone** in the site page header makes a new site from this one: same type and versions, a copy of its content, its own name and address. Enter the new name (it suggests `<name>-copy`) and click **Clone site**. Progress shows in the console, and the new site's page opens when it is done. The original keeps running and is not changed.
