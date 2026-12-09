@@ -97,6 +97,7 @@ export default function ProjectToolbar({
 									key={item.id}
 									type="button"
 									aria-pressed={on}
+									title={item.hint || undefined}
 									onClick={() => onFilter(item.id)}
 									className={`inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition ${
 										on ? "bg-fg text-ink" : "text-muted hover:text-fg"

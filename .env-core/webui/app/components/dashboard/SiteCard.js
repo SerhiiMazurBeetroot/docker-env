@@ -3,7 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CLONE_TYPES } from "../../lib/clone";
-import { dozzleContainerUrl, projectHasDatabase, projectKind, projectUrls, typeTone, typeInitials, URL_LABELS, versionMeta } from "../../lib/projects";
+import {
+	dozzleContainerUrl,
+	projectHasDatabase,
+	projectKind,
+	projectUrls,
+	typeTone,
+	typeInitials,
+	URL_LABELS,
+	versionMeta,
+} from "../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
 import GlowChart from "../ui/GlowChart";
 import HostsStatus from "../ui/HostsStatus";
@@ -11,11 +20,25 @@ import NotRunningModal from "./NotRunningModal";
 import { typeLogo } from "../../lib/typeLogos";
 import AdminLoginButton from "../site/AdminLoginButton";
 import CloneDialog from "../site/CloneDialog";
-import { IconCopy, IconDatabase, IconExternal, IconGlobe, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
+import {
+	IconCopy,
+	IconDatabase,
+	IconExternal,
+	IconGlobe,
+	IconMore,
+	IconPlay,
+	IconRebuild,
+	IconRestart,
+	IconStop,
+	IconTrash,
+	Spinner,
+} from "../ui/Icons";
 import ErrorHint from "../ui/ErrorHint";
 import ServiceChip from "../ui/ServiceChip";
 import UrlChip from "../ui/UrlChip";
 import CrashAlert from "../alerts/CrashAlert";
+import { lastUsedLine } from "../../lib/lastUsed";
+import useMinuteClock from "../ui/useMinuteClock";
 
 const TONES = ["c1", "c2", "c3", "c4"];
 
@@ -63,6 +86,7 @@ export default function SiteCard({
 	dozzleBase,
 }) {
 	const running = !!project.running;
+	const now = useMinuteClock();
 	const expect = pending[project.domain];
 	const building = isBuildingProject(project);
 	const waiting = !!action || !!expect || building;
@@ -162,10 +186,7 @@ export default function SiteCard({
 			className={`${className} inline-flex max-w-full items-baseline gap-1 text-fg no-underline underline-offset-4 after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:text-accent [&:hover>span:first-child]:underline`}
 		>
 			<span className={truncate ? "min-w-0 truncate" : "min-w-0 break-words"}>{project.domain}</span>
-			<span
-				aria-hidden
-				className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
-			>
+			<span aria-hidden className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent">
 				›
 			</span>
 		</Link>
@@ -176,11 +197,12 @@ export default function SiteCard({
 	) : null;
 
 	// WordPress signs you straight in; other types with an admin page link to it.
-	const adminButton = isWordPress && adminUrl ? (
-		<AdminLoginButton domain={project.domain} fallback={adminUrl} disabled={!running} iconOnly={compact} />
-	) : adminUrl ? (
-		<CardLink label="Admin" url={adminUrl} iconOnly={compact} onClick={(event) => guardOpen(event, adminUrl)} />
-	) : null;
+	const adminButton =
+		isWordPress && adminUrl ? (
+			<AdminLoginButton domain={project.domain} fallback={adminUrl} disabled={!running} iconOnly={compact} />
+		) : adminUrl ? (
+			<CardLink label="Admin" url={adminUrl} iconOnly={compact} onClick={(event) => guardOpen(event, adminUrl)} />
+		) : null;
 
 	const menu = (
 		<CardMenu
@@ -238,6 +260,13 @@ export default function SiteCard({
 
 	// Last failure: a red icon next to the status, full message on hover/focus/tap.
 	const errorHint = failed ? <ErrorHint label={failedLabel} message={project.notice.message} /> : null;
+	// "used 3 weeks ago" on a stopped card; amber once the site has gone unused a month.
+	const used = now && !waiting ? lastUsedLine(project, now) : { text: "" };
+	const usedLabel = used.text ? (
+		<span title={used.title} className={`whitespace-nowrap font-mono text-[11px] ${used.idle ? "text-warn" : "text-muted"}`}>
+			{used.text}
+		</span>
+	) : null;
 	// Shared publicly (site page → Share): the link opens the public address.
 	const shareBadge = project.share?.url ? (
 		<a
@@ -282,9 +311,7 @@ export default function SiteCard({
 			<div className="grid gap-3">
 				{services.length ? (
 					<div>
-						<p className="m-0 mb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-							Containers · click for logs
-						</p>
+						<p className="m-0 mb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Containers · click for logs</p>
 						<div className="flex flex-wrap gap-1.5">
 							{services.map((item) => {
 								const serviceName = item.service || item.name;
@@ -326,12 +353,7 @@ export default function SiteCard({
 							/>
 						))}
 						{project.hosts?.site ? (
-							<HostsStatus
-								hosts={project.hosts}
-								compact
-								busy={hostsBusy}
-								onToggle={(next) => onHosts?.(next, project.domain)}
-							/>
+							<HostsStatus hosts={project.hosts} compact busy={hostsBusy} onToggle={(next) => onHosts?.(next, project.domain)} />
 						) : null}
 					</div>
 				) : null}
@@ -359,9 +381,7 @@ export default function SiteCard({
 						{meta}
 					</span>
 					<span className={`${LIFT} inline-flex w-24 shrink-0 items-center gap-1`}>
-						<span className={`text-[12px] font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>
-							{statusLabel}
-						</span>
+						<span className={`text-[12px] font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 						{errorHint}
 						{shareBadge}
 					</span>
@@ -373,7 +393,9 @@ export default function SiteCard({
 									<InlineMetric label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
 									<InlineMetric label="MEM" value={resources ? resources.mem : "—"} warn={resources?.high} />
 								</>
-							) : null}
+							) : (
+								usedLabel
+							)}
 						</span>
 						{services.length ? (
 							<span className="text-muted" title="Running containers">
@@ -417,18 +439,14 @@ export default function SiteCard({
 				aria-label={`${project.domain}, ${statusLabel}`}
 				className={`group relative grid min-w-0 gap-x-6 gap-y-4 rounded-2xl border bg-panel/90 p-5 transition hover:border-accent/40 ${
 					showMetrics || details ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""
-				} ${frame} ${
-					selected ? "ring-1 ring-accent/50" : ""
-				}`}
+				} ${frame} ${selected ? "ring-1 ring-accent/50" : ""}`}
 			>
 				{stripe}
 				<div className="flex min-w-0 flex-col gap-4">
 					<header className="flex items-start gap-3">
 						{tile("lg")}
 						<div className="min-w-0 flex-1">
-							<h3 className="m-0 break-words font-display text-[20px] font-semibold leading-snug">
-								{nameLink("")}
-							</h3>
+							<h3 className="m-0 break-words font-display text-[20px] font-semibold leading-snug">{nameLink("")}</h3>
 							{hostLink}
 							{meta ? <p className="m-0 mt-0.5 truncate font-mono text-[11px] text-muted">{meta}</p> : null}
 						</div>
@@ -450,6 +468,8 @@ export default function SiteCard({
 								· {runningServices}/{services.length} containers
 							</span>
 						) : null}
+						{usedLabel ? <span className="text-muted">·</span> : null}
+						{usedLabel}
 					</div>
 
 					{waiting ? (
@@ -464,12 +484,7 @@ export default function SiteCard({
 						<div className={`${LIFT} grid grid-cols-3 gap-2`}>
 							<Metric boxed label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
 							<Metric boxed label="Memory" value={resources ? resources.mem : "—"} warn={resources?.high} />
-							<Metric
-								boxed
-								label="Mem %"
-								value={resources?.memPerc ? resources.memPerc : "—"}
-								hint="Share of the memory Docker can use"
-							/>
+							<Metric boxed label="Mem %" value={resources?.memPerc ? resources.memPerc : "—"} hint="Share of the memory Docker can use" />
 						</div>
 					) : null}
 
@@ -505,7 +520,11 @@ export default function SiteCard({
 				<div className="min-w-0 flex-1">
 					<h3 className="m-0 flex min-w-0 font-display text-[15px] font-semibold leading-snug">{nameLink("", true)}</h3>
 					<div className="flex min-w-0">{hostLink}</div>
-					{meta ? <p className="m-0 mt-0.5 truncate font-mono text-[11px] text-muted" title={meta}>{meta}</p> : null}
+					{meta ? (
+						<p className="m-0 mt-0.5 truncate font-mono text-[11px] text-muted" title={meta}>
+							{meta}
+						</p>
+					) : null}
 				</div>
 			</header>
 
@@ -513,8 +532,9 @@ export default function SiteCard({
 				<span className={`font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 				{errorHint}
 				{shareBadge}
+				{usedLabel ? <span className="min-w-0 truncate">{usedLabel}</span> : null}
 				{services.length ? (
-					<span className="ml-auto font-mono text-muted">
+					<span className="ml-auto shrink-0 font-mono text-muted">
 						{runningServices}/{services.length} containers
 					</span>
 				) : null}
@@ -650,7 +670,20 @@ function CardLink({ label, url, iconOnly = false, onClick }) {
 }
 
 // The ⋯ menu: the actions used less often, and the site page's tabs.
-function CardMenu({ running, waiting, action, deleting, onRestart, onRebuild, onClone, cloneBlocked, onDatabase, onContainers, onSitePage, onDelete }) {
+function CardMenu({
+	running,
+	waiting,
+	action,
+	deleting,
+	onRestart,
+	onRebuild,
+	onClone,
+	cloneBlocked,
+	onDatabase,
+	onContainers,
+	onSitePage,
+	onDelete,
+}) {
 	const [open, setOpen] = useState(false);
 	const root = useRef(null);
 
@@ -729,7 +762,15 @@ function CardMenu({ running, waiting, action, deleting, onRestart, onRebuild, on
 
 function IconContainers() {
 	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			strokeLinejoin="round"
+			className="h-4 w-4"
+			aria-hidden="true"
+		>
 			<rect x="3" y="4" width="18" height="6" rx="1.5" />
 			<rect x="3" y="14" width="18" height="6" rx="1.5" />
 		</svg>
@@ -738,7 +779,15 @@ function IconContainers() {
 
 function IconPage() {
 	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			strokeLinejoin="round"
+			className="h-4 w-4"
+			aria-hidden="true"
+		>
 			<rect x="4" y="3" width="16" height="18" rx="2" />
 			<path d="M8 8h8M8 12h8M8 16h5" strokeLinecap="round" />
 		</svg>

@@ -1,4 +1,5 @@
 import fs from "fs";
+import { siteLastUsed } from "./lastUsed.js";
 import os from "os";
 import path from "path";
 import { isDevelopmentMode } from "./docs.js";
@@ -81,12 +82,7 @@ export function recordDiagnostic(entry) {
 		const wrote = withFileLock(`${logFile()}.lock`, () => {
 			const events = withinWindow(readEvents());
 			const prev = events[events.length - 1];
-			if (
-				prev &&
-				prev.message === message &&
-				prev.target === target &&
-				now - Date.parse(prev.ts) < DEDUPE_MS
-			) {
+			if (prev && prev.message === message && prev.target === target && now - Date.parse(prev.ts) < DEDUPE_MS) {
 				return false;
 			}
 			events.push({
@@ -310,6 +306,12 @@ export function decorateList(body) {
 			...project,
 			guide: guideForType(project.type, development),
 			notice: notices[project.domain] || null,
+			lastUsed: siteLastUsed({
+				domain: project.domain,
+				running: !!project.running,
+				siteFolder:
+					project.type && project.domainFull ? path.join(/*turbopackIgnore: true*/ envDir(), project.type, project.domainFull) : "",
+			}),
 		})),
 		setup: buildSetup(body),
 		features: wipFeatureMap(),

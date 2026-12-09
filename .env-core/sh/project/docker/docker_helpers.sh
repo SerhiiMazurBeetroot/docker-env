@@ -67,11 +67,29 @@ docker_compose_runner() {
 
 	# Subshell: unset empty session exports so Compose reads the project .env.
 	# Parent keeps DOMAIN_NAME / paths for later docker_restart in the same shell.
+	local rc=0
 	# shellcheck disable=SC2086
 	(
 		docker_compose_unset_interpolation_env
 		$DOCKER_COMPOSE_CMD --project-directory "$DIR_DOCKER" $COMMAND
-	)
+	) || rc=$?
+
+	# Starting or stopping a site counts as using it (the cards' "last used").
+	case "${COMMAND%% *}" in
+	up | down | start | stop | restart) site_mark_used ;;
+	esac
+	return "$rc"
+}
+
+# data/last-used/<domain>: the file's modified time is when the site last started or
+# stopped, from the terminal or the Web UI. The Web UI shows it on the cards, and also
+# refreshes it while it sees the site running (lib/lastUsed.js).
+site_mark_used() {
+	local domain="${1:-${DOMAIN_NAME:-}}"
+	[[ "$domain" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ && -n "${DIR_DATA:-}" ]] || return 0
+	# Emptied, not just touched: an estimate the Web UI wrote ("estimate") becomes a real time.
+	mkdir -p "${DIR_DATA}/last-used" 2>/dev/null && : 2>/dev/null >"${DIR_DATA}/last-used/${domain}"
+	return 0
 }
 
 # Run compose in a subshell (safe interpolation) and capture stdout — for tests/ps checks.

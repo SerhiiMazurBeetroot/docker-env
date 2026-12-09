@@ -29,6 +29,8 @@ import {
 import AdminLoginButton from "./AdminLoginButton";
 import CloneDialog from "./CloneDialog";
 import ExportDialog from "./ExportDialog";
+import { lastUsedLine } from "../../lib/lastUsed";
+import useMinuteClock from "../ui/useMinuteClock";
 import { EXPORT_TYPES } from "../../lib/exports";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
@@ -644,11 +646,29 @@ function SiteOverview({ project, detail, busy, onVersions, onHosts }) {
 						</span>
 					</Row>
 				) : null}
+				<LastUsedRow project={project} />
 				<Row label="Folder" last>
 					{paths?.root ? <PathValue path={paths.root} editor={detail?.editor?.root} /> : <span className="text-muted">…</span>}
 				</Row>
 			</Panel>
 		</div>
+	);
+}
+
+// Running: "Now". Stopped: when it was last used, amber after a month unused.
+function LastUsedRow({ project }) {
+	const now = useMinuteClock();
+	if (project.running) return <Row label="Last used">Now (running)</Row>;
+	const used = now ? lastUsedLine(project, now) : { text: "" };
+	if (!used.text) return null;
+	return (
+		<Row
+			label="Last used"
+			note={used.idle ? "Not started for a month or more. Delete it, or export it first to keep a copy." : ""}
+			warn={used.idle}
+		>
+			<span title={used.title}>{used.text.replace(/^used /, "")[0].toUpperCase() + used.text.replace(/^used /, "").slice(1)}</span>
+		</Row>
 	);
 }
 

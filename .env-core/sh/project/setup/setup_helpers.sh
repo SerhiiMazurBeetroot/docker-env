@@ -149,6 +149,11 @@ delete_site_data() {
 	#Remove from instances.json
 	update_file_instances
 
+	# The cards' "last used" time goes with the site.
+	if [[ -n "${DOMAIN_NAME:-}" && "$DOMAIN_NAME" != */* && -n "${DIR_DATA:-}" ]]; then
+		rm -f "${DIR_DATA}/last-used/${DOMAIN_NAME}"
+	fi
+
 	#Remove from /etc/hosts
 	setup_hosts_file rem
 }

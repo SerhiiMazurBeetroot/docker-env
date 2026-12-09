@@ -1,3 +1,5 @@
+import { IDLE_DAYS, isIdle } from "./lastUsed.js";
+
 export const URL_LABELS = {
 	DOMAIN_FULL: "Site",
 	DOMAIN_FRONT: "Frontend",
@@ -28,7 +30,9 @@ const TYPE_TONES = {
 };
 
 export function typeTone(type) {
-	const key = String(type || "").toLowerCase().replace(/[\s_-]/g, "");
+	const key = String(type || "")
+		.toLowerCase()
+		.replace(/[\s_-]/g, "");
 	return TYPE_TONES[key] || "bg-fg/10 text-muted";
 }
 
@@ -200,10 +204,9 @@ export function filterProjects(projects, query, filter, types = []) {
 		if (filter === "stopped" && (project.running || isBuilding(project) || isArchived(project))) return false;
 		if (filter === "building" && !isBuilding(project)) return false;
 		if (filter === "archived" && !isArchived(project)) return false;
+		if (filter === "idle" && (!isIdle(project) || isArchived(project))) return false;
 		if (!needle) return true;
-		const services = (project.services || [])
-			.map((item) => `${item.service || ""} ${item.name || ""}`)
-			.join(" ");
+		const services = (project.services || []).map((item) => `${item.service || ""} ${item.name || ""}`).join(" ");
 		const hay = `${project.domain} ${project.domainFull || ""} ${project.type || ""} ${services}`.toLowerCase();
 		return hay.includes(needle);
 	});
@@ -225,6 +228,7 @@ export function projectStats(projects) {
 		building: list.filter((item) => isBuilding(item)).length,
 		stopped: list.filter((item) => !item.running && !isBuilding(item) && !isArchived(item)).length,
 		archived: list.filter((item) => isArchived(item)).length,
+		idle: list.filter((item) => isIdle(item) && !isArchived(item)).length,
 	};
 }
 
@@ -236,19 +240,25 @@ export const STATUS_LABELS = {
 	building: "Building",
 	stopped: "Stopped",
 	archived: "Archived",
+	idle: "Unused",
 	unmanaged: "Not managed",
 };
 
-// The Status buttons. Building and Archived show only while a site is in that state.
+// The Status buttons. Building, Archived and Unused show only while a site is in that state.
 // Not managed (containers no site owns, see lib/unmanaged.js) shows only while there are
 // some; alert marks it when any of them runs, since those can hold ports and hosts.
 // unmanaged: the snapshot's groups.
 export function statusFilters(stats, current = "all", unmanaged = []) {
 	const counts = stats || {};
 	const groups = Array.isArray(unmanaged) ? unmanaged : [];
-	const list = ["all", "running", "building", "stopped", "archived"]
-		.filter((id) => !(id === "building" || id === "archived") || (counts[id] || 0) > 0 || current === id)
-		.map((id) => ({ id, label: STATUS_LABELS[id], count: id === "all" ? counts.total || 0 : counts[id] || 0 }));
+	const list = ["all", "running", "building", "stopped", "idle", "archived"]
+		.filter((id) => !(id === "building" || id === "archived" || id === "idle") || (counts[id] || 0) > 0 || current === id)
+		.map((id) => ({
+			id,
+			label: STATUS_LABELS[id],
+			count: id === "all" ? counts.total || 0 : counts[id] || 0,
+			hint: id === "idle" ? `Stopped, and not started or stopped for ${IDLE_DAYS} days or more` : "",
+		}));
 	if (groups.length || current === "unmanaged") {
 		list.push({
 			id: "unmanaged",
@@ -262,13 +272,15 @@ export function statusFilters(stats, current = "all", unmanaged = []) {
 
 // Unmanaged groups matching the search box: group, folder, container or image names.
 export function filterUnmanaged(groups, query = "") {
-	const text = String(query || "").trim().toLowerCase();
+	const text = String(query || "")
+		.trim()
+		.toLowerCase();
 	const list = Array.isArray(groups) ? groups : [];
 	if (!text) return list;
 	return list.filter((group) =>
 		[group.id, group.relDir, group.dir, ...(group.containers || []).flatMap((item) => [item.name, item.image])]
 			.filter(Boolean)
-			.some((value) => String(value).toLowerCase().includes(text))
+			.some((value) => String(value).toLowerCase().includes(text)),
 	);
 }
 

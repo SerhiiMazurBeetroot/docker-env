@@ -69,6 +69,7 @@ function nextSnapshot(current, data) {
 						urls: hit.urls?.length ? hit.urls : item.urls,
 						guide: hit.guide || item.guide || "",
 						notice: hit.notice !== undefined ? hit.notice : item.notice,
+						lastUsed: hit.lastUsed || item.lastUsed,
 					}
 				: item;
 		});
@@ -76,9 +77,7 @@ function nextSnapshot(current, data) {
 
 	if (data.partial && Array.isArray(current.system) && current.system.length) {
 		const running = new Map(incomingSystem.map((item) => [item.id, item.running]));
-		system = current.system.map((item) =>
-			running.has(item.id) ? { ...item, running: running.get(item.id) } : item
-		);
+		system = current.system.map((item) => (running.has(item.id) ? { ...item, running: running.get(item.id) } : item));
 	}
 
 	return {
