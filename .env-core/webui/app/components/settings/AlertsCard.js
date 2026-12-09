@@ -1,33 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { readCrashNotify, writeCrashNotify } from "../../lib/crash";
+import { createStoredValue } from "../../lib/storedValue";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
+
+const notifySetting = createStoredValue({ read: readCrashNotify, write: writeCrashNotify, fallback: false });
+
+// The browser's notification permission ("granted", "denied", "default"), or "unsupported".
+const browserPermission = () => (typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+const noSubscribe = () => () => {};
 
 // Browser notifications for crash alerts. Kept in this browser (localStorage), since
 // the permission is the browser's too.
 export default function AlertsCard() {
 	const { projects } = useSnapshot();
-	const [on, setOn] = useState(false);
-	const [permission, setPermission] = useState("default");
+	const on = notifySetting.use();
+	// The permission changes when the user answers the browser's question (toggle below,
+	// kept in `answer`) or in the browser's site settings, seen the next time the page opens.
+	const current = useSyncExternalStore(noSubscribe, browserPermission, () => "default");
+	const [answer, setAnswer] = useState("");
+	const permission = answer || current;
 	const crashed = (projects || []).filter((item) => item.crash);
 	const supported = permission !== "unsupported";
 
-	useEffect(() => {
-		// eslint-disable-next-line react-hooks/set-state-in-effect -- reading browser state after mount
-		setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
-		setOn(readCrashNotify());
-	}, []);
-
 	async function toggle(next) {
 		if (next && Notification.permission !== "granted") {
-			const answer = await Notification.requestPermission();
-			setPermission(answer);
-			if (answer !== "granted") return;
+			const result = await Notification.requestPermission();
+			setAnswer(result);
+			if (result !== "granted") return;
 		}
-		writeCrashNotify(next);
-		setOn(next);
+		notifySetting.set(next);
 	}
 
 	const active = on && permission === "granted";

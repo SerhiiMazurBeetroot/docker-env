@@ -2,20 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export default function LoginPage() {
 	const router = useRouter();
-	const [from, setFrom] = useState("/");
 	const [token, setToken] = useState("");
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
-
-	useEffect(() => {
-		const params = new URLSearchParams(window.location.search);
-		const next = params.get("from") || "/";
-		setFrom(next.startsWith("/login") ? "/" : next);
-	}, []);
 
 	async function submit(event) {
 		event.preventDefault();
@@ -32,6 +25,8 @@ export default function LoginPage() {
 				setError(body.error || "Sign in failed");
 				return;
 			}
+			// Back to the page that sent you here (?from=), never to the login page itself.
+			const from = new URLSearchParams(window.location.search).get("from") || "/";
 			router.replace(from.startsWith("/login") ? "/" : from);
 		} catch (err) {
 			setError(err.message || "Sign in failed");

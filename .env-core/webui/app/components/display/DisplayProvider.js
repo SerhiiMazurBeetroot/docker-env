@@ -1,7 +1,30 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { readCardDensity, writeCardDensity, readExpandAll, writeExpandAll, readGroupByType, writeGroupByType, DISPLAY_OPTIONS } from "../../lib/display";
+import { createContext, useContext, useMemo } from "react";
+import {
+	readCardDensity,
+	writeCardDensity,
+	readExpandAll,
+	writeExpandAll,
+	readGroupByType,
+	writeGroupByType,
+	DISPLAY_OPTIONS,
+} from "../../lib/display";
+import { createStoredValue } from "../../lib/storedValue";
+
+const densitySetting = createStoredValue({ read: readCardDensity, write: writeCardDensity, fallback: "comfortable" });
+// Expanded or not is kept per layout: comfortable cards open, compact rows closed by default.
+const expandWideSetting = createStoredValue({
+	read: () => readExpandAll("comfortable"),
+	write: (value) => writeExpandAll(value, "comfortable"),
+	fallback: true,
+});
+const expandCompactSetting = createStoredValue({
+	read: () => readExpandAll("compact"),
+	write: (value) => writeExpandAll(value, "compact"),
+	fallback: false,
+});
+const groupSetting = createStoredValue({ read: readGroupByType, write: writeGroupByType, fallback: false });
 
 const DisplayContext = createContext({
 	density: "comfortable",
@@ -13,43 +36,22 @@ const DisplayContext = createContext({
 });
 
 export function DisplayProvider({ children }) {
-	const [density, setDensityState] = useState("comfortable");
-	const [expandWide, setExpandWide] = useState(true);
-	const [expandCompact, setExpandCompact] = useState(false);
-	const [groupByType, setGroupByTypeState] = useState(false);
-
-	useEffect(() => {
-		setDensityState(readCardDensity());
-		setExpandWide(readExpandAll("comfortable"));
-		setExpandCompact(readExpandAll("compact"));
-		setGroupByTypeState(readGroupByType());
-	}, []);
-
+	const density = densitySetting.use();
+	const expandWide = expandWideSetting.use();
+	const expandCompact = expandCompactSetting.use();
+	const groupByType = groupSetting.use();
 	const expandAll = density === "compact" ? expandCompact : expandWide;
 
 	const value = useMemo(
 		() => ({
 			density,
-			setDensity: (next) => {
-				const resolved = DISPLAY_OPTIONS.includes(next) ? next : "comfortable";
-				setDensityState(resolved);
-				writeCardDensity(resolved);
-			},
+			setDensity: (next) => densitySetting.set(DISPLAY_OPTIONS.includes(next) ? next : "comfortable"),
 			expandAll,
-			setExpandAll: (next) => {
-				const resolved = !!next;
-				if (density === "compact") setExpandCompact(resolved);
-				else setExpandWide(resolved);
-				writeExpandAll(resolved, density);
-			},
+			setExpandAll: (next) => (density === "compact" ? expandCompactSetting : expandWideSetting).set(!!next),
 			groupByType,
-			setGroupByType: (next) => {
-				const resolved = !!next;
-				setGroupByTypeState(resolved);
-				writeGroupByType(resolved);
-			},
+			setGroupByType: (next) => groupSetting.set(!!next),
 		}),
-		[density, expandAll, groupByType]
+		[density, expandAll, groupByType],
 	);
 
 	return <DisplayContext.Provider value={value}>{children}</DisplayContext.Provider>;

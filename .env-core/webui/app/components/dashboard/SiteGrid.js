@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useDisplay } from "../display/DisplayProvider";
 import { IconChevron, IconPlus } from "../ui/Icons";
@@ -35,13 +35,12 @@ export default function SiteGrid({
 	dozzleBase,
 }) {
 	const { density, expandAll, groupByType } = useDisplay();
-	const [overrides, setOverrides] = useState({});
+	// Cards opened or closed by hand. They count only for the "expand all" value they were
+	// made under: switching it opens or closes every card again.
+	const [manual, setManual] = useState({ expandAll, cards: {} });
+	const overrides = manual.expandAll === expandAll ? manual.cards : {};
 	// Collapsed type sections, for this visit only.
 	const [collapsed, setCollapsed] = useState({});
-
-	useEffect(() => {
-		setOverrides({});
-	}, [expandAll]);
 
 	function isOpen(domain) {
 		return Object.prototype.hasOwnProperty.call(overrides, domain) ? overrides[domain] : expandAll;
@@ -80,7 +79,7 @@ export default function SiteGrid({
 			pending={pending}
 			detailsOpen={isOpen(project.domain)}
 			onToggleDetails={() =>
-				setOverrides((current) => ({ ...current, [project.domain]: !isOpen(project.domain) }))
+				setManual({ expandAll, cards: { ...overrides, [project.domain]: !isOpen(project.domain) } })
 			}
 			onAction={onAction}
 			onLogs={onLogs}

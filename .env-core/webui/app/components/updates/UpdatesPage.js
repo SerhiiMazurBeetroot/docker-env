@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import AppShell from "../layout/AppShell";
 import { Spinner, IconRestart } from "../ui/Icons";
 import DevBadge from "../ui/DevBadge";
@@ -73,26 +73,31 @@ export default function UpdatesPage({ enabled }) {
 	const [checking, setChecking] = useState(false);
 	const [error, setError] = useState("");
 
-	const load = useCallback(async () => {
-		try {
-			const response = await fetch("/api/updates", { cache: "no-store" });
-			const body = await response.json();
-			if (!response.ok || !body.ok) {
-				setError(body.error || "Could not load the updates check");
-				return;
-			}
-			setData(body.data);
-			setChecking(!!body.running);
-		} catch (err) {
-			setError(err.message || "Could not load the updates check");
-		} finally {
-			setLoaded(true);
-		}
-	}, []);
-
+	// The last check's result. setState only in the promise callbacks, after the request.
 	useEffect(() => {
-		if (enabled) load();
-	}, [enabled, load]);
+		if (!enabled) return undefined;
+		let cancelled = false;
+		fetch("/api/updates", { cache: "no-store" })
+			.then(async (response) => {
+				const body = await response.json();
+				if (cancelled) return;
+				if (!response.ok || !body.ok) {
+					setError(body.error || "Could not load the updates check");
+					return;
+				}
+				setData(body.data);
+				setChecking(!!body.running);
+			})
+			.catch((err) => {
+				if (!cancelled) setError(err.message || "Could not load the updates check");
+			})
+			.finally(() => {
+				if (!cancelled) setLoaded(true);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [enabled]);
 
 	async function checkNow() {
 		setChecking(true);

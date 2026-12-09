@@ -7,21 +7,15 @@ import { IconChevron, IconPlay, IconStop } from "../ui/Icons";
 
 export default function BulkMenu({ projects, types = [], loading = false, busy = "", onBulk, align = "right" }) {
 	const [open, setOpen] = useState(false);
-	const [type, setType] = useState(types[0] || "");
+	const [chosen, setType] = useState(types[0] || "");
+	// The chosen type, or the first one when it is gone (no sites of that type left).
+	const type = types.includes(chosen) ? chosen : types[0] || "";
 	const root = useRef(null);
 	const stopRunningCount = bulkTargets(projects, "stop", "running").length;
 	const startStoppedCount = bulkTargets(projects, "start", "stopped").length;
 	const typeStartCount = type ? bulkTargets(projects, "start", type).length : 0;
 	const typeStopCount = type ? bulkTargets(projects, "stop", type).length : 0;
 	const locked = !!busy || loading;
-
-	useEffect(() => {
-		if (!types.length) {
-			setType("");
-			return;
-		}
-		if (!types.includes(type)) setType(types[0]);
-	}, [types, type]);
 
 	useEffect(() => {
 		if (!open) return undefined;

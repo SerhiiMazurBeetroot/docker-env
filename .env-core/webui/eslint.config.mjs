@@ -10,11 +10,10 @@ const config = [
 	},
 	{
 		rules: {
-			// Ten components set state in an effect on purpose (read localStorage
-			// after mount, reset on prop change, loading flags). Moving them to
-			// useSyncExternalStore / derived state is its own refactor; until
-			// then this reports as a warning instead of failing lint.
-			"react-hooks/set-state-in-effect": "warn",
+			// No setState straight in an effect body. Saved browser settings are read with
+			// useSyncExternalStore (app/lib/storedValue.js), values that follow a prop are
+			// derived while rendering, and fetches set state in their promise callbacks.
+			"react-hooks/set-state-in-effect": "error",
 			// Pages Router rule. app/layout.js is the root layout, so its font
 			// link already applies to every page.
 			"@next/next/no-page-custom-font": "off",

@@ -56,7 +56,10 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 				if (cancelled || !body.ok) return;
 				setTypes(body.types || []);
 				setVersions(body.versions || {});
-				if (body.types?.[0]?.id) setType(body.types[0].id);
+				if (body.types?.[0]?.id) {
+					setType(body.types[0].id);
+					setOptions({});
+				}
 			})
 			.catch(() => {
 				if (!cancelled) setError("Could not load project types");
@@ -70,10 +73,6 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 	const versionOptions = fields.some((field) => field.key === "WP_VERSION") ? options : {};
 	const name = normalizeProjectDomain(domain);
 	const host = type === "elasticsearch" ? `dev.${name || "mysite"}.elastic` : `dev.${name || "mysite"}.local`;
-
-	useEffect(() => {
-		setOptions({});
-	}, [type]);
 
 	// The page behind the modal stays put while it is open.
 	useScrollLock(open);

@@ -1,13 +1,29 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import {
-	DEFAULT_THEME,
-	THEME_STORAGE_KEY,
-	applyResolvedTheme,
-	readThemePreference,
-	resolvedTheme,
-} from "../../lib/theme";
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { DEFAULT_THEME, THEME_STORAGE_KEY, applyResolvedTheme, readThemePreference, resolvedTheme } from "../../lib/theme";
+import { createStoredValue } from "../../lib/storedValue";
+
+const preferenceSetting = createStoredValue({
+	read: readThemePreference,
+	write: (next) => {
+		try {
+			localStorage.setItem(THEME_STORAGE_KEY, next);
+		} catch {
+			// private mode: the theme still changes for this visit
+		}
+	},
+	fallback: DEFAULT_THEME,
+});
+
+// The system's light or dark choice, for the "auto" theme.
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+function subscribeSystemTheme(listener) {
+	const media = window.matchMedia(DARK_QUERY);
+	media.addEventListener("change", listener);
+	return () => media.removeEventListener("change", listener);
+}
+const systemDark = () => window.matchMedia(DARK_QUERY).matches;
 
 const ThemeContext = createContext({
 	preference: DEFAULT_THEME,
@@ -16,47 +32,15 @@ const ThemeContext = createContext({
 });
 
 export function ThemeProvider({ children }) {
-	const [preference, setPreferenceState] = useState(DEFAULT_THEME);
-	const [theme, setTheme] = useState(DEFAULT_THEME);
+	const preference = preferenceSetting.use();
+	const dark = useSyncExternalStore(subscribeSystemTheme, systemDark, () => true);
+	const theme = preference === "auto" ? (dark ? "dark" : "light") : resolvedTheme(preference);
 
 	useEffect(() => {
-		const next = readThemePreference();
-		setPreferenceState(next);
-		const resolved = resolvedTheme(next);
-		setTheme(resolved);
-		applyResolvedTheme(resolved);
-	}, []);
+		applyResolvedTheme(theme);
+	}, [theme]);
 
-	useEffect(() => {
-		if (preference !== "auto") return undefined;
-		const media = window.matchMedia("(prefers-color-scheme: dark)");
-		const onChange = () => {
-			const resolved = resolvedTheme("auto");
-			setTheme(resolved);
-			applyResolvedTheme(resolved);
-		};
-		media.addEventListener("change", onChange);
-		return () => media.removeEventListener("change", onChange);
-	}, [preference]);
-
-	const value = useMemo(
-		() => ({
-			preference,
-			theme,
-			setPreference: (next) => {
-				setPreferenceState(next);
-				try {
-					localStorage.setItem(THEME_STORAGE_KEY, next);
-				} catch (err) {
-					// ignore
-				}
-				const resolved = resolvedTheme(next);
-				setTheme(resolved);
-				applyResolvedTheme(resolved);
-			},
-		}),
-		[preference, theme]
-	);
+	const value = useMemo(() => ({ preference, theme, setPreference: (next) => preferenceSetting.set(next) }), [preference, theme]);
 
 	return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

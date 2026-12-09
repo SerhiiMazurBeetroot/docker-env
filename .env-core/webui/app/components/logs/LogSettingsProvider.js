@@ -1,7 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { DEFAULT_LOG_SETTINGS, readLogSettings, writeLogSettings } from "../../lib/logSettings";
+import { createStoredValue } from "../../lib/storedValue";
+
+const logSetting = createStoredValue({ read: readLogSettings, write: writeLogSettings, fallback: DEFAULT_LOG_SETTINGS });
 
 const LogSettingsContext = createContext({
 	settings: DEFAULT_LOG_SETTINGS,
@@ -9,22 +12,15 @@ const LogSettingsContext = createContext({
 });
 
 export function LogSettingsProvider({ children }) {
-	const [settings, setSettingsState] = useState(DEFAULT_LOG_SETTINGS);
-
-	useEffect(() => {
-		setSettingsState(readLogSettings());
-	}, []);
+	const settings = logSetting.use();
 
 	const value = useMemo(
 		() => ({
 			settings,
-			setSettings: (next) => {
-				const resolved = typeof next === "function" ? next(settings) : next;
-				setSettingsState(resolved);
-				writeLogSettings(resolved);
-			},
+			// next: the settings, or a function of the current ones (like a state setter).
+			setSettings: (next) => logSetting.set(typeof next === "function" ? next(logSetting.get()) : next),
 		}),
-		[settings]
+		[settings],
 	);
 
 	return <LogSettingsContext.Provider value={value}>{children}</LogSettingsContext.Provider>;

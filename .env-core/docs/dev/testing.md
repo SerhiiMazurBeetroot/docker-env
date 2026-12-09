@@ -59,7 +59,7 @@ npm test
 
 `tests/helpers.mjs` gives each test a temp `ENV_DIR` and restores env vars. `tests/register.mjs` maps `next/server` to `next/server.js`, which plain Node ESM needs and the Next.js bundler does not.
 
-`npm run lint` is ESLint 9 with `eslint-config-next` (`eslint.config.mjs`). ESLint stays on 9 until the plugins inside `eslint-config-next` support 10. `react-hooks/set-state-in-effect` is a warning for now: ten components still set state in an effect.
+`npm run lint` is ESLint 9 with `eslint-config-next` (`eslint.config.mjs`). ESLint stays on 9 until the plugins inside `eslint-config-next` support 10. `react-hooks/set-state-in-effect` is an error: read browser settings with `createStoredValue` (`app/lib/storedValue.js`, built on `useSyncExternalStore`), derive values that follow a prop while rendering, and set state from a fetch in its promise callbacks.
 
 The CI `webui` job runs install, lint, tests and `npm run build`.
 
@@ -69,6 +69,7 @@ The CI `webui` job runs install, lint, tests and `npm run build`.
 
 - the main pages (Sites, System, Activity, Docs, and Updates and the developer docs in development mode) show their header;
 - every Settings section, and every section tab of every site page, opens;
+- a theme and layout choice on Settings → Appearance applies, survives a reload and reaches another open tab (in Playwright's own browser profile, not yours);
 - nothing on a page sticks out past the right edge, the page does not scroll sideways, there are no uncaught errors, console errors, failed requests to the Web UI, or Next.js error overlay.
 
 ```bash
