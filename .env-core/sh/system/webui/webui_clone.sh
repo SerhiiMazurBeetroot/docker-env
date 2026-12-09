@@ -51,16 +51,25 @@ webui_clone_copy() {
 # The source's versions as KEY=VALUE create options. Versions the catalog no longer
 # offers are left out (the clone takes the default) with a warning.
 webui_clone_version_options() {
-	local env_file="$1" json key value
+	local env_file="$1" json
 	json=$(jq -c --arg d "$DOMAIN_NAME" '.sites[]? | select(.domain_name == $d) | .versions // empty' "$FILE_INSTANCES" 2>/dev/null)
 	[[ -n "$json" && "$json" != "{}" ]] || json=$(instances_versions_from_env "$env_file")
+	webui_version_options_from_json "$json" clone
+}
+
+# Versions JSON ({"PHP_VERSION": "8.4", ...}) as KEY=VALUE create options, the same way:
+# versions the catalog no longer offers are left out with a warning. WHAT names the new
+# site in that warning ("clone", "imported site").
+webui_version_options_from_json() {
+	local json="${1:-}" what="${2:-new site}" key value
+	[[ -n "$json" ]] || return 0
 	for key in $WEBUI_CLONE_CREATE_KEYS; do
 		value=$(jq -r --arg k "$key" '.[$k] // empty' <<<"$json")
 		[[ -n "$value" ]] || continue
 		if version_catalog_has "$(webui_version_family "$key")" "$value"; then
 			printf '%s=%s\n' "$key" "$value"
 		else
-			ECHO_WARN_YELLOW "$(webui_version_label "$key") ${value} is no longer offered: the clone uses the default version." >&2
+			ECHO_WARN_YELLOW "$(webui_version_label "$key") ${value} is no longer offered: the ${what} uses the default version." >&2
 		fi
 	done
 }

@@ -9,6 +9,8 @@ export function waitLabel(expect, action) {
 	if (action === "create") return "creating";
 	if (action === "delete") return "deleting";
 	if (action === "clone") return "cloning";
+	if (action === "export") return "exporting";
+	if (action === "import") return "importing";
 	if (action === "restore snapshot") return "restoring";
 	if (action === "snapshot") return "saving snapshot";
 	if (action === "share") return "opening link";

@@ -10,6 +10,7 @@ import { taskFinished, taskOutput, taskStarted } from "./tasks.js";
 // site without data), the lock stays until it ends, and its output and result stay
 // available to a reloaded page through tasks.js. `signal` is accepted for the callers'
 // signature but no longer stops the command.
+// doneMeta.onClose(), when given, runs once the command has ended.
 export function streamLockedCli(args, lockKey, signal, doneMeta) {
 	if (locks.has("bulk") || (lockKey === "bulk" && locks.size > 0) || locks.has(lockKey)) {
 		const message = `An action is already running for ${doneMeta.target}`;
@@ -98,6 +99,12 @@ export function streamLockedCli(args, lockKey, signal, doneMeta) {
 				.finally(() => {
 					locks.delete(lockKey);
 					markSnapshotDirty();
+					// Clean-up after the command, done or not (an import removes its upload).
+					try {
+						doneMeta.onClose?.();
+					} catch {
+						// nothing to report: the command's own result is what counts
+					}
 					if (!closed) {
 						closed = true;
 						controller.close();

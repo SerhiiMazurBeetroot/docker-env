@@ -11,6 +11,7 @@ import { typeLogo } from "../../lib/typeLogos";
 import DatabaseTools, { databaseLabel, useDatabaseInfo } from "./DatabaseTools";
 import {
 	IconCamera,
+	IconDownload,
 	IconChevron,
 	IconCopy,
 	IconCheck,
@@ -27,6 +28,8 @@ import {
 } from "../ui/Icons";
 import AdminLoginButton from "./AdminLoginButton";
 import CloneDialog from "./CloneDialog";
+import ExportDialog from "./ExportDialog";
+import { EXPORT_TYPES } from "../../lib/exports";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
 import SiteSnapshots from "./SiteSnapshots";
@@ -109,6 +112,7 @@ function SiteView({
 	onClone,
 	onSnapshot,
 	onShare,
+	onExport,
 	history,
 	taken,
 	logContainer,
@@ -128,6 +132,7 @@ function SiteView({
 				onAction={onAction}
 				onClone={onClone}
 				onShare={onShare}
+				onExport={onExport}
 				onTab={onTab}
 				onDelete={onDelete}
 				taken={taken}
@@ -210,8 +215,9 @@ function BackLink() {
 	);
 }
 
-function SiteHeader({ project, busy, pending, onAction, onClone, onShare, onTab, onDelete, taken }) {
+function SiteHeader({ project, busy, pending, onAction, onClone, onShare, onExport, onTab, onDelete, taken }) {
 	const [cloning, setCloning] = useState(false);
+	const [exporting, setExporting] = useState(false);
 	const action = busy[project.domain];
 	const expect = pending[project.domain];
 	const building = isBuildingProject(project);
@@ -327,6 +333,12 @@ function SiteHeader({ project, busy, pending, onAction, onClone, onShare, onTab,
 									disabled: waiting || !!cloneBlocked,
 									title: cloneBlocked,
 								},
+								EXPORT_TYPES.has(project.type) &&
+									onExport && {
+										label: "Export…",
+										icon: <IconDownload />,
+										onClick: () => setExporting(true),
+									},
 								SNAPSHOT_TYPES.has(project.type) && {
 									label: "Snapshots",
 									icon: <IconCamera />,
@@ -351,6 +363,9 @@ function SiteHeader({ project, busy, pending, onAction, onClone, onShare, onTab,
 				</div>
 			</div>
 			{canClone ? <CloneDialog project={project} taken={taken} open={cloning} onClose={() => setCloning(false)} onClone={onClone} /> : null}
+			{onExport ? (
+				<ExportDialog project={project} open={exporting} busy={action} onClose={() => setExporting(false)} onExport={onExport} />
+			) : null}
 		</header>
 	);
 }

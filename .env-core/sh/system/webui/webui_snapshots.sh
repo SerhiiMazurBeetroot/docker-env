@@ -118,24 +118,64 @@ webui_snapshot_meta() {
 	jq -c --arg id "$id" '. + {id: $id}' "$dir/snapshot.json" 2>/dev/null
 }
 
-# Takes a snapshot of the site already selected (webui_select_project). AUTO=1 marks the
-# ones docker-env makes by itself, before a restore. Sets WEBUI_SNAPSHOT_ID.
-webui_snapshot_take() {
-	local name="${1:-}" auto="${2:-0}" root dir id tmp db_type="" full created name_db
-	WEBUI_SNAPSHOT_ID=""
+# Packs the site already selected (webui_select_project) into the folder OUT:
+#   database.sql.gz   when the site has a database (it must be running)
+#   files.tar.gz      the type's content folder
+# Used by snapshots and by exports (webui_export.sh). WHAT names the result in messages
+# ("snapshot", "export"). Sets WEBUI_PACK_DB to the database type, or "" without one.
+# On failure OUT may hold a part: the caller removes it.
+webui_snapshot_build() {
+	local out="$1" what="${2:-snapshot}" tag name_db
+	WEBUI_PACK_DB=""
 
 	if [[ -z "$(webui_clone_paths "${PROJECT_TYPE:-}")" ]]; then
-		ECHO_ERROR "${PROJECT_TYPE:-This} sites have no snapshots: their data is not in the site's files."
+		ECHO_ERROR "${PROJECT_TYPE:-This} sites have no ${what}s: their data is not in the site's files."
 		return 1
 	fi
 
 	if [[ "${DB_TYPE:-0}" != "0" && -n "${DOCKER_CONTAINER_DB:-}" ]]; then
-		db_type="$DB_TYPE"
 		if ! container_is_running "$DOCKER_CONTAINER_DB"; then
-			ECHO_ERROR "Start ${DOMAIN_NAME} first: the snapshot includes its database."
+			ECHO_ERROR "Start ${DOMAIN_NAME} first: the ${what} includes its database."
 			return 1
 		fi
+		name_db=$(instances_get db_name 2>/dev/null || true)
+		DB_NAME="${name_db:-${DB_NAME:-}}"
+		if [[ -z "$DB_NAME" ]]; then
+			ECHO_ERROR "No database name for ${DOMAIN_NAME}"
+			return 1
+		fi
+		ECHO_YELLOW "Saving the database..."
+		mkdir -p "$PROJECT_DATABASE_DIR" "$out"
+		# Not named dump-*: the dump folder's rotation keeps its hands off it.
+		tag=$(basename "$out")
+		DUMP_FILE="${what}-${tag#.tmp-}.sql"
+		if ! database_create_dump; then
+			rm -f "${PROJECT_DATABASE_DIR:?}/${DUMP_FILE}"
+			ECHO_ERROR "The database could not be saved, so no ${what} was made."
+			return 1
+		fi
+		if ! gzip -c "$PROJECT_DATABASE_DIR/$DUMP_FILE" >"$out/database.sql.gz"; then
+			rm -f "${PROJECT_DATABASE_DIR:?}/${DUMP_FILE}"
+			ECHO_ERROR "The database could not be saved, so no ${what} was made. Check the free disk space."
+			return 1
+		fi
+		rm -f "${PROJECT_DATABASE_DIR:?}/${DUMP_FILE}"
+		WEBUI_PACK_DB="$DB_TYPE"
 	fi
+
+	ECHO_YELLOW "Saving the files..."
+	mkdir -p "$out"
+	if ! webui_snapshot_pack "$PROJECT_ROOT_DIR" "$PROJECT_TYPE" "$out/files.tar.gz"; then
+		ECHO_ERROR "The files could not be saved, so no ${what} was made. Check the free disk space."
+		return 1
+	fi
+}
+
+# Takes a snapshot of the site already selected (webui_select_project). AUTO=1 marks the
+# ones docker-env makes by itself, before a restore. Sets WEBUI_SNAPSHOT_ID.
+webui_snapshot_take() {
+	local name="${1:-}" auto="${2:-0}" root dir id tmp full created
+	WEBUI_SNAPSHOT_ID=""
 
 	root=$(webui_snapshot_dir "$DOMAIN_NAME")
 	mkdir -p "$root"
@@ -144,39 +184,8 @@ webui_snapshot_take() {
 	# is always complete.
 	tmp="$root/.tmp-$id"
 	dir="$root/$id"
-	mkdir -p "$tmp"
-
-	if [[ -n "$db_type" ]]; then
-		name_db=$(instances_get db_name 2>/dev/null || true)
-		DB_NAME="${name_db:-${DB_NAME:-}}"
-		if [[ -z "$DB_NAME" ]]; then
-			rm -rf "$tmp"
-			ECHO_ERROR "No database name for ${DOMAIN_NAME}"
-			return 1
-		fi
-		ECHO_YELLOW "Saving the database..."
-		mkdir -p "$PROJECT_DATABASE_DIR"
-		# Not named dump-*: the dump folder's rotation keeps its hands off it.
-		DUMP_FILE="snapshot-${id}.sql"
-		if ! database_create_dump; then
-			rm -rf "$tmp"
-			rm -f "${PROJECT_DATABASE_DIR:?}/${DUMP_FILE}"
-			ECHO_ERROR "The database could not be saved, so no snapshot was made."
-			return 1
-		fi
-		if ! gzip -c "$PROJECT_DATABASE_DIR/$DUMP_FILE" >"$tmp/database.sql.gz"; then
-			rm -rf "$tmp"
-			rm -f "${PROJECT_DATABASE_DIR:?}/${DUMP_FILE}"
-			ECHO_ERROR "The database could not be saved, so no snapshot was made. Check the free disk space."
-			return 1
-		fi
-		rm -f "${PROJECT_DATABASE_DIR:?}/${DUMP_FILE}"
-	fi
-
-	ECHO_YELLOW "Saving the files..."
-	if ! webui_snapshot_pack "$PROJECT_ROOT_DIR" "$PROJECT_TYPE" "$tmp/files.tar.gz"; then
+	if ! webui_snapshot_build "$tmp" snapshot; then
 		rm -rf "$tmp"
-		ECHO_ERROR "The files could not be saved, so no snapshot was made. Check the free disk space."
 		return 1
 	fi
 
@@ -188,7 +197,7 @@ webui_snapshot_take() {
 		--arg type "$PROJECT_TYPE" \
 		--arg domainFull "${full:-${DOMAIN_FULL:-}}" \
 		--arg path "$(webui_clone_paths "$PROJECT_TYPE" | head -n 1)" \
-		--arg dbType "$db_type" \
+		--arg dbType "$WEBUI_PACK_DB" \
 		--argjson versions "$(webui_snapshot_versions)" \
 		--argjson auto "$([[ "$auto" == "1" ]] && echo true || echo false)" \
 		--argjson size "$(webui_snapshot_size "$tmp")" \

@@ -57,6 +57,14 @@ webui_dispatch() {
 		# Clone a site into a new one: clone <source> <name> (webui_clone.sh).
 		webui_clone_site "${2:-}" "${3:-}"
 		;;
+	export)
+		# Export a site into one file: export <domain> (webui_export.sh).
+		webui_export_site "${2:-}"
+		;;
+	import)
+		# Make a site from an export file: import <file> [name] (webui_export.sh).
+		webui_import_site "${2:-}" "${3:-}"
+		;;
 	snapshot)
 		# Site snapshots: snapshot list | create | restore | delete <domain> ... (webui_snapshots.sh).
 		webui_snapshots "${@:2}"

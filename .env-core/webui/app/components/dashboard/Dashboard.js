@@ -28,6 +28,7 @@ import ActivityView from "./ActivityView";
 import ConsoleDock from "./ConsoleDock";
 import CreateProjectModal from "./CreateProjectModal";
 import SitePage from "../site/SitePage";
+import ImportDialog from "./ImportDialog";
 import SiteGrid from "./SiteGrid";
 import SummaryStats from "./SummaryStats";
 import ProjectToolbar from "./ProjectToolbar";
@@ -81,6 +82,7 @@ export default function Dashboard() {
 		router.push(sitePath(domain, focus === "database" || focus === "containers" ? focus : ""));
 	}
 	const [createOpen, setCreateOpen] = useState(false);
+	const [importOpen, setImportOpen] = useState(false);
 	const logsSource = useRef(null);
 	const taskSeq = useRef(0);
 
@@ -332,6 +334,19 @@ export default function Dashboard() {
 		);
 	}
 
+	// Site page → ⋯ → Export. onFinish reloads the dialog's list of exports.
+	function runExport(domain, onFinish) {
+		return runStream(`/api/projects/${encodeURIComponent(domain)}/export`, domain, "export", "export", [], {}, onFinish);
+	}
+
+	// New site → Import from a file, after the upload. Shows on a "creating" card, like
+	// New site, and the new site's page opens when it is done.
+	function runImport({ file, name }) {
+		return runStream("/api/imports", name, "import", "create", [name], { file, name }, ({ ok }) => {
+			if (ok) router.push(sitePath(name));
+		});
+	}
+
 	// Site page → Share / Stop sharing.
 	function runShare(action, domain) {
 		return runStream(
@@ -462,6 +477,7 @@ export default function Dashboard() {
 						onClone={runClone}
 						onSnapshot={runSnapshot}
 						onShare={runShare}
+						onExport={runExport}
 						history={history?.sites?.[site]}
 						taken={(projects || []).map((item) => item.domain)}
 						logContainer={logContainer}
@@ -565,8 +581,18 @@ export default function Dashboard() {
 				open={createOpen}
 				onClose={() => setCreateOpen(false)}
 				onCreate={runCreate}
+				onImport={() => {
+					setCreateOpen(false);
+					setImportOpen(true);
+				}}
 				busy={createBusy}
 				existing={(projects || []).map((project) => project.domain)}
+			/>
+			<ImportDialog
+				open={importOpen}
+				taken={(projects || []).map((item) => item.domain)}
+				onClose={() => setImportOpen(false)}
+				onImport={runImport}
 			/>
 		</AppShell>
 	);

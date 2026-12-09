@@ -220,7 +220,8 @@ site_more_menu() {
 		ECHO_GREEN "[6] Clone site"
 		ECHO_GREEN "[7] Snapshots"
 		ECHO_GREEN "[8] Share link"
-		ECHO_RED "[9] Remove site"
+		ECHO_GREEN "[9] Export site (one file)"
+		ECHO_RED "[10] Remove site"
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -254,6 +255,9 @@ site_more_menu() {
 			site_share_menu
 			;;
 		9)
+			site_export
+			;;
+		10)
 			if site_remove; then
 				return 0
 			fi
@@ -327,6 +331,21 @@ site_snapshot_pick() {
 	n=$(GET_USER_INPUT "enter" "Snapshot number [0 to go back]: " "")
 	[[ "$n" =~ ^[0-9]+$ ]] && ((n >= 1 && n <= ${#SITE_SNAPSHOT_IDS[@]})) || return 1
 	printf '%s' "${SITE_SNAPSHOT_IDS[$((n - 1))]}"
+}
+
+# More → Export site: the site's files, database and versions in one file, to import on
+# another computer (New site → Import). The same command the Web UI runs (webui_export.sh).
+site_export() {
+	local yn
+	if [[ -z "$(webui_clone_paths "${PROJECT_TYPE:-}")" ]]; then
+		ECHO_ERROR "${PROJECT_TYPE:-This} sites can not be exported: their data is not in the site's files."
+		return 1
+	fi
+	ECHO_TEXT "Packs ${DOMAIN_NAME}'s files, database and versions into one .docker-env.tar file,"
+	ECHO_TEXT "saved in .env-core/data/exports/. Import it with New site → Import a site from a file."
+	yn=$(GET_USER_INPUT "question" "Export ${DOMAIN_NAME}?" "y")
+	[[ "$yn" =~ ^[Yy] ]] || return 0
+	_webui_clone_cli export "$DOMAIN_NAME"
 }
 
 # More → Share link: a temporary public https address for the site (webui_share.sh).

@@ -39,7 +39,7 @@ const TYPE_FIELDS = {
 	nodejs_api: [{ key: "NODE_VERSION", label: "Node version" }],
 };
 
-export default function CreateProjectModal({ open, onClose, onCreate, busy = false, existing = [] }) {
+export default function CreateProjectModal({ open, onClose, onCreate, onImport, busy = false, existing = [] }) {
 	const [types, setTypes] = useState([]);
 	const [versions, setVersions] = useState({});
 	const [type, setType] = useState("wordpress");
@@ -102,10 +102,7 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
 			<button type="button" className="absolute inset-0 bg-ink/60" aria-label="Close" onClick={onClose} />
-			<form
-				onSubmit={submit}
-				className="relative z-10 w-full max-w-md rounded-2xl border border-line bg-panel p-5 shadow-card"
-			>
+			<form onSubmit={submit} className="relative z-10 w-full max-w-md rounded-2xl border border-line bg-panel p-5 shadow-card">
 				<div className="mb-4 flex items-start justify-between gap-3">
 					<div>
 						<h2 className="m-0 text-lg font-extrabold tracking-tight">New site</h2>
@@ -147,9 +144,7 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 						placeholder="mysite"
 						className="h-9 w-full rounded-xl border border-line bg-raised px-3 text-sm outline-none focus:border-accent/50"
 					/>
-					<span className="mt-1 block text-[11px] text-muted">
-						Short name only. Host becomes {host}
-					</span>
+					<span className="mt-1 block text-[11px] text-muted">Short name only. Host becomes {host}</span>
 				</label>
 				{fields.map((field) => {
 					const choices = versionsForOption(versions, field.key, versionOptions);
@@ -182,15 +177,24 @@ export default function CreateProjectModal({ open, onClose, onCreate, busy = fal
 					);
 				})}
 				{error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
-				<div className="flex justify-end gap-2">
+				<div className="flex flex-wrap items-center justify-end gap-2">
+					{onImport ? (
+						<button
+							type="button"
+							onClick={onImport}
+							className="mr-auto rounded-lg py-1.5 text-sm font-semibold text-accent hover:underline"
+						>
+							Import from a file…
+						</button>
+					) : null}
 					<button type="button" onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-muted hover:text-fg">
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={busy}
-						className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110 disabled:opacity-50"
-						>
+						className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110 disabled:opacity-50"
+					>
 						<IconPlus />
 						{busy ? "Creating…" : "Create"}
 					</button>

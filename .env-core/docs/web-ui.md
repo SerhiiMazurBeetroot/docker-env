@@ -38,6 +38,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - **Start / stop** starts or stops several sites at once; **View** groups the list by type
 - Start, restart, rebuild, stop, delete a project
 - Take snapshots of a site (files and database) and restore them from the site page's **Snapshots** tab
+- Export a site into one file (files, database, versions) and import it on another computer
 - Share a running site through a temporary public https link, to show a client or receive webhooks (off until turned on in **Settings → Sharing**)
 - Get an alert when a site's container crashes (see [Crash alerts](#crash-alerts))
 - Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy or crashed, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
@@ -112,6 +113,16 @@ Taking or restoring a snapshot of a site with a database needs the site running.
 Snapshots are kept in `.env-core/data/snapshots/<name>/`, outside the site's files, so git, Clone and ZIP archives do not pick them up. Each one is a folder with `files.tar.gz`, `database.sql.gz` and `snapshot.json`. Deleting a site keeps its snapshots: a new site with the same name and type can restore them (the old address in the database becomes the new one). Delete snapshots you no longer need with the trash button; the tab shows how much space they take.
 
 In the terminal: **3 Sites → pick the site → More → 7 Snapshots** lists them, and takes, restores or deletes one, with the same steps.
+
+### Export and import a site
+
+**Export…** in the site page's **⋯** menu packs the site into one file, `<name>-<date>-<time>.docker-env.tar`, to move it to another computer or keep as a copy. It holds the same content Clone copies (see the table above), the database, and the site's type and versions. Click **Export now**; progress shows in the console, then the file is listed with **Download** and **Delete**. A site with a database must be running. Exports are kept in `.env-core/data/exports/`, outside the site's files.
+
+**Import from a file…** at the bottom of **New site** makes a site from such a file, on this computer or another one with docker-env. Choose the file; the name is filled in from it (change it to keep both sites). **Import site** uploads the file, then creates the site the normal way with the exported versions (a version that is no longer offered falls back to the default, with a warning), puts back its files and database, and changes the old address in the database to the new one. The new site's page opens when it is done. If a step fails after the new site exists, it is deleted again. The uploaded file is removed when the import ends.
+
+The file is a plain tar with three parts: `site.json` (type, versions, address, format version), `files.tar.gz` and `database.sql.gz`. An import checks it before changing anything: every part must be one of those three names, the parts must be valid gzip, and the format must be one this docker-env reads. Anyone with the file has the site's content and database, so treat it like a backup.
+
+In the terminal: **3 Sites → pick the site → More → 9 Export site** saves an export, and **2 New site → Import a site from a file** (the last item) asks for the file (drag it into the terminal) and a name.
 
 ### Share a site
 
