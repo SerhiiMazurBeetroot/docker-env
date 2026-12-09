@@ -5,6 +5,7 @@ import { catalogTypeIds, composeRelForType, loadProjectCatalog } from "./catalog
 import { siteFolderHasEnv, unmanagedGroups } from "./unmanaged.js";
 import { shareFor } from "./share.js";
 import { crashFor } from "./crashes.js";
+import { formatBytes } from "../app/lib/format.js";
 
 function envDir() {
 	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
@@ -694,14 +695,6 @@ function parseSize(text) {
 	const unit = match[2].toUpperCase();
 	const factor = unit.startsWith("K") ? 1024 : unit.startsWith("M") ? 1024 ** 2 : unit.startsWith("G") ? 1024 ** 3 : unit.startsWith("T") ? 1024 ** 4 : 1;
 	return amount * factor;
-}
-
-function formatBytes(bytes) {
-	if (!bytes) return "0 B";
-	if (bytes < 1024) return `${Math.round(bytes)} B`;
-	if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(0)} KB`;
-	if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-	return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
 export async function sampleProjectStats(projects) {

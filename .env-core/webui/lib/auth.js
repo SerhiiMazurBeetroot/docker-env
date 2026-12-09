@@ -1,15 +1,12 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { envDir } from "./paths.js";
 
 export const WEBUI_AUTH_COOKIE = "docker_env_webui_token";
 
-export function envRoot() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
-
 export function settingsFilePath() {
-	return path.join(envRoot(), ".env-core/data/settings.log");
+	return path.join(envDir(), ".env-core/data/settings.log");
 }
 
 export function readExpectedToken() {
@@ -20,9 +17,7 @@ export function readExpectedToken() {
 
 	try {
 		const text = fs.readFileSync(settingsFilePath(), "utf8");
-		const line = text
-			.split(/\r?\n/)
-			.find((row) => row.startsWith("WEBUI_TOKEN="));
+		const line = text.split(/\r?\n/).find((row) => row.startsWith("WEBUI_TOKEN="));
 		if (!line) {
 			return "";
 		}

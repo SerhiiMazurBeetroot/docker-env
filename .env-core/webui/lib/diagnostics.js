@@ -4,6 +4,7 @@ import os from "os";
 import path from "path";
 import { isDevelopmentMode } from "./docs.js";
 import { wipFeatureMap } from "./features.js";
+import { envDir } from "./paths.js";
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_EVENTS = 400;
@@ -13,10 +14,6 @@ const DEDUPE_MS = 10 * 60 * 1000;
 const SECRET = /(WEBUI_TOKEN|NGROK_AUTH|MYSQL_PWD|MYSQL_ROOT_PASSWORD|PASSWORD|TOKEN|SECRET|GIT_ASKPASS_TOKEN)=([^\s'"]+)/gi;
 
 const recentKeys = new Map();
-
-function envDir() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
 
 function logFile() {
 	return path.join(envDir(), ".env-core", "data", "diagnostics.jsonl");

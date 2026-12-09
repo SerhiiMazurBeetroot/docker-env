@@ -3,7 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { cleanSnapshotName, formatBytes, isSafeSnapshotId, versionChanges } from "../app/lib/snapshots.js";
+import { cleanSnapshotName, isSafeSnapshotId, versionChanges } from "../app/lib/snapshots.js";
+import { formatBytes } from "../app/lib/format.js";
 import { listSnapshots, streamSnapshotAction } from "../lib/cli/siteSnapshots.js";
 
 test("snapshot ids are the shell's timestamps", () => {
@@ -43,7 +44,10 @@ test("the list has complete snapshots only, newest first", () => {
 	write("not-a-snapshot", { name: "x" });
 
 	const list = listSnapshots("blog", root);
-	assert.deepEqual(list.map((item) => item.id), ["2026-12-09-100000", "2026-12-01-100000"]);
+	assert.deepEqual(
+		list.map((item) => item.id),
+		["2026-12-09-100000", "2026-12-01-100000"],
+	);
 	assert.equal(list[0].auto, true);
 	assert.equal(list[1].database, "MYSQL");
 	assert.deepEqual(list[1].versions, { PHP_VERSION: "8.3" });

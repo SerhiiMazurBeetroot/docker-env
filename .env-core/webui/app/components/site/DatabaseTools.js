@@ -4,17 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	addActivity,
 	failureReason,
-	formatBytes,
 	formatDuration,
 	mergeServerTasks,
 	needsServerSync,
 	shortFolder,
-	timeAgo,
 	updateActivity,
 } from "../../lib/database";
 import { IconCheck, IconChevron, IconClose, IconDatabase, IconDownload, IconTrash, IconUpload, IconWarn, Spinner } from "../ui/Icons";
 import { dumpFitsDatabase, dumpTypesFor } from "../../lib/dumps";
 import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
+import { formatBytes, timeAgo } from "../../lib/format";
 
 // Names for each task: in the status bar while running / done / failed, and as an Activity title.
 const TASKS = {

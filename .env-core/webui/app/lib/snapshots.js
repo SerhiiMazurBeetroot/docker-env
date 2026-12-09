@@ -27,17 +27,6 @@ export function cleanSnapshotName(value) {
 		.trim();
 }
 
-export function formatBytes(bytes) {
-	let value = Number(bytes) || 0;
-	const units = ["B", "KB", "MB", "GB", "TB"];
-	let i = 0;
-	while (value >= 1024 && i < units.length - 1) {
-		value /= 1024;
-		i += 1;
-	}
-	return i === 0 ? `${value} B` : `${value.toFixed(1)} ${units[i]}`;
-}
-
 // Versions that differ between a snapshot and the site now: [{ key, then, now }].
 export function versionChanges(then = {}, now = {}) {
 	return Object.keys(then || {})

@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { streamLockedCli } from "./stream.js";
-import { instancesDir, isSafeDomain, locks } from "./shared.js";
+import { dataDir, isSafeDomain, locks } from "./shared.js";
 import { SNAPSHOT_TYPES, cleanSnapshotName, isSafeSnapshotId } from "../../app/lib/snapshots.js";
 import { siteDatabaseRunning, siteRow } from "../siteFiles.js";
 
@@ -11,13 +11,13 @@ import { siteDatabaseRunning, siteRow } from "../siteFiles.js";
 
 export const SNAPSHOT_ACTIONS = new Set(["create", "restore", "delete"]);
 
-export function snapshotsDir(domain, root = instancesDir()) {
+export function snapshotsDir(domain, root = dataDir()) {
 	return path.join(root, "snapshots", domain);
 }
 
 // Complete snapshots of a site, newest first. A folder still being written (.tmp-*) or
 // without its details is left out.
-export function listSnapshots(domain, root = instancesDir()) {
+export function listSnapshots(domain, root = dataDir()) {
 	const dir = snapshotsDir(domain, root);
 	let entries = [];
 	try {

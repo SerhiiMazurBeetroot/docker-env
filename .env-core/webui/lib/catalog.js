@@ -1,11 +1,8 @@
 import path from "path";
 import { spawn } from "child_process";
+import { envDir } from "./paths.js";
 
 let cache = null;
-
-function envDir() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
 
 function cliScript() {
 	return path.join(envDir(), ".env-core/webui/webui_cli.sh");

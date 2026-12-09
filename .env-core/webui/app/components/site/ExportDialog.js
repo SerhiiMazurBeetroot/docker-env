@@ -4,22 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SNAPSHOT_HOLDS } from "../../lib/snapshots";
 import Dialog, { BUTTON_CANCEL, BUTTON_PRIMARY, DialogFooter, useConfirm } from "../ui/Dialog";
 import { Spinner } from "../ui/Icons";
-
-function size(bytes) {
-	const units = ["B", "KB", "MB", "GB", "TB"];
-	let value = Number(bytes) || 0;
-	let unit = 0;
-	while (value >= 1024 && unit < units.length - 1) {
-		value /= 1024;
-		unit += 1;
-	}
-	return unit === 0 ? `${value} ${units[unit]}` : `${value.toFixed(1)} ${units[unit]}`;
-}
-
-function when(created) {
-	const date = new Date(created);
-	return Number.isNaN(date.getTime()) ? created : date.toLocaleString();
-}
+import { formatBytes, timeAgo } from "../../lib/format";
 
 /*
  * Site page → ⋯ → Export: packs the site (files, database, versions) into one
@@ -122,7 +107,7 @@ export default function ExportDialog({ project, open, busy, onClose, onExport })
 										{item.file}
 									</span>
 									<span className="text-[11px] text-muted">
-										{when(item.created)} · {size(item.size)}
+										<span title={new Date(item.created).toLocaleString()}>{timeAgo(item.created)}</span> · {formatBytes(item.size)}
 									</span>
 								</span>
 								<a

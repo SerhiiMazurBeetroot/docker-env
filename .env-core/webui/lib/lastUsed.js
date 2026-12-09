@@ -11,13 +11,10 @@
 // The file then holds the word "estimate" until the site is next started or stopped.
 import fs from "fs";
 import path from "path";
+import { envDir } from "./paths.js";
 
 // While a site runs, its time is moved forward at most this often.
 export const RUNNING_REFRESH_MS = 10 * 60 * 1000;
-
-function envDir() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
 
 export function lastUsedDir(root = path.join(/*turbopackIgnore: true*/ envDir(), ".env-core", "data")) {
 	return path.join(root, "last-used");

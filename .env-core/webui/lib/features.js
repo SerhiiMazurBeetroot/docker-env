@@ -1,10 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { isDevelopmentMode } from "./docs.js";
-
-function envDir() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
+import { envDir } from "./paths.js";
 
 function featuresFile() {
 	return path.join(envDir(), ".env-core", "sh", "core", "wip_features.ids");

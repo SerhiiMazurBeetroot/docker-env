@@ -1,13 +1,10 @@
 import fs from "fs";
 import path from "path";
+import { envDir } from "./paths.js";
 
 const MEDIA_EXT = new Set([".gif", ".jpg", ".jpeg", ".png", ".webp", ".svg"]);
 
 const ROOT_ORDER = ["README.md", "getting-started.md", "web-ui.md", "system.md", "troubleshooting.md", "telemetry.md"];
-
-function envDir() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
 
 export function docsRoot() {
 	return path.join(envDir(), ".env-core", "docs");
@@ -19,11 +16,7 @@ function insideRoot(root, candidate) {
 }
 
 function escapeHtml(value) {
-	return String(value)
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;");
+	return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export function slugFromRel(relPath) {
@@ -90,12 +83,7 @@ export function isDeveloperDoc(slug) {
 	return slug === "dev" || String(slug || "").startsWith("dev/");
 }
 
-const WIP_PROJECT_SLUGS = new Set([
-	"projects/laravel",
-	"projects/directus-nextjs",
-	"projects/wordpress-nextjs",
-	"projects/nodejs-api",
-]);
+const WIP_PROJECT_SLUGS = new Set(["projects/laravel", "projects/directus-nextjs", "projects/wordpress-nextjs", "projects/nodejs-api"]);
 
 export function isWipProjectDoc(slug) {
 	return WIP_PROJECT_SLUGS.has(String(slug || ""));
@@ -133,9 +121,7 @@ export function listDocs(audience = "user") {
 	const extraRoot = pages
 		.filter((page) => !page.rel.includes("/") && !ROOT_ORDER.includes(page.rel))
 		.sort((a, b) => a.title.localeCompare(b.title));
-	const projects = pages
-		.filter((page) => page.rel.startsWith("projects/"))
-		.sort((a, b) => a.title.localeCompare(b.title));
+	const projects = pages.filter((page) => page.rel.startsWith("projects/")).sort((a, b) => a.title.localeCompare(b.title));
 	const dev = pages
 		.filter((page) => page.rel.startsWith("dev/"))
 		.sort((a, b) => {
@@ -221,9 +207,7 @@ function inline(text, ctx) {
 		const href = hrefForMarkdown(url, ctx.fileDir, ctx.root);
 		if (!href) {
 			if (/^https?:\/\//i.test(url)) {
-				return stash(
-					`<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${inline(label, ctx)}</a>`,
-				);
+				return stash(`<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${inline(label, ctx)}</a>`);
 			}
 			return escapeHtml(label);
 		}

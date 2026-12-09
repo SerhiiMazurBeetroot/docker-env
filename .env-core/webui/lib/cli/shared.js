@@ -1,4 +1,3 @@
-import path from "path";
 import { writeSiteNotice } from "../diagnostics.js";
 
 export const ACTIONS = new Set(["start", "stop", "restart", "rebuild", "delete"]);
@@ -24,13 +23,7 @@ export const ACTION_TIMEOUT_MS = 5 * 60 * 1000;
 
 export const locks = new Set();
 
-export function envDir() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
-
-export function instancesDir() {
-	return path.join(envDir(), ".env-core/data");
-}
+export { dataDir, envDir } from "../paths.js";
 
 export function isSafeDomain(domain) {
 	return /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(domain || "");

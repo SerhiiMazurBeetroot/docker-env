@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { versionSummary } from "../../lib/projects";
 import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
-import { SNAPSHOT_HOLDS, cleanSnapshotName, formatBytes, versionChanges } from "../../lib/snapshots";
+import { SNAPSHOT_HOLDS, cleanSnapshotName, versionChanges } from "../../lib/snapshots";
+import { formatBytes } from "../../lib/format";
 import CardButton from "../ui/CardButton";
 import { IconPlus, IconRestart, IconTrash, IconWarn, Spinner } from "../ui/Icons";
 import Dialog, { BUTTON_CANCEL, BUTTON_PRIMARY, DialogFooter, useConfirm } from "../ui/Dialog";

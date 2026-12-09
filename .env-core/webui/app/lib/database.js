@@ -2,31 +2,6 @@ import { stripAnsi, visibleLog } from "./logs.js";
 
 // Helpers for the database modal. Pure functions, unit tested.
 
-export function formatBytes(bytes) {
-	const n = Number(bytes);
-	if (!Number.isFinite(n) || n < 0) return "";
-	if (n < 1024) return `${n} B`;
-	if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-	if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
-	return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
-}
-
-// "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", then the date.
-export function timeAgo(iso, now = Date.now()) {
-	const then = new Date(iso).getTime();
-	if (!Number.isFinite(then)) return "";
-	const seconds = Math.max(0, Math.round((now - then) / 1000));
-	if (seconds < 60) return "just now";
-	const minutes = Math.round(seconds / 60);
-	if (minutes < 60) return `${minutes} min ago`;
-	const hours = Math.round(minutes / 60);
-	if (hours < 24) return `${hours} h ago`;
-	const days = Math.round(hours / 24);
-	if (days === 1) return "yesterday";
-	if (days < 7) return `${days} days ago`;
-	return new Date(then).toLocaleDateString();
-}
-
 // The line that explains a failed run: the first [ERROR] line, else the last non-empty one.
 export function failureReason(log) {
 	const lines = stripAnsi(String(log || ""))
@@ -42,7 +17,9 @@ export function failureReason(log) {
 
 // Last two parts of a folder path, e.g. "dev.blog.local/wp-database".
 export function shortFolder(dir) {
-	const parts = String(dir || "").split("/").filter(Boolean);
+	const parts = String(dir || "")
+		.split("/")
+		.filter(Boolean);
 	return parts.slice(-2).join("/");
 }
 
@@ -161,4 +138,3 @@ export function mergeServerTasks(list, serverTasks = []) {
 		};
 	});
 }
-

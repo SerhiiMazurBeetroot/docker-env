@@ -9,6 +9,7 @@
 import fs from "fs";
 import path from "path";
 import { spawn } from "child_process";
+import { dataDir } from "./paths.js";
 
 // A stop, kill or restart (compose sends kill, then the container dies) within this
 // long before an exit makes that exit intentional.
@@ -16,11 +17,6 @@ const INTENT_MS = 30 * 1000;
 // After a container that crashed is running again (a restart policy, or the user
 // started it), the alert stays this long so a crash loop is still seen.
 const SHOW_RUNNING_MS = 15 * 60 * 1000;
-
-function dataDir() {
-	const envDir = process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-	return path.join(/*turbopackIgnore: true*/ envDir, ".env-core", "data");
-}
 
 export function crashesFile(root = dataDir()) {
 	return path.join(root, "crashes.json");

@@ -2,10 +2,7 @@
 // The shell side sends the reports; this file only reads the state and turns them on or off.
 import fs from "fs";
 import path from "path";
-
-function envDir() {
-	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-}
+import { envDir } from "./paths.js";
 
 export function telemetryFile() {
 	return process.env.TELEMETRY_FILE || path.join(/*turbopackIgnore: true*/ envDir(), ".env-core", "data", "telemetry.json");

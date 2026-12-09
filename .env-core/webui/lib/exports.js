@@ -7,18 +7,18 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { isExportName, parseExportName } from "../app/lib/exports.js";
-import { instancesDir } from "./cli/shared.js";
+import { dataDir } from "./cli/shared.js";
 
-export function exportsDir(root = instancesDir()) {
+export function exportsDir(root = dataDir()) {
 	return path.join(root, "exports");
 }
 
-export function importsDir(root = instancesDir()) {
+export function importsDir(root = dataDir()) {
 	return path.join(root, "imports");
 }
 
 // A site's finished exports, newest first.
-export function listExports(domain, root = instancesDir()) {
+export function listExports(domain, root = dataDir()) {
 	let entries = [];
 	try {
 		entries = fs.readdirSync(exportsDir(root), { withFileTypes: true });
@@ -35,7 +35,7 @@ export function listExports(domain, root = instancesDir()) {
 }
 
 // The path of an export by its file name, or "" when the name is not an export's.
-export function exportPath(name, root = instancesDir()) {
+export function exportPath(name, root = dataDir()) {
 	if (!isExportName(name)) return "";
 	return path.join(exportsDir(root), name);
 }
@@ -58,7 +58,7 @@ export function looksLikeTar(firstBytes) {
 
 // Uploads never imported (the dialog was closed, the page went away): removed after a
 // day, when the next upload starts. Unfinished uploads (.part) go the same way.
-export function sweepImports(root = instancesDir(), now = Date.now(), maxAgeMs = 24 * 60 * 60 * 1000) {
+export function sweepImports(root = dataDir(), now = Date.now(), maxAgeMs = 24 * 60 * 60 * 1000) {
 	const dir = importsDir(root);
 	let entries = [];
 	try {

@@ -3,7 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { idleDays, isIdle, lastUsedLine, usedAgo } from "../app/lib/lastUsed.js";
+import { idleDays, isIdle, lastUsedLine } from "../app/lib/lastUsed.js";
+import { timeAgo } from "../app/lib/format.js";
 import { filterProjects, projectStats, statusFilters } from "../app/lib/projects.js";
 import { RUNNING_REFRESH_MS, folderEstimate, siteLastUsed } from "../lib/lastUsed.js";
 
@@ -12,14 +13,14 @@ const NOW = Date.parse("2026-12-09T12:00:00Z");
 const ago = (days) => new Date(NOW - days * DAY).toISOString();
 
 test("how long ago, in words", () => {
-	assert.equal(usedAgo(ago(0.2), NOW), "today");
-	assert.equal(usedAgo(ago(1.5), NOW), "yesterday");
-	assert.equal(usedAgo(ago(5), NOW), "5 days ago");
-	assert.equal(usedAgo(ago(20), NOW), "2 weeks ago");
-	assert.equal(usedAgo(ago(100), NOW), "3 months ago");
-	assert.equal(usedAgo(ago(400), NOW), "over a year ago");
-	assert.equal(usedAgo("", NOW), "");
-	assert.equal(usedAgo("not a date", NOW), "");
+	assert.equal(timeAgo(ago(0.2), NOW), "4 h ago");
+	assert.equal(timeAgo(ago(1.5), NOW), "yesterday");
+	assert.equal(timeAgo(ago(5), NOW), "5 days ago");
+	assert.equal(timeAgo(ago(20), NOW), "2 weeks ago");
+	assert.equal(timeAgo(ago(100), NOW), "3 months ago");
+	assert.equal(timeAgo(ago(400), NOW), "over a year ago");
+	assert.equal(timeAgo("", NOW), "");
+	assert.equal(timeAgo("not a date", NOW), "");
 });
 
 test("unused: stopped, and 30 days or more", () => {

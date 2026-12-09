@@ -6,11 +6,7 @@
 import fs from "fs";
 import path from "path";
 import { isTunnelUrl } from "../app/lib/share.js";
-
-function dataDir() {
-	const envDir = process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
-	return path.join(/*turbopackIgnore: true*/ envDir, ".env-core", "data");
-}
+import { dataDir } from "./paths.js";
 
 export function shareSettingsFile(root = dataDir()) {
 	return path.join(root, "share.json");

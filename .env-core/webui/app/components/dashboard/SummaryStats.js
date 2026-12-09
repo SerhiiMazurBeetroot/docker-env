@@ -1,12 +1,7 @@
 "use client";
 
 import GlowChart from "../ui/GlowChart";
-
-function formatBytes(bytes) {
-	if (!bytes) return "0 MB";
-	if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(0)} MB`;
-	return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
-}
+import { formatBytes } from "../../lib/format";
 
 /*
  * One line of live numbers next to the Sites title: sites running, containers up, and
@@ -33,13 +28,7 @@ export default function SummaryStats({ projects, history }) {
 			<Chip>
 				<span className="tabular-nums text-fg">{servicesUp}</span> of {services.length} containers
 			</Chip>
-			<ChartChip
-				label="CPU"
-				value={`${cpu.toFixed(cpu >= 10 ? 0 : 1)}%`}
-				values={history?.cpu || []}
-				tone="c1"
-				sampled={sampled}
-			/>
+			<ChartChip label="CPU" value={`${cpu.toFixed(cpu >= 10 ? 0 : 1)}%`} values={history?.cpu || []} tone="c1" sampled={sampled} />
 			<ChartChip label="Memory" value={formatBytes(mem)} values={history?.mem || []} tone="c2" sampled={sampled} alignEnd />
 		</ul>
 	);

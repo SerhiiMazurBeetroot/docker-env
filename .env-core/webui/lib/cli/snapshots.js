@@ -6,7 +6,7 @@ import { hostsFilePath, readInstanceSites, sampleProjectStats } from "../listSna
 import { ensureCrashWatcher } from "../crashes.js";
 import { getCachedSnapshot, markSnapshotDirty, rememberSnapshot, snapshotCacheIsStale } from "./cache.js";
 import { listProjects, listProjectsLite } from "./list.js";
-import { instancesDir } from "./shared.js";
+import { dataDir } from "./shared.js";
 
 function snapshotEquals(a, b) {
 	return JSON.stringify(a) === JSON.stringify(b);
@@ -126,7 +126,7 @@ export function streamProjectSnapshots(signal) {
 			});
 
 			try {
-				const dir = instancesDir();
+				const dir = dataDir();
 				if (fs.existsSync(dir)) {
 					watcher = fs.watch(dir, (_event, filename) => {
 						if (!filename || filename === "instances.json" || filename === "instances.log" || filename === "crashes.json") {
@@ -141,7 +141,7 @@ export function streamProjectSnapshots(signal) {
 			// Share links: the shell saves a site's public address a few seconds after the
 			// tunnel container starts, with no docker event, in data/shares/<domain>.json.
 			try {
-				const shares = path.join(instancesDir(), "shares");
+				const shares = path.join(dataDir(), "shares");
 				fs.mkdirSync(shares, { recursive: true });
 				sharesWatcher = fs.watch(shares, () => scheduleRefresh());
 			} catch {

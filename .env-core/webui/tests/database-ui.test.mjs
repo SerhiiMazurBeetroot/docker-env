@@ -7,17 +7,16 @@ import {
 	INTERRUPTED_NOTE,
 	addActivity,
 	failureReason,
-	formatBytes,
 	formatDuration,
 	loadActivity,
 	mergeServerTasks,
 	needsServerSync,
 	saveActivity,
 	shortFolder,
-	timeAgo,
 	trimActivityForStorage,
 	updateActivity,
 } from "../app/lib/database.js";
+import { formatBytes, timeAgo } from "../app/lib/format.js";
 
 test("formatBytes picks a readable unit", () => {
 	assert.equal(formatBytes(512), "512 B");
@@ -26,6 +25,8 @@ test("formatBytes picks a readable unit", () => {
 	assert.equal(formatBytes(3 * 1024 ** 3), "3.00 GB");
 	assert.equal(formatBytes(-1), "");
 	assert.equal(formatBytes("x"), "");
+	assert.equal(formatBytes(null), "");
+	assert.equal(formatBytes(0), "0 B");
 });
 
 test("timeAgo says how long ago a copy was made", () => {
@@ -37,6 +38,8 @@ test("timeAgo says how long ago a copy was made", () => {
 	assert.equal(timeAgo("2026-11-27T20:00:00Z", now), "4 days ago");
 	assert.equal(timeAgo("2026-12-01T20:05:00Z", now), "just now", "clock skew is not negative");
 	assert.equal(timeAgo("not a date", now), "");
+	assert.equal(timeAgo("2026-11-10T20:00:00Z", now), "3 weeks ago", "older ones in weeks, then months");
+	assert.equal(timeAgo("2026-08-01T20:00:00Z", now), "4 months ago");
 });
 
 test("failureReason prefers the first [ERROR] line", () => {
