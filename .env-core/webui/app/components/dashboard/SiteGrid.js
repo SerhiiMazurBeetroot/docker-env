@@ -28,6 +28,7 @@ export default function SiteGrid({
 	onOpen,
 	onHosts,
 	onDelete,
+	onClone,
 	onCreate,
 	selectedDomain,
 	logContainer,
@@ -64,8 +65,11 @@ export default function SiteGrid({
 
 	const gridClass = `grid ${GRID[density] || GRID.comfortable}`;
 
+	const taken = projects.map((item) => item.domain);
 	const renderCard = (project, index) => (
 		<SiteCard
+			onClone={onClone}
+			taken={taken}
 			key={project.domain}
 			project={project}
 			index={projects.indexOf(project) >= 0 ? projects.indexOf(project) : index}

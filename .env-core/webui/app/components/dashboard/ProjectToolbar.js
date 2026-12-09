@@ -233,16 +233,16 @@ function TypeMenu({ typeCounts, activeTypes, onToggle, onClear }) {
 
 // Layout options that used to be two separate buttons: group by type, expand / collapse.
 function ViewMenu({ canGroup }) {
-	const { density, groupByType, setGroupByType, expandAll, setExpandAll } = useDisplay();
+	const { groupByType, setGroupByType } = useDisplay();
 	const [open, setOpen] = useState(false);
 	const root = useRef(null);
 	const close = useCallback(() => setOpen(false), []);
 	useDismiss(open, root, close);
 
 	const showGroup = canGroup || groupByType;
-	// Comfortable cards always show containers and links, so there is nothing to expand.
-	const showExpand = density !== "comfortable";
-	if (!showGroup && !showExpand) return null;
+	// "Expand all cards" is gone: grid and compact cards no longer list containers (the site
+	// page does), and comfortable cards always show them.
+	if (!showGroup) return null;
 
 	return (
 		<div className="relative" ref={root}>
@@ -279,21 +279,7 @@ function ViewMenu({ canGroup }) {
 							Group by type
 						</button>
 					) : null}
-					{showExpand ? (
-						<button
-							type="button"
-							onClick={() => {
-								setExpandAll(!expandAll);
-								close();
-							}}
-							className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-fg/5"
-						>
-							<span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-muted">
-								<IconChevron className={`h-3 w-3 ${expandAll ? "rotate-180" : ""}`} />
-							</span>
-							{expandAll ? "Collapse all cards" : "Expand all cards"}
-						</button>
-					) : null}
+
 				</div>
 			) : null}
 		</div>

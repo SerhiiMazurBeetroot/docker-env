@@ -116,3 +116,25 @@ test("filterUnmanaged searches group, folder, container and image names", () => 
 	assert.deepEqual(filterUnmanaged(groups, "directus").map((g) => g.id), ["wf_dev", "signal-desk"]);
 	assert.deepEqual(filterUnmanaged(null, "x"), []);
 });
+
+test("card meta line and type tile", async () => {
+	const { versionMeta, typeInitials } = await import("../app/lib/projects.js");
+	assert.equal(versionMeta("wordpress", { PHP_VERSION: "8.5", WP_VERSION: "7.1.5" }), "7.1.5 · PHP 8.5");
+	assert.equal(versionMeta("nextjs", { NODE_VERSION: "22" }), "Node.js 22");
+	assert.equal(versionMeta("directus", { DIRECTUS_VERSION: "12.7.0" }), "12.7.0");
+	assert.equal(versionMeta("php", null), "");
+	assert.equal(typeInitials("wordpress"), "WP");
+	assert.equal(typeInitials("elasticsearch"), "ES");
+	assert.equal(typeInitials("custom"), "CU");
+});
+
+test("type logos for the card tiles", async () => {
+	const { typeLogo } = await import("../app/lib/typeLogos.js");
+	for (const type of ["wordpress", "projects", "bedrock", "php", "nextjs", "directus", "elasticsearch", "laravel"]) {
+		const logo = typeLogo(type);
+		assert.ok(logo?.name, type);
+		assert.match(logo.path, /^M[\d.\s,a-zA-Z-]+$/, `${type} has an SVG path`);
+	}
+	assert.equal(typeLogo("projects").name, "WordPress");
+	assert.equal(typeLogo("nodejs_api"), null, "types without a logo keep their initials");
+});

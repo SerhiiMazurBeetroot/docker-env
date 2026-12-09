@@ -58,11 +58,11 @@ export default function Dashboard() {
 	const [logContainer, setLogContainer] = useState("");
 	const [databaseActivity, setDatabaseActivity] = useState({});
 
-	// Cards call onOpen(domain) for the site page and onOpen(domain, "database") for its
-	// Database tab.
+	// Cards call onOpen(domain) for the site page, onOpen(domain, "database") or
+	// onOpen(domain, "containers") for that tab.
 	function openDetail(domain, focus = "") {
 		if (!domain) return;
-		router.push(sitePath(domain, focus === "database" ? "database" : ""));
+		router.push(sitePath(domain, focus === "database" || focus === "containers" ? focus : ""));
 	}
 	const [createOpen, setCreateOpen] = useState(false);
 	const logsSource = useRef(null);
@@ -500,6 +500,7 @@ export default function Dashboard() {
 								onOpen={openDetail}
 								onHosts={runHosts}
 								onDelete={runDelete}
+								onClone={runClone}
 								onCreate={() => setCreateOpen(true)}
 								logContainer={logContainer}
 								dozzleBase={dozzleBase}

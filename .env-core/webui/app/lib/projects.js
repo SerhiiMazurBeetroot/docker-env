@@ -286,3 +286,61 @@ export function activeFilterChips({ filter = "all", types = [], query = "" } = {
 	if (text) chips.push({ key: "query", label: `“${text}”` });
 	return chips;
 }
+
+// "PHP 8.5 · WordPress 7.1.5" for a card, from a site's versions.
+const VERSION_LABELS = [
+	["PHP_VERSION", "PHP"],
+	["WP_VERSION", "WordPress"],
+	["NODE_VERSION", "Node.js"],
+	["NEXTJS_VERSION", "Next.js"],
+	["DIRECTUS_VERSION", "Directus"],
+	["ELASTIC_VERSION", "Elasticsearch"],
+	["LARAVEL_VERSION", "Laravel"],
+];
+
+export function versionSummary(versions) {
+	if (!versions || typeof versions !== "object") return "";
+	return VERSION_LABELS.filter(([key]) => versions[key])
+		.map(([key, label]) => `${label} ${versions[key]}`)
+		.join(" · ");
+}
+
+// Short initials for a site's type tile on the card.
+const TYPE_INITIALS = {
+	wordpress: "WP",
+	projects: "WP",
+	bedrock: "BR",
+	php: "PHP",
+	nextjs: "N",
+	directus: "D",
+	elasticsearch: "ES",
+	laravel: "L",
+	nodejs_api: "API",
+	directus_nextjs: "DN",
+	wordpress_nextjs: "WN",
+};
+
+export function typeInitials(type) {
+	const key = String(type || "").toLowerCase();
+	return TYPE_INITIALS[key] || key.slice(0, 2).toUpperCase() || "?";
+}
+
+// The card's meta line: versions without the type's own name, which the tile already
+// shows. WordPress: "7.1.5 · PHP 8.5"; Next.js: "Node.js 22".
+const OWN_VERSION = {
+	wordpress: "WP_VERSION",
+	projects: "WP_VERSION",
+	directus: "DIRECTUS_VERSION",
+	elasticsearch: "ELASTIC_VERSION",
+	laravel: "LARAVEL_VERSION",
+};
+
+export function versionMeta(type, versions) {
+	if (!versions || typeof versions !== "object") return "";
+	const own = OWN_VERSION[String(type || "").toLowerCase()];
+	const parts = own && versions[own] ? [versions[own]] : [];
+	for (const [key, label] of VERSION_LABELS) {
+		if (key !== own && versions[key]) parts.push(`${label} ${versions[key]}`);
+	}
+	return parts.join(" · ");
+}

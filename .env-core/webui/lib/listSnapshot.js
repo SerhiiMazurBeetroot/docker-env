@@ -122,6 +122,27 @@ export function parseInstancesLog(text) {
 	return rows;
 }
 
+// Version keys from a site's docker .env, for rows saved before instances.json kept them.
+const ENV_VERSION_KEYS = ["PHP_VERSION", "WP_VERSION", "NODE_VERSION", "NEXTJS_VERSION", "DIRECTUS_VERSION", "ELASTIC_VERSION", "LARAVEL_VERSION"];
+
+function envVersionsFor(row, catalog) {
+	try {
+		const root = path.join(/*turbopackIgnore: true*/ envDir(), row.type || "", row.domainFull || row.domain);
+		const dir = findComposeDir(root, row.type, composeRelForType(catalog, row.type));
+		const values = {};
+		for (const line of fs.readFileSync(path.join(dir, ".env"), "utf8").split(/\r?\n/)) {
+			const eq = line.indexOf("=");
+			const key = eq > 0 ? line.slice(0, eq).trim() : "";
+			if (!ENV_VERSION_KEYS.includes(key) || key in values) continue;
+			const value = line.slice(eq + 1).trim().replace(/^(['"])(.*)\1$/, "$2");
+			if (value && !value.includes("$")) values[key] = value;
+		}
+		return values;
+	} catch {
+		return {};
+	}
+}
+
 export function findComposeDir(root, type, composeRel) {
 	const rel = composeRel || (type === "wordpress" || type === "projects" ? "wp-docker" : "docker");
 	const candidates = [];
@@ -628,6 +649,7 @@ export async function listProjectsFast() {
 
 	const projects = rows.map((row) => {
 		const services = servicesForProject(row, psRows, catalog);
+		const versions = row.versions && Object.keys(row.versions).length ? row.versions : envVersionsFor(row, catalog);
 		const urls = urlsForProject(row.type, row.domainFull);
 		const url = row.domainFull ? `https://${row.domainFull}` : "";
 		return {
@@ -635,6 +657,7 @@ export async function listProjectsFast() {
 			status: row.status,
 			type: row.type,
 			domainFull: row.domainFull,
+			versions,
 			running: services.some((item) => item.running) || (!services.length && psRows.some((item) => {
 				const name = containerName(item);
 				return (name === row.domain || name.startsWith(`${row.domain}-`)) && String(item.State || "").toLowerCase() === "running";

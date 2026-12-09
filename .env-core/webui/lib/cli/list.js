@@ -140,6 +140,7 @@ export async function listProjectsLite() {
 			status: row.status,
 			type: row.type,
 			domainFull: row.domainFull,
+			versions: row.versions || null,
 			running: projectLooksRunning(names, row.domain),
 			url,
 			urls,

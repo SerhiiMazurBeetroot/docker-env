@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { dozzleContainerUrl, projectHasDatabase, projectKind, projectUrls, typeTone, URL_LABELS } from "../../lib/projects";
+import { CLONE_TYPES } from "../../lib/clone";
+import { dozzleContainerUrl, projectHasDatabase, projectKind, projectUrls, typeTone, typeInitials, URL_LABELS, versionMeta } from "../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
 import GlowChart from "../ui/GlowChart";
 import HostsStatus from "../ui/HostsStatus";
 import NotRunningModal from "./NotRunningModal";
-import { IconChevron, IconDatabase, IconInfo, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
+import { typeLogo } from "../../lib/typeLogos";
+import AdminLoginButton from "../site/AdminLoginButton";
+import CloneDialog from "../site/CloneDialog";
+import { IconCopy, IconDatabase, IconExternal, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
 import ErrorHint from "../ui/ErrorHint";
 import ServiceChip from "../ui/ServiceChip";
 import UrlChip from "../ui/UrlChip";
@@ -23,13 +27,14 @@ const STATUS_TEXT = {
 	waiting: "text-warn",
 };
 
-const LED = {
-	running: "led-on bg-ok",
-	building: "bg-warn animate-pulsedot",
-	restarting: "bg-warn animate-pulsedot",
+// The card's left edge shows its status (the type tile shows what it is).
+const STRIPE = {
+	running: "bg-ok shadow-[0_0_10px_rgb(var(--ok)/0.6)]",
+	building: "bg-warn",
+	restarting: "bg-warn",
+	waiting: "bg-warn",
 	unhealthy: "bg-danger",
-	stopped: "bg-muted/60",
-	waiting: "bg-warn animate-pulsedot",
+	stopped: "bg-fg/15",
 };
 
 export default function SiteCard({
@@ -48,6 +53,8 @@ export default function SiteCard({
 	onOpen,
 	onHosts,
 	onDelete,
+	onClone,
+	taken = [],
 	selected = false,
 	logContainer,
 	dozzleBase,
@@ -122,38 +129,76 @@ export default function SiteCard({
 		/>
 	);
 
-	const secondaryActions = (
-		<>
-			<CardButton
-				label="Restart"
-				icon={<IconRestart />}
-				iconOnly={compact}
-				disabled={!running || waiting}
-				loading={action === "restart"}
-				onClick={() => onAction("restart", project.domain)}
-			/>
-			<CardButton
-				label="Rebuild"
-				icon={<IconRebuild />}
-				iconOnly={compact}
-				disabled={waiting}
-				loading={action === "rebuild"}
-				onClick={() => onAction("rebuild", project.domain)}
-			/>
-		</>
+	const hasDatabase = projectHasDatabase(project);
+	const isWordPress = project.type === "wordpress" || project.type === "projects";
+	const adminUrl = projectUrls(project).find((item) => item.key === "DOMAIN_ADMIN")?.url || "";
+	const canClone = !!onClone && CLONE_TYPES.has(project.type);
+	const [cloning, setCloning] = useState(false);
+	const siteHref = `/?site=${encodeURIComponent(project.domain)}`;
+	const meta = versionMeta(project.type, project.versions);
+	// Compact rows are short: a smaller inset keeps the stripe visible.
+	const stripe = (
+		<span
+			aria-hidden
+			className={`pointer-events-none absolute left-0 w-[3px] rounded-r-full ${compact ? "inset-y-2" : "inset-y-4"} ${STRIPE[kind] || STRIPE.stopped}`}
+		/>
+	);
+	const tile = (size) => <TypeTile type={project.type} status={statusLabel} size={size} />;
+
+	// The name opens the site page: versions, database, containers, settings. Its ::after
+	// covers the whole card, so a click anywhere on it goes there too. Buttons and links
+	// stay clickable above it: they are `relative` and come later in the card, so they
+	// paint over it (no z-index, which would trap the ⋯ menu below the next card). Rows
+	// that hold controls use LIFT: only their controls are above, their empty space still
+	// opens the site page.
+	// The › brightens and slides on card hover, to show the card is a way in.
+	const nameLink = (className, truncate = false) => (
+		<Link
+			href={siteHref}
+			title="Open the site page"
+			className={`${className} inline-flex max-w-full items-baseline gap-1 text-fg no-underline underline-offset-4 after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:text-accent [&:hover>span:first-child]:underline`}
+		>
+			<span className={truncate ? "min-w-0 truncate" : "min-w-0 break-words"}>{project.domain}</span>
+			<span
+				aria-hidden
+				className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+			>
+				›
+			</span>
+		</Link>
 	);
 
-	const hasDatabase = projectHasDatabase(project);
-	const openDatabase = onOpen && hasDatabase ? () => onOpen(project.domain, "database") : null;
+	const openButton = project.url ? (
+		<CardLink label="Open" url={project.url} iconOnly={compact} onClick={(event) => guardOpen(event, project.url)} />
+	) : null;
+
+	// WordPress signs you straight in; other types with an admin page link to it.
+	const adminButton = isWordPress && adminUrl ? (
+		<AdminLoginButton domain={project.domain} fallback={adminUrl} disabled={!running} iconOnly={compact} />
+	) : adminUrl ? (
+		<CardLink label="Admin" url={adminUrl} iconOnly={compact} onClick={(event) => guardOpen(event, adminUrl)} />
+	) : null;
 
 	const menu = (
 		<CardMenu
+			running={running}
 			waiting={waiting}
+			action={action}
 			deleting={action === "delete"}
+			onRestart={() => onAction("restart", project.domain)}
+			onRebuild={() => onAction("rebuild", project.domain)}
+			onClone={canClone ? () => setCloning(true) : null}
+			cloneBlocked={hasDatabase && !running ? "Start the site first: its database is copied" : ""}
+			onDatabase={onOpen && hasDatabase ? () => onOpen(project.domain, "database") : null}
+			onContainers={onOpen ? () => onOpen(project.domain, "containers") : null}
+			onSitePage={onOpen ? () => onOpen(project.domain) : null}
 			onDelete={() => onDelete?.(project.domain)}
-			onDatabase={openDatabase}
 		/>
 	);
+
+	const cloneDialog = canClone ? (
+		<CloneDialog project={project} taken={taken} open={cloning} onClose={() => setCloning(false)} onClone={onClone} />
+	) : null;
 
 	const hostLink = project.url ? (
 		// One line in every layout: a long host ends in "…" (full host on hover)
@@ -166,7 +211,7 @@ export default function SiteCard({
 				rel="noreferrer"
 				title={offline ? `${hostLabel} · stopped, start the project to open it` : hostLabel}
 				onClick={(event) => guardOpen(event, project.url)}
-				className={`inline-flex min-w-0 max-w-full items-center gap-1 font-mono text-[12px] hover:underline ${
+				className={`relative inline-flex min-w-0 max-w-full items-center gap-1 font-mono text-[12px] hover:underline ${
 					offline ? "text-muted" : "text-glow text-accent"
 				}`}
 			>
@@ -194,7 +239,7 @@ export default function SiteCard({
 	const alerts = (
 		<>
 			{siteMissing ? (
-				<div className="flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[12px] text-warn">
+				<div className={`${LIFT} flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[12px] text-warn`}>
 					<span className="min-w-0 flex-1">This domain is missing from your hosts file.</span>
 					<button
 						type="button"
@@ -210,8 +255,10 @@ export default function SiteCard({
 	);
 
 	const hasDetails = !!(services.length || urls.length || project.hosts?.site);
+	// Containers and links stay on the comfortable cards, which have room for them;
+	// grid and compact cards leave them to the site page.
 	const details =
-		(wide || detailsOpen) && hasDetails ? (
+		wide && hasDetails ? (
 			<div className="grid gap-3">
 				{services.length ? (
 					<div>
@@ -271,68 +318,27 @@ export default function SiteCard({
 			</div>
 		) : null;
 
-	// The site page opens only from these buttons, so a stray click on the card never leaves
-	// the grid. The database button opens it on the Database tab.
-	const databaseButton = openDatabase ? (
-		<button
-			type="button"
-			onClick={openDatabase}
-			title="Database: back up, restore, upload, search-replace"
-			aria-label="Database: back up, restore, upload, search-replace"
-			className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-fg/10 hover:text-fg"
-		>
-			<IconDatabase />
-		</button>
-	) : null;
-
-	const infoButton = onOpen ? (
-		<button
-			type="button"
-			onClick={() => onOpen(project.domain)}
-			title="Open site page: versions, database, address"
-			aria-label="Open site page: versions, database, address"
-			className={`inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-fg/10 hover:text-fg ${
-				selected ? "bg-accent/15 text-accent" : "text-muted"
-			}`}
-		>
-			<IconInfo />
-		</button>
-	) : null;
-
-	const detailsToggle =
-		onToggleDetails && hasDetails && !wide ? (
-			<button
-				type="button"
-				onClick={onToggleDetails}
-				aria-expanded={detailsOpen}
-				title={detailsOpen ? "Hide containers and links" : "Show containers and links"}
-				aria-label={detailsOpen ? "Hide containers and links" : "Show containers and links"}
-				className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-fg/10 hover:text-fg"
-			>
-				<IconChevron className={`h-3.5 w-3.5 transition ${detailsOpen ? "rotate-180" : ""}`} />
-			</button>
-		) : null;
-
 	if (compact) {
 		return (
 			<article
 				aria-label={`${project.domain}, ${statusLabel}`}
-				className={`relative flex min-w-0 flex-col gap-2 rounded-xl border bg-panel/90 px-3 py-2 transition hover:border-accent/40 ${frame} ${
+				className={`group relative flex min-w-0 flex-col gap-2 rounded-xl border bg-panel/90 px-3 py-2 transition hover:border-accent/40 ${frame} ${
 					selected ? "ring-1 ring-accent/50" : ""
 				}`}
 			>
+				{stripe}
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 					<div className="flex min-w-0 flex-[1_1_16rem] items-center gap-2.5">
-						<span className={`led shrink-0 ${LED[kind] || LED.stopped}`} title={statusLabel} />
+						{tile("sm")}
 						<div className="flex min-w-0 flex-col">
-							<span className="truncate font-display text-[14px] font-semibold leading-tight text-fg">{project.domain}</span>
+							{nameLink("font-display text-[14px] font-semibold leading-tight", true)}
 							{hostLink}
 						</div>
 					</div>
-					<span className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ${typeTone(project.type)}`}>
-						{project.type || "site"}
+					<span className="w-36 shrink-0 truncate font-mono text-[11px] text-muted" title={meta || undefined}>
+						{meta}
 					</span>
-					<span className="inline-flex w-24 shrink-0 items-center gap-1">
+					<span className={`${LIFT} inline-flex w-24 shrink-0 items-center gap-1`}>
 						<span className={`text-[12px] font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>
 							{statusLabel}
 						</span>
@@ -354,18 +360,16 @@ export default function SiteCard({
 							</span>
 						) : null}
 					</div>
-					<div className="ml-auto flex shrink-0 items-center gap-1">
+					<div className={`${LIFT} ml-auto flex shrink-0 items-center gap-1`}>
 						{primaryAction}
-						{secondaryActions}
-						{detailsToggle}
-						{/* Sites without a database keep the button's space, so compact rows line up. */}
-						{databaseButton || (openDatabase === null && onOpen ? <span className="inline-block h-8 w-8" aria-hidden /> : null)}
-						{infoButton}
+						{openButton}
+						{/* Sites without an admin page keep its space, so compact rows line up. */}
+						{adminButton || <span className="inline-block h-8 w-8" aria-hidden />}
 						{menu}
 					</div>
 				</div>
 				{siteMissing ? <div className="grid gap-1.5">{alerts}</div> : null}
-				{details ? <div className="border-t border-line pb-1 pt-2.5">{details}</div> : null}
+				{cloneDialog}
 				{waiting ? (
 					<span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
 						<span className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-raised">
@@ -390,34 +394,33 @@ export default function SiteCard({
 		return (
 			<article
 				aria-label={`${project.domain}, ${statusLabel}`}
-				className={`relative grid min-w-0 gap-x-6 gap-y-4 rounded-2xl border bg-panel/90 p-5 transition hover:border-accent/40 ${
+				className={`group relative grid min-w-0 gap-x-6 gap-y-4 rounded-2xl border bg-panel/90 p-5 transition hover:border-accent/40 ${
 					showMetrics || details ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""
 				} ${frame} ${
 					selected ? "ring-1 ring-accent/50" : ""
 				}`}
 			>
+				{stripe}
 				<div className="flex min-w-0 flex-col gap-4">
 					<header className="flex items-start gap-3">
-						<span className={`led mt-2 shrink-0 ${LED[kind] || LED.stopped}`} />
+						{tile("lg")}
 						<div className="min-w-0 flex-1">
-							<h3 className="m-0 break-words font-display text-[20px] font-semibold leading-snug text-fg">
-								{project.domain}
+							<h3 className="m-0 break-words font-display text-[20px] font-semibold leading-snug">
+								{nameLink("")}
 							</h3>
 							{hostLink}
+							{meta ? <p className="m-0 mt-0.5 truncate font-mono text-[11px] text-muted">{meta}</p> : null}
 						</div>
 						<div className="flex shrink-0 flex-col items-end gap-1">
-							<span className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ${typeTone(project.type)}`}>
-								{project.type || "site"}
-							</span>
 							{project.guide ? (
-								<Link href={project.guide} className="text-[11px] text-muted hover:text-accent">
+								<Link href={project.guide} className="relative text-[11px] text-muted hover:text-accent">
 									Guide
 								</Link>
 							) : null}
 						</div>
 					</header>
 
-					<div className="flex items-center gap-2 text-[12px]">
+					<div className={`${LIFT} flex items-center gap-2 text-[12px]`}>
 						<span className={`font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 						{errorHint}
 						{services.length ? (
@@ -436,7 +439,7 @@ export default function SiteCard({
 					{alerts}
 
 					{showMetrics ? (
-						<div className="grid grid-cols-3 gap-2">
+						<div className={`${LIFT} grid grid-cols-3 gap-2`}>
 							<Metric boxed label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
 							<Metric boxed label="Memory" value={resources ? resources.mem : "—"} warn={resources?.high} />
 							<Metric
@@ -448,20 +451,17 @@ export default function SiteCard({
 						</div>
 					) : null}
 
-					<footer className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+					<footer className={`${LIFT} mt-auto flex flex-wrap items-center gap-2 pt-1`}>
 						{primaryAction}
-						{secondaryActions}
-						<div className="ml-auto flex items-center gap-1">
-							{detailsToggle}
-							{databaseButton}
-							{infoButton}
-							{menu}
-						</div>
+						{openButton}
+						{adminButton}
+						<div className="ml-auto flex items-center gap-1">{menu}</div>
 					</footer>
+					{cloneDialog}
 				</div>
 
 				{showMetrics || details ? (
-					<div className="flex min-w-0 flex-col gap-4 lg:border-l lg:border-line lg:pl-6">
+					<div className={`${LIFT} flex min-w-0 flex-col gap-4 lg:border-l lg:border-line lg:pl-6`}>
 						{showMetrics ? chart : null}
 						{details}
 					</div>
@@ -473,22 +473,21 @@ export default function SiteCard({
 	return (
 		<article
 			aria-label={`${project.domain}, ${statusLabel}`}
-			className={`relative flex min-w-0 flex-col gap-3 rounded-2xl border bg-panel/90 p-3.5 transition hover:border-accent/40 ${frame} ${
+			className={`group relative flex min-w-0 flex-col gap-3 rounded-2xl border bg-panel/90 p-3.5 transition hover:border-accent/40 ${frame} ${
 				selected ? "ring-1 ring-accent/50" : ""
 			}`}
 		>
-			<header className="flex items-start gap-2.5">
-				<span className={`led mt-1.5 shrink-0 ${LED[kind] || LED.stopped}`} />
+			{stripe}
+			<header className="flex items-start gap-3">
+				{tile("md")}
 				<div className="min-w-0 flex-1">
-					<h3 className="m-0 truncate font-display text-[15px] font-semibold leading-snug text-fg">{project.domain}</h3>
+					<h3 className="m-0 flex min-w-0 font-display text-[15px] font-semibold leading-snug">{nameLink("", true)}</h3>
 					<div className="flex min-w-0">{hostLink}</div>
+					{meta ? <p className="m-0 mt-0.5 truncate font-mono text-[11px] text-muted" title={meta}>{meta}</p> : null}
 				</div>
-				<span className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ${typeTone(project.type)}`}>
-					{project.type || "site"}
-				</span>
 			</header>
 
-			<div className="flex items-center gap-2 text-[12px]">
+			<div className={`${LIFT} flex items-center gap-2 text-[12px]`}>
 				<span className={`font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 				{errorHint}
 				{services.length ? (
@@ -506,44 +505,63 @@ export default function SiteCard({
 
 			{alerts}
 
-			<div className="flex items-end gap-3">
-				<div className="grid shrink-0 grid-cols-2 gap-3">
-					<Metric label="CPU" value={running && resources ? resources.cpu : "—"} warn={resources?.high} />
-					<Metric label="Mem" value={running && resources ? resources.mem : "—"} warn={resources?.high} />
+			{/* CPU and memory only while running. The card still stretches to its row's height,
+			    with the footer at the bottom, so cards in a row stay level. */}
+			{running ? (
+				<div className="flex items-end gap-3">
+					<div className="grid shrink-0 grid-cols-2 gap-3">
+						<Metric label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
+						<Metric label="Mem" value={resources ? resources.mem : "—"} warn={resources?.high} />
+					</div>
+					<div className="min-w-0 flex-1" title="CPU · last 5 min">
+						<GlowChart values={cpuHistory} tone={tone} height={34} />
+					</div>
 				</div>
-				<div className="min-w-0 flex-1" title={running ? "CPU · last 5 min" : "Stopped"}>
-					<GlowChart values={running ? cpuHistory : []} tone={running ? tone : "muted"} height={34} />
-				</div>
-			</div>
+			) : null}
 
-			{details}
-
-			<footer className="mt-auto flex items-center gap-1.5 border-t border-line pt-3">
+			<footer className={`${LIFT} mt-auto flex items-center gap-1.5 border-t border-line pt-3`}>
 				{primaryAction}
-				<CardButton
-					label="Restart"
-					icon={<IconRestart />}
-					iconOnly
-					disabled={!running || waiting}
-					loading={action === "restart"}
-					onClick={() => onAction("restart", project.domain)}
-				/>
-				<CardButton
-					label="Rebuild"
-					icon={<IconRebuild />}
-					iconOnly
-					disabled={waiting}
-					loading={action === "rebuild"}
-					onClick={() => onAction("rebuild", project.domain)}
-				/>
-				<div className="ml-auto flex items-center gap-1">
-					{detailsToggle}
-					{databaseButton}
-					{infoButton}
-					{menu}
-				</div>
+				{openButton}
+				{adminButton}
+				<div className="ml-auto flex items-center gap-1">{menu}</div>
 			</footer>
+			{cloneDialog}
 		</article>
+	);
+}
+
+// A row of controls above the card's site page link: the controls take clicks, the
+// row's empty space lets them through to the link.
+const LIFT =
+	"pointer-events-none relative [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_[role=menu]]:pointer-events-auto [&_[role=tooltip]]:pointer-events-auto [&_[title]]:pointer-events-auto";
+
+// The site type as a tile in the type's colors: its logo (one color, lib/typeLogos.js), or
+// its initials for a type without one.
+const TILE_SIZES = {
+	sm: { box: "h-8 w-8 rounded-lg text-[11px]", logo: "h-4 w-4" },
+	md: { box: "h-10 w-10 rounded-xl text-[13px]", logo: "h-7 w-7" },
+	lg: { box: "h-12 w-12 rounded-xl text-[15px]", logo: "h-6 w-6" },
+};
+
+function TypeTile({ type, status, size = "md" }) {
+	const logo = typeLogo(type);
+	const label = `${logo?.name || type || "site"} · ${status}`;
+	const sizes = TILE_SIZES[size] || TILE_SIZES.md;
+	return (
+		<span
+			role="img"
+			aria-label={label}
+			title={label}
+			className={`inline-flex shrink-0 items-center justify-center font-display font-semibold tracking-tight ${sizes.box} ${typeTone(type)}`}
+		>
+			{logo ? (
+				<svg viewBox="0 0 24 24" fill="currentColor" className={sizes.logo} aria-hidden="true">
+					<path d={logo.path} />
+				</svg>
+			) : (
+				typeInitials(type)
+			)}
+		</span>
 	);
 }
 
@@ -587,7 +605,29 @@ export function CardButton({ label, icon, tone = "", iconOnly = false, disabled,
 	);
 }
 
-function CardMenu({ waiting, deleting, onDelete, onDatabase }) {
+// A link styled like CardButton: Open, or Admin for types without one-click sign-in.
+// A stopped site's link asks first (onClick runs guardOpen), as the address link does.
+function CardLink({ label, url, iconOnly = false, onClick }) {
+	return (
+		<a
+			href={url}
+			target="_blank"
+			rel="noreferrer"
+			onClick={onClick}
+			title={iconOnly ? `${label}: ${url.replace(/^https?:\/\//, "")}` : url.replace(/^https?:\/\//, "")}
+			aria-label={iconOnly ? label : undefined}
+			className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-line text-[12px] font-semibold text-fg no-underline transition hover:border-accent/50 hover:text-accent ${
+				iconOnly ? "w-8" : "px-2.5"
+			}`}
+		>
+			<IconExternal className="h-3.5 w-3.5" />
+			{iconOnly ? null : label}
+		</a>
+	);
+}
+
+// The ⋯ menu: the actions used less often, and the site page's tabs.
+function CardMenu({ running, waiting, action, deleting, onRestart, onRebuild, onClone, cloneBlocked, onDatabase, onContainers, onSitePage, onDelete }) {
 	const [open, setOpen] = useState(false);
 	const root = useRef(null);
 
@@ -607,6 +647,30 @@ function CardMenu({ waiting, deleting, onDelete, onDatabase }) {
 		};
 	}, [open]);
 
+	function item(label, icon, handler, { disabled = false, danger = false, title = "" } = {}) {
+		if (!handler) return null;
+		return (
+			<button
+				type="button"
+				role="menuitem"
+				disabled={disabled}
+				title={title || undefined}
+				onClick={() => {
+					setOpen(false);
+					handler();
+				}}
+				className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-semibold disabled:pointer-events-none disabled:opacity-40 ${
+					danger ? "text-danger hover:bg-danger/10" : "text-fg hover:bg-fg/10"
+				}`}
+			>
+				{icon}
+				{label}
+			</button>
+		);
+	}
+
+	const busyIcon = action === "restart" || action === "rebuild" || action === "clone" || deleting;
+
 	return (
 		<div className="relative" ref={root}>
 			<button
@@ -618,42 +682,42 @@ function CardMenu({ waiting, deleting, onDelete, onDatabase }) {
 				onClick={() => setOpen((value) => !value)}
 				className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-fg/10 hover:text-fg"
 			>
-				{deleting ? <Spinner className="h-3.5 w-3.5" /> : <IconMore />}
+				{busyIcon ? <Spinner className="h-3.5 w-3.5" /> : <IconMore />}
 			</button>
 			{open ? (
 				<div
 					role="menu"
-					className="absolute bottom-[calc(100%+0.35rem)] right-0 z-40 min-w-[11rem] overflow-hidden rounded-xl border border-line bg-panel py-1 shadow-card"
+					className="absolute bottom-[calc(100%+0.35rem)] right-0 z-40 min-w-[13rem] overflow-hidden rounded-xl border border-line bg-panel py-1 shadow-card"
 				>
-					{onDatabase ? (
-						<button
-							type="button"
-							role="menuitem"
-							onClick={() => {
-								setOpen(false);
-								onDatabase();
-							}}
-							className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-semibold text-fg hover:bg-fg/10"
-						>
-							<IconDatabase />
-							Database tools
-						</button>
-					) : null}
-					<button
-						type="button"
-						role="menuitem"
-						disabled={waiting}
-						onClick={() => {
-							setOpen(false);
-							onDelete();
-						}}
-						className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-semibold text-danger hover:bg-danger/10 disabled:pointer-events-none disabled:opacity-40"
-					>
-						<IconTrash />
-						Delete
-					</button>
+					{item("Restart", <IconRestart />, onRestart, { disabled: !running || waiting })}
+					{item("Rebuild", <IconRebuild />, onRebuild, { disabled: waiting })}
+					{item("Clone…", <IconCopy className="h-4 w-4" />, onClone, { disabled: waiting || !!cloneBlocked, title: cloneBlocked })}
+					<div className="my-1 border-t border-line" />
+					{item("Database", <IconDatabase />, onDatabase)}
+					{item("Containers and logs", <IconContainers />, onContainers)}
+					{item("Site page", <IconPage />, onSitePage)}
+					<div className="my-1 border-t border-line" />
+					{item("Delete…", <IconTrash />, onDelete, { disabled: waiting, danger: true })}
 				</div>
 			) : null}
 		</div>
+	);
+}
+
+function IconContainers() {
+	return (
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+			<rect x="3" y="4" width="18" height="6" rx="1.5" />
+			<rect x="3" y="14" width="18" height="6" rx="1.5" />
+		</svg>
+	);
+}
+
+function IconPage() {
+	return (
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+			<rect x="4" y="3" width="16" height="18" rx="2" />
+			<path d="M8 8h8M8 12h8M8 16h5" strokeLinecap="round" />
+		</svg>
 	);
 }

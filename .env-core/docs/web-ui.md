@@ -35,9 +35,9 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 
 - Search sites, and narrow the list by status (All, Running, Stopped; Building and Archived appear when a site is in that state) and by type (pick any number in **Type**). While a filter is on, a line under the toolbar shows how many sites are hidden and lets you remove each filter. Filters are saved in the browser.
 - See live totals next to the title: sites running, containers up, CPU and memory. Hover CPU or memory for the last 5 minutes.
-- **Start / stop** starts or stops several sites at once; **View** groups the list by type and expands or collapses all cards
+- **Start / stop** starts or stops several sites at once; **View** groups the list by type
 - Start, restart, rebuild, stop, delete a project
-- Expand services, copy URLs (does not auto-open tabs)
+- Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
 - Toggle extra `/etc/hosts` names when the container can write the hosts file
 - Open container logs in Dozzle
 - Create a new project with **New site** (same types as the CLI). Work-in-progress types are listed only when `ENV_MODE=development` and are marked **dev**. Version fields list the published releases in `.env-core/data/catalog.json`. The Web UI refreshes that file once a day. Leave a field on Default to use the type’s default version. A version that is not in that file is rejected before Docker starts.
@@ -54,7 +54,7 @@ Containers that have nothing to do with docker-env (another project on its own n
 
 ### Database tools
 
-Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database** tab on their site page (`/?site=<name>&tab=database`). The **Database** button (cylinder icon) at the bottom of the card, **Database tools** in the card's **⋯** menu, and **Database tools** on the page's Overview all open it. It has three sections.
+Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database** tab on their site page (`/?site=<name>&tab=database`). **Database** in the card's **⋯** menu and **Database tools** on the page's Overview open it. It has three sections.
 
 **Backups**
 
@@ -100,7 +100,7 @@ How it works: the database gets a fresh backup first (so the site must be runnin
 
 ### Change a site's versions
 
-Each site has its own page: the **ⓘ** button on its card opens it (the address is `/?site=<name>`, with `&tab=<tab>` for a tab other than Overview). The header shows the site's status with **Admin**, **Open site**, **Start / Stop**, **Restart** and **Rebuild**. The tabs:
+Each site has its own page: click the site's name on its card, or **Site page** in the card's **⋯** menu (the address is `/?site=<name>`, with `&tab=<tab>` for a tab other than Overview). The header shows the site's status with **Admin**, **Open site**, **Start / Stop**, **Restart** and **Rebuild**. The tabs:
 
 - **Overview**: the versions (each with a picker, below), database, address, tools and folder.
 - **Database**: backups, restore, search and replace, and their activity (sites with a database, see [Database tools](#database-tools)).
