@@ -1,5 +1,6 @@
 #!/bin/bash
 
+unit_source "core/core_helpers.sh"
 unit_source "core/diagnostics.sh"
 unit_source "core/core_system_check.sh"
 

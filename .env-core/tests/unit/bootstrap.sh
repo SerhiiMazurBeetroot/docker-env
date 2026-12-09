@@ -30,6 +30,12 @@ mkdir -p "$DIR_DATA"
 export FILE_SETTINGS="$DIR_DATA/settings.log"
 export FILE_INSTANCES="$DIR_DATA/instances.json"
 
+# A command that does not exist is a test failure, not just a line on stderr: a helper
+# from a file the test did not load would otherwise pass unnoticed. run.sh copies stderr
+# here; unit_summary looks for "command not found" in it. (bash's
+# command_not_found_handle would be neater, but macOS ships bash 3.2 without it.)
+UNIT_STDERR="$UNIT_TMP/stderr.log"
+
 unit_source() {
 	local rel="$1"
 	# shellcheck disable=SC1090,SC1091

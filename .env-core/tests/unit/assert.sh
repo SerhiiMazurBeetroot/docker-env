@@ -82,6 +82,13 @@ assert_not_version_lt() {
 }
 
 unit_summary() {
+	local line
+	if [[ -s "${UNIT_STDERR:-}" ]]; then
+		while IFS= read -r line; do
+			TESTS_RUN=$((TESTS_RUN + 1))
+			unit_fail "command not found during a test (load the file that defines it with unit_source): ${line}"
+		done < <(grep -E ': command not found$' "$UNIT_STDERR" | sed -E 's/^.*: ([^:]+): command not found$/\1/' | sort -u)
+	fi
 	if [[ "$TESTS_FAILED" -eq 0 ]]; then
 		echo "OK — $TESTS_RUN unit assertions passed"
 		return 0

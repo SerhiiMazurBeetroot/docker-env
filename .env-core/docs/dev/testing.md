@@ -10,18 +10,27 @@ Shell unit tests, Web UI tests and lint, the Web UI page smokes, and the Docker 
 ./.env-core/tests/unit/run.sh
 ```
 
+The same tests on Linux, the way the Web UI container runs the CLI (bash 5 and GNU `stat`, `date`, `sed`, `find`, where macOS has bash 3.2 and the BSD tools):
+
+```bash
+./.env-core/tests/unit/run-linux.sh
+```
+
+It runs `run.sh` in a throwaway container from the Web UI image (start the Web UI once to build it). The project is mounted read-only, with no network and no Docker socket, so the tests can not change your sites. Run both before a change to shell scripts: a command can behave differently on the two systems without failing. For example, GNU `stat -f` prints a file system report instead of rejecting the macOS form, which is why file times go through `file_mtime` in `core_helpers.sh`.
+
 | File | Role |
 | --- | --- |
 | `bootstrap.sh` | Temp `DIR_DATA`, `TEST_RUNNING=1`, `unit_source` |
 | `assert.sh` | `assert_eq`, `assert_true`, `assert_false`, summary |
 | `run.sh` | Sources every `test_*.sh` and prints the summary |
+| `run-linux.sh` | Runs `run.sh` on Linux in the Web UI image |
 | `test_*.sh` | One area each |
 
 `bootstrap.sh` points `ENV_DIR` at the clone root (three levels above `tests/unit`). Assertions that expect a failure still print the script’s own error lines. That is normal.
 
 A failed assertion does not stop the run. Every `test_*.sh` runs and the summary counts all failures. Sourced scripts load `common.sh`, which turns `errexit` back on, so `unit_source` and `run.sh` turn it off again. Keep that if you change either file.
 
-Add a case by sourcing the script with `unit_source "path/under/sh/file.sh"` and calling `assert_*`. Keep tests free of menus, `read`, and `docker`.
+Add a case by sourcing the script with `unit_source "path/under/sh/file.sh"` and calling `assert_*`. Also source the files that define the helpers it calls (often `core/core_helpers.sh`): the real CLI loads every core file, a test loads only what it names. A "command not found" anywhere in the run counts as a failure in the summary, so a missing one shows up. Keep tests free of menus, `read`, and `docker`.
 
 A test that sets project globals (`PROJECT_DIR`, `DOMAIN_FULL`, `PROJECT_ROOT_DIR`) should clear them at the end, because every test file shares one shell. `test_site_root_guard.sh` is an example.
 
