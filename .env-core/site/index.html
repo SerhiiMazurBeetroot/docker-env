@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>docker-env</title>
+<meta name="claude:search" content="Landing page for docker-env, a free open-source tool that runs WordPress, Bedrock, PHP, Next.js, Directus and Elasticsearch projects locally in Docker. It shows the browser dashboard, the six stacks, what each site gets, a quick start with copyable commands and the terminal menu. Dark navy page with neon cyan, green and pink accents, like a developer tool's product site.">
+<meta name="description" content="Every stack you build, running locally in minutes. WordPress, Bedrock, PHP, Next.js, Directus and Elasticsearch in Docker, each with a trusted HTTPS address. Free and open source.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310151f'/%3E%3Crect x='7' y='7' width='5' height='18' rx='2' fill='%233ee0a2'/%3E%3Crect x='13.5' y='7' width='8' height='5' rx='1.8' fill='%238aa4ff'/%3E%3Crect x='13.5' y='13.5' width='11.5' height='5' rx='1.8' fill='%238aa4ff'/%3E%3Crect x='13.5' y='20' width='8' height='5' rx='1.8' fill='%238aa4ff'/%3E%3C/svg%3E">
+<style>
+/* VOICE occasion: a product site for developers, confident and exact
+   IDEA the page behaves like docker-env's own dashboard: same navy, neon status colours, cards with a status edge
+   PICTURE a working Sites dashboard drawn in HTML, four sample sites in four states, full width under the title
+   COLOUR navy #212946 ground, cyan #08f7fe lead, green #00ff41 for running, pink #fe53bb and yellow #f5d300 as states
+   TYPE Chakra Petch (the Web UI's display face) + Plus Jakarta Sans, JetBrains Mono for addresses and commands
+   LAYOUT laptop: title left, install command right, dashboard beneath across the width; phone: title, dashboard (two cards), command */
+:root{color-scheme:dark;--bg:#212946;--top:#1a2140;--panel:#252e52;--raised:#2c3660;--line:rgba(143,151,189,.2);--muted:#9aa2c6;--ink:#e6e8f2;--cyan:#08f7fe;--ok:#00ff41;--pink:#fe53bb;--warn:#f5d300;--blue:#8aa4ff;--stem:#3ee0a2}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--cyan)}
+img,svg{max-width:100%}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+h1,h2,h3{font-family:"Chakra Petch","Plus Jakarta Sans",sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(30px,4vw,44px)}
+h3{font-size:20px;letter-spacing:-.01em}
+p{margin:0}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--muted);font-size:17px;max-width:62ch}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--panel);transition:border-color .15s,box-shadow .15s}
+.btn:hover{border-color:rgba(8,247,254,.6)}
+.btn.primary{background:var(--cyan);color:#06222a;border-color:var(--cyan);box-shadow:0 0 24px -6px rgba(8,247,254,.7)}
+.btn.primary:hover{box-shadow:0 0 30px -4px rgba(8,247,254,.9)}
+.btn:focus-visible,.copy:focus-visible,nav a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+/* nav */
+.top{background:var(--top);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:20px;height:64px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
+.brand svg{width:30px;height:30px}
+nav .links{display:flex;gap:22px;margin-left:auto}
+nav .links a{color:var(--muted);text-decoration:none;font-size:15px;font-weight:600}
+nav .links a:hover{color:var(--ink)}
+nav .gh{height:38px;padding:0 14px;font-size:14px}
+/* hero */
+.hero{background:linear-gradient(var(--top),var(--bg) 70%);padding-bottom:clamp(40px,5vw,72px)}
+.hero-head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end}
+.hero h1{font-size:clamp(40px,5.6vw,68px);max-width:13ch}
+.hero .lede{margin-top:18px}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.install{background:#161c33;border:1px solid var(--line);border-radius:16px;padding:18px}
+.install p{color:var(--muted);font-size:14px}
+.cmd{display:flex;align-items:center;gap:10px;margin-top:10px;background:#0f1428;border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 14px}
+.cmd code{flex:1;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.cmd code b{color:var(--ok);font-weight:500}
+.copy{flex:none;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:600 12px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.copy:hover{color:var(--cyan);border-color:rgba(8,247,254,.5)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:13px;color:var(--muted)}
+.facts span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);margin-right:7px;vertical-align:2px}
+/* dashboard mockup */
+.app{margin-top:clamp(32px,4vw,52px);display:grid;grid-template-columns:200px minmax(0,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:0 30px 80px -40px rgba(8,247,254,.35)}
+.side{background:#1d2442;border-right:1px solid var(--line);padding:16px 12px;display:grid;align-content:start;gap:4px}
+.side .brand{font-size:16px;margin:0 6px 14px}
+.side .brand svg{width:26px;height:26px}
+.side span{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:9px;font-size:13px;color:var(--muted)}
+.side span.on{color:var(--ink);background:rgba(8,247,254,.08);box-shadow:inset 0 0 0 1px rgba(8,247,254,.45)}
+.side span.on i{font-style:normal;color:var(--cyan);font-size:11px}
+.main{padding:20px}
+.main-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.main-head h3{font-size:24px;margin-right:4px}
+.stat{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.stat b{color:var(--ink);font-weight:600}
+.stat.ok b{color:var(--ok)}
+.new{margin-left:auto;background:var(--cyan);color:#06222a;font-weight:700;font-size:13px;border-radius:10px;padding:7px 12px;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.card{position:relative;background:rgba(37,46,82,.9);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;display:grid;gap:10px;align-content:start}
+.card.run{border-color:rgba(0,255,65,.35);box-shadow:0 0 28px -14px rgba(0,255,65,.6)}
+.card.busy{border-color:rgba(245,211,0,.35);box-shadow:0 0 28px -12px rgba(245,211,0,.5)}
+.card::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:rgba(230,232,242,.15)}
+.card.run::before{background:var(--ok);box-shadow:0 0 10px rgba(0,255,65,.6)}
+.card.busy::before{background:var(--warn)}
+.card header{display:flex;gap:11px;align-items:flex-start}
+.tile{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px}
+.tile svg{width:20px;height:20px;fill:currentColor}
+.t-wp{background:rgba(33,117,155,.25);color:#7cc4e8}
+.t-bed{background:rgba(82,93,220,.25);color:#a9b0ff}
+.t-next{background:rgba(230,232,242,.1);color:#e6e8f2}
+.t-dir{background:rgba(102,68,255,.25);color:#b3a2ff}
+.t-php{background:rgba(119,123,180,.25);color:#b8bbf0}
+.t-es{background:rgba(0,85,113,.35);color:#5fd0f0}
+.card .name{font-weight:700;font-size:15px}
+.card .name i{font-style:normal;color:var(--muted);margin-left:4px}
+.card .addr{display:block;font-size:12px;color:var(--cyan);text-shadow:0 0 10px rgba(8,247,254,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.off .addr{color:var(--muted);text-shadow:none}
+.card .ver{font-size:11px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;font-size:12px}
+.row b{font-weight:700}
+.row span{color:var(--muted)}
+.metrics{display:flex;align-items:flex-end;gap:14px;font-size:12px}
+.metrics small{display:block;font-size:10px;color:var(--muted);letter-spacing:.06em}
+.metrics svg{flex:1;height:28px}
+.bar{height:3px;border-radius:3px;background:var(--raised);overflow:hidden}
+.bar i{display:block;height:100%;width:40%;background:var(--warn);box-shadow:0 0 10px var(--warn);animation:slide 1.4s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+.acts{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.acts span{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 9px;white-space:nowrap}
+.acts .stop{color:var(--pink);border-color:rgba(254,83,187,.5)}
+.acts .start{color:var(--ok);border-color:rgba(0,255,65,.45)}
+.acts .more{margin-left:auto;border:0;color:var(--muted)}
+.sample{margin-top:10px;font-size:13px;color:var(--muted)}
+/* stacks */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:36px}
+.stack{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px;align-content:start}
+.stack header{display:flex;align-items:center;gap:12px}
+.stack p{color:var(--muted);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12px;border:1px solid var(--line);border-radius:7px;padding:2px 8px;color:#cdd2eb;background:rgba(230,232,242,.04)}
+.stack code{font-size:12px;color:var(--cyan)}
+/* features */
+.alt{background:#1c2340;border-block:1px solid var(--line)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(28px,4vw,48px);border-top:1px solid var(--line)}
+.feat:first-of-type{border-top:0}
+.feat h3{font-size:clamp(22px,2.4vw,28px)}
+.feat p{color:var(--muted);margin-top:12px;max-width:52ch}
+.vis{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px}
+.proj{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:#1d2442;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.proj .tile{width:34px;height:34px;border-radius:10px}
+.proj .tile svg{width:17px;height:17px}
+.proj b{font-size:14px}
+.proj small{display:block;font-size:12px;color:var(--muted)}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pill.ok{color:var(--ok);background:rgba(0,255,65,.1)}
+.url{display:flex;align-items:center;gap:10px;background:#0f1428;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-size:14px}
+.url svg{flex:none;width:15px;height:15px;color:var(--ok)}
+.url span{color:var(--muted);margin-left:auto;font-size:12px;font-family:"Plus Jakarta Sans",sans-serif;white-space:nowrap}
+.route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.route .hub{grid-row:1/span 3;grid-column:2;align-self:stretch;display:grid;place-items:center;text-align:center;background:rgba(8,247,254,.08);border:1px solid rgba(8,247,254,.4);border-radius:14px;padding:12px;font-weight:700;font-size:13px;color:var(--cyan)}
+.route .hub small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.route .in{grid-column:1;font-size:12.5px;text-align:right;color:var(--ink)}
+.route .out{grid-column:3;font-size:12.5px;color:var(--muted)}
+.route .out b{color:var(--ok);font-weight:500}
+/* site page */
+.sitepage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start;margin-top:36px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs span{padding:8px 12px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs span.on{color:var(--ink);font-weight:700;border-color:var(--cyan)}
+.snap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.snap div{flex:1 1 14rem}
+.snap b{font-size:14px}
+.snap small{display:block;font-size:12px;color:var(--muted)}
+.snap .tag{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--muted);background:rgba(230,232,242,.07);border-radius:5px;padding:1px 6px;margin-left:6px}
+.snap .btn{height:32px;font-size:12px;padding:0 11px;border-radius:9px}
+.list{display:grid;gap:18px;margin:0;padding:0;list-style:none}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
+.list .dot{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(8,247,254,.1);color:var(--cyan)}
+.list .dot svg{width:17px;height:17px}
+.list b{display:block;font-size:16px}
+.list p{color:var(--muted);font-size:15px}
+/* terminal + start */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start;margin-top:36px}
+.steps{display:grid;gap:22px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid rgba(8,247,254,.5);color:var(--cyan);font:700 15px "Chakra Petch",sans-serif}
+.steps li>div>b{display:block;font-size:17px}
+.steps p{color:var(--muted);font-size:15px}
+.steps .cmd{margin-top:8px}
+.term{background:#0d1122;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.term .bar2{display:flex;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.term .bar2 i{width:10px;height:10px;border-radius:50%;background:var(--raised)}
+.term pre{margin:0;padding:16px 18px 20px;font:13.5px/1.75 "JetBrains Mono",monospace;color:#cdd2eb;overflow-x:auto}
+.c{color:var(--cyan)}.y{color:var(--warn)}.g{color:var(--ok)}.m{color:var(--muted)}
+.req{margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.req div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.req small{display:block;color:var(--muted);font-size:13px}
+/* end */
+.end{text-align:center;background:radial-gradient(60% 120% at 50% 0%,rgba(8,247,254,.12),transparent 70%),var(--bg)}
+.end h2{max-width:20ch;margin:0 auto}
+.end .lede{margin:16px auto 0}
+.end .ctas{justify-content:center}
+footer{border-top:1px solid var(--line);background:var(--top);font-size:14px;color:var(--muted)}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:28px}
+footer b{display:block;color:var(--ink);margin-bottom:8px;font-size:14px}
+footer a{color:var(--muted);text-decoration:none;display:block;padding:2px 0}
+footer a:hover{color:var(--cyan)}
+footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px;font-size:12.5px}
+@media (max-width:1080px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.app{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+@media (max-width:860px){nav .links{display:none}.hero-head,.feat,.sitepage,.split{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.feat .vis{order:2}}
+@media (max-width:860px){.hero .wrap{display:flex;flex-direction:column}.hero-head{display:contents}.hero-head>div:first-child{order:1}.app{order:2}.sample{order:3}.install{order:4;margin-top:24px}}
+@media (max-width:600px){.cards .card:nth-child(n+3){display:none}.cards{grid-template-columns:minmax(0,1fr)}.grid3,.req{grid-template-columns:minmax(0,1fr)}.main{padding:14px}.stat.hide{display:none}footer .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}footer .about{grid-column:1/-1}.route .in,.route .out{font-size:11.5px}}
+@media (prefers-reduced-motion:reduce){.bar i{animation:none;width:60%}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+<nav aria-label="Main">
+  <a class="brand" href="#top" aria-label="docker-env home"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>docker-env</a>
+  <div class="links"><a href="#stacks">Stacks</a><a href="#features">Features</a><a href="#site-page">Site page</a><a href="#start">Quick start</a><a href="https://github.com/SerhiiMazurBeetroot/docker-env/tree/master/.env-core/docs">Docs</a></div>
+  <a class="btn gh" href="https://github.com/SerhiiMazurBeetroot/docker-env"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.1 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a>
+</nav>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#10151f"/><rect x="7" y="7" width="5" height="18" rx="2" fill="#3ee0a2"/><rect x="13.5" y="7" width="8" height="5" rx="1.8" fill="#8aa4ff"/><rect x="13.5" y="13.5" width="11.5" height="5" rx="1.8" fill="#8aa4ff"/><rect x="13.5" y="20" width="8" height="5" rx="1.8" fill="#8aa4ff"/></symbol>
+    <symbol id="l-wp" viewBox="0 0 24 24"><path d="M21.469 6.825c.84 1.537 1.318 3.3 1.318 5.175 0 3.979-2.156 7.456-5.363 9.325l3.295-9.527c.615-1.54.82-2.771.82-3.864 0-.405-.026-.78-.07-1.11m-7.981.105c.647-.03 1.232-.105 1.232-.105.582-.075.514-.93-.067-.899 0 0-1.755.135-2.88.135-1.064 0-2.85-.15-2.85-.15-.585-.03-.661.855-.075.885 0 0 .54.061 1.125.09l1.68 4.605-2.37 7.08L5.354 6.9c.649-.03 1.234-.1 1.234-.1.585-.075.516-.93-.065-.896 0 0-1.746.138-2.874.138-.2 0-.438-.008-.69-.015C4.911 3.15 8.235 1.215 12 1.215c2.809 0 5.365 1.072 7.286 2.833-.046-.003-.091-.009-.141-.009-1.06 0-1.812.923-1.812 1.914 0 .89.513 1.643 1.06 2.531.411.72.89 1.643.89 2.977 0 .915-.354 1.994-.821 3.479l-1.075 3.585-3.9-11.61.001.014zM12 22.784c-1.059 0-2.081-.153-3.048-.437l3.237-9.406 3.315 9.087c.024.053.05.101.078.149-1.12.393-2.325.609-3.582.609M1.211 12c0-1.564.336-3.05.935-4.39L7.29 21.709C3.694 19.96 1.212 16.271 1.211 12M12 0C5.385 0 0 5.385 0 12s5.385 12 12 12 12-5.385 12-12S18.615 0 12 0"/></symbol>
+    <symbol id="l-bed" viewBox="0 0 24 24"><path d="M.4 0L0 .4v5.2l.343.343 11.314-1.886L12 4.4V8l11.52-1.92.48-.48V.4l-.4-.4zm.08 9.92L0 10.4v3.2l.343.343L12 12V8zM12 12v4l11.52-1.92.48-.48v-3.2l-.343-.343zM.48 17.92L0 18.4v5.2l.4.4h23.2l.4-.4v-5.2l-.343-.343-11.314 1.886L12 19.6V16L.48 17.92z"/></symbol>
+    <symbol id="l-php" viewBox="0 0 24 24"><path d="M7.01 10.207h-.944l-.515 2.648h.838c.556 0 .97-.105 1.242-.314.272-.21.455-.559.55-1.049.092-.47.05-.802-.124-.995-.175-.193-.523-.29-1.047-.29zM12 5.688C5.373 5.688 0 8.514 0 12s5.373 6.313 12 6.313S24 15.486 24 12c0-3.486-5.373-6.312-12-6.312zm-3.26 7.451c-.261.25-.575.438-.917.551-.336.108-.765.164-1.285.164H5.357l-.327 1.681H3.652l1.23-6.326h2.65c.797 0 1.378.209 1.744.628.366.418.476 1.002.33 1.752a2.836 2.836 0 0 1-.305.847c-.143.255-.33.49-.561.703zm4.024.715l.543-2.799c.063-.318.039-.536-.068-.651-.107-.116-.336-.174-.687-.174H11.46l-.704 3.625H9.388l1.23-6.327h1.367l-.327 1.682h1.218c.767 0 1.295.134 1.586.401s.378.7.263 1.299l-.572 2.944h-1.389zm7.597-2.265a2.782 2.782 0 0 1-.305.847c-.143.255-.33.49-.561.703a2.44 2.44 0 0 1-.917.551c-.336.108-.765.164-1.286.164h-1.18l-.327 1.682h-1.378l1.23-6.326h2.649c.797 0 1.378.209 1.744.628.366.417.477 1.001.331 1.751zM17.766 10.207h-.943l-.516 2.648h.838c.557 0 .971-.105 1.242-.314.272-.21.455-.559.551-1.049.092-.47.049-.802-.125-.995s-.524-.29-1.047-.29z"/></symbol>
+    <symbol id="l-next" viewBox="0 0 24 24"><path d="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z"/></symbol>
+    <symbol id="l-dir" viewBox="0 0 24 24"><path d="M19.187 13.909a1.74 1.74 0 0 1-.286-.092.657.657 0 0 1-.203-.139c.056-.488 0-.912.047-1.392.184-1.862 1.355-1.272 2.406-1.577.655-.184 1.31-.562 1.475-1.336a13.528 13.528 0 0 0-2.397-2.204c-2.85-2.028-6.574-2.84-9.958-2.277a5.113 5.113 0 0 0 2.238 2.074s-.917 0-1.703-.587c-.23.092-.692.274-.913.384a5.094 5.094 0 0 0 6.63.37c-.01.017-.185.285-.397 1.4-.47 2.38-1.826 2.195-3.504 1.596-3.485-1.264-5.403-.093-7.145-2.49-.507.286-.82.82-.82 1.402 0 .599.331 1.106.81 1.383.262-.348.38-.446.836-.446-.706.4-.79.75-1.094 1.718-.368 1.171-.212 2.37-1.936 2.683-.913.046-.894.664-1.226 1.586-.415 1.199-.968 1.678-2.047 2.812.443.535.904.6 1.374.406.968-.406 1.715-1.66 2.415-2.471.784-.904 2.665-.517 4.085-1.402.977-.599 1.457-1.41.811-2.784a2.72 2.72 0 0 1 .701 1.66c1.641-.213 3.836 1.788 5.836 2.12a3.574 3.574 0 0 1-.488-.82c-.23-.554-.304-1.06-.258-1.503.184 1.097 1.29 2.507 3.07 2.637.452.036.95-.019 1.466-.176.618-.184 1.19-.424 1.872-.295.507.093.977.35 1.272.784.443.645 1.41.784 1.844-.009-.977-2.554-3.67-2.72-4.813-3.015z"/></symbol>
+    <symbol id="l-es" viewBox="0 0 24 24"><path d="M13.394 0C8.683 0 4.609 2.716 2.644 6.667h15.641a4.77 4.77 0 0 0 3.073-1.11c.446-.375.864-.785 1.247-1.243l.001-.002A11.974 11.974 0 0 0 13.394 0zM1.804 8.889a12.009 12.009 0 0 0 0 6.222h14.7a3.111 3.111 0 1 0 0-6.222zm.84 8.444C4.61 21.283 8.684 24 13.395 24c3.701 0 7.011-1.677 9.212-4.312l-.001-.002a9.958 9.958 0 0 0-1.247-1.243 4.77 4.77 0 0 0-3.073-1.11z"/></symbol>
+  </defs>
+</svg>
+
+<main id="top">
+<section class="band hero">
+  <div class="wrap">
+    <div class="hero-head">
+      <div>
+        <h1>Every stack you build, running locally in minutes.</h1>
+        <p class="lede">WordPress, Bedrock, PHP, Next.js, Directus and Elasticsearch, each project in its own Docker containers. Click <b>New site</b> and docker-env sets up the containers, the database, a trusted HTTPS address such as <code>https://dev.blog.local</code>, and the hosts entry.</p>
+        <div class="ctas"><a class="btn primary" href="#start">Get started</a><a class="btn" href="https://github.com/SerhiiMazurBeetroot/docker-env">View on GitHub</a></div>
+      </div>
+      <div class="install">
+        <p>No PHP, MySQL or web server on your computer, and no version clashes between projects. Install it once:</p>
+        <div class="cmd"><code><b>$</b> git clone https://github.com/SerhiiMazurBeetroot/docker-env.git &amp;&amp; cd docker-env &amp;&amp; ./setup.sh</code><button class="copy" type="button" data-copy="git clone https://github.com/SerhiiMazurBeetroot/docker-env.git && cd docker-env && ./setup.sh">Copy</button></div>
+        <div class="facts"><span>Free and open source (MIT)</span><span>No account, no paid tier</span><span>macOS, Linux, Windows</span></div>
+      </div>
+    </div>
+
+    <div class="app" role="img" aria-label="The docker-env dashboard: four sample sites, two running, one building, one stopped, each with its address, versions, status, CPU and memory">
+      <div class="side">
+        <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>docker-env</span>
+        <span class="on">Sites <i>4</i></span><span>System</span><span>Activity</span><span>Docs</span><span>Updates</span><span>Settings</span>
+      </div>
+      <div class="main">
+        <div class="main-head">
+          <h3>Sites</h3>
+          <span class="stat ok"><b>2</b> of 4 running</span><span class="stat hide"><b>5</b> of 7 containers</span><span class="stat hide">CPU <b>3.4%</b></span><span class="stat hide">Memory <b>612 MB</b></span>
+          <span class="new">+ New site</span>
+        </div>
+        <div class="cards">
+          <div class="card run">
+            <header><span class="tile t-wp"><svg><use href="#l-wp"/></svg></span><div><span class="name">blog<i>›</i></span><span class="addr mono">dev.blog.local ↗</span><span class="ver mono">7.1.5 · PHP 8.4</span></div></header>
+            <div class="row"><b style="color:var(--ok)">Running</b><span class="mono">3/3 containers</span></div>
+            <div class="metrics"><div><small>CPU</small><span class="mono">1.2%</span></div><div><small>MEM</small><span class="mono">214 MB</span></div><svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 L14 20 L28 21 L42 15 L56 17 L70 11 L84 13 L100 8" fill="none" stroke="#08f7fe" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+            <div class="acts"><span class="stop">■ Stop</span><span>Open</span><span>Admin</span><span class="more">⋯</span></div>
+          </div>
+          <div class="card run">
+            <header><span class="tile t-bed"><svg><use href="#l-bed"/></svg></span><div><span class="name">shop<i>›</i></span><span class="addr mono">dev.shop.local ↗</span><span class="ver mono">PHP 8.3</span></div></header>
+            <div class="row"><b style="color:var(--ok)">Running</b><span class="mono">2/2 containers</span></div>
+            <div class="metrics"><div><small>CPU</small><span class="mono">2.2%</span></div><div><small>MEM</small><span class="mono">398 MB</span></div><svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 L14 14 L28 10 L42 16 L56 13 L70 18 L84 15 L100 19" fill="none" stroke="#fe53bb" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+            <div class="acts"><span class="stop">■ Stop</span><span>Open</span><span>Admin</span><span class="more">⋯</span></div>
+          </div>
+          <div class="card busy">
+            <header><span class="tile t-next"><svg><use href="#l-next"/></svg></span><div><span class="name">storefront<i>›</i></span><span class="addr mono">dev.storefront.local ↗</span><span class="ver mono">16.2 · Node.js 24</span></div></header>
+            <div class="row"><b style="color:var(--warn)">Building</b><span class="mono">0/1 containers</span></div>
+            <div class="bar"><i></i></div>
+            <div class="acts"><span>Open</span><span class="more">⋯</span></div>
+          </div>
+          <div class="card off">
+            <header><span class="tile t-dir"><svg><use href="#l-dir"/></svg></span><div><span class="name">cms<i>›</i></span><span class="addr mono">dev.cms.local ↗</span><span class="ver mono">11.6</span></div></header>
+            <div class="row"><b style="color:var(--muted)">Stopped</b><span class="mono">0/2 containers</span></div>
+            <div class="acts"><span class="start">▶ Start</span><span>Open</span><span>Admin</span><span class="more">⋯</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="sample">The dashboard at http://127.0.0.1:7777, with sample sites. The same scripts run from the <code>docker-env</code> terminal menu.</p>
+  </div>
+</section>
+
+<section class="band" id="stacks">
+  <div class="wrap">
+    <h2>Six stacks, each with its tools</h2>
+    <p class="lede" style="margin-top:14px">Pick a type and a short name. The site comes up with its database and admin tools already wired, on its own addresses.</p>
+    <div class="grid3">
+      <article class="stack"><header><span class="tile t-wp"><svg><use href="#l-wp"/></svg></span><h3>WordPress</h3></header><p>A fresh install or your theme, with multisite if you want it.</p><div class="chips"><span>PHP</span><span>MariaDB</span><span>phpMyAdmin</span><span>Mailhog</span><span>Composer</span></div><code>https://dev.blog.local</code></article>
+      <article class="stack"><header><span class="tile t-bed"><svg><use href="#l-bed"/></svg></span><h3>Bedrock</h3></header><p>The Roots layout with Composer-managed WordPress.</p><div class="chips"><span>PHP</span><span>MariaDB</span><span>phpMyAdmin</span><span>Mailhog</span><span>Composer</span></div><code>https://dev.shop.local</code></article>
+      <article class="stack"><header><span class="tile t-php"><svg><use href="#l-php"/></svg></span><h3>PHP</h3></header><p>A plain app container for any PHP project, at the version it needs.</p><div class="chips"><span>PHP</span><span>Nginx</span></div><code>https://dev.api.local</code></article>
+      <article class="stack"><header><span class="tile t-next"><svg><use href="#l-next"/></svg></span><h3>Next.js</h3></header><p>Created at the version you pick, in Docker or from a local folder.</p><div class="chips"><span>Node.js</span><span>Next.js</span></div><code>https://dev.storefront.local</code></article>
+      <article class="stack"><header><span class="tile t-dir"><svg><use href="#l-dir"/></svg></span><h3>Directus</h3></header><p>A headless CMS with its own PostgreSQL database.</p><div class="chips"><span>Directus</span><span>PostgreSQL</span><span>pgAdmin</span></div><code>https://dev.cms.local</code></article>
+      <article class="stack"><header><span class="tile t-es"><svg><use href="#l-es"/></svg></span><h3>Elastic Stack</h3></header><p>Search and logs to develop against, with Kibana to look inside.</p><div class="chips"><span>Elasticsearch</span><span>Kibana</span><span>Logstash</span></div><code>https://dev.search.elastic</code></article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="features">
+  <div class="wrap">
+    <h2>What you get</h2>
+    <div class="feat">
+      <div><h3>Every project on its own</h3><p>Each site runs in its own containers with its own PHP, Node or database version, so one project's upgrade never breaks another. Change a version later from the site's page: it backs up, rebuilds, and rolls back if the new one does not start.</p></div>
+      <div class="vis">
+        <div class="proj"><span class="tile t-wp"><svg><use href="#l-wp"/></svg></span><div><b>blog</b><small class="mono">WordPress 7.1.5 · PHP 8.4 · MariaDB 11</small></div><span class="pill ok">running</span></div>
+        <div class="proj"><span class="tile t-wp"><svg><use href="#l-wp"/></svg></span><div><b>old-client</b><small class="mono">WordPress 5.9 · PHP 7.4 · MariaDB 10.6</small></div><span class="pill ok">running</span></div>
+        <div class="proj"><span class="tile t-next"><svg><use href="#l-next"/></svg></span><div><b>storefront</b><small class="mono">Next.js 16.2 · Node.js 24</small></div><span class="pill ok">running</span></div>
+      </div>
+    </div>
+    <div class="feat">
+      <div><h3>HTTPS that just works</h3><p>Every site gets a local address with a trusted certificate, and so do its tools. Trust the local certificate authority once and the browser shows no warnings.</p></div>
+      <div class="vis">
+        <div class="url mono"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9h-2Zm-8-2a3 3 0 0 1 6 0v2H9V7Z"/></svg>https://dev.blog.local<span>site</span></div>
+        <div class="url mono"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9h-2Zm-8-2a3 3 0 0 1 6 0v2H9V7Z"/></svg>https://dev.blog.local.phpmyadmin<span>database</span></div>
+        <div class="url mono"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9h-2Zm-8-2a3 3 0 0 1 6 0v2H9V7Z"/></svg>https://dev.blog.local.mail<span>mail catcher</span></div>
+      </div>
+    </div>
+    <div class="feat">
+      <div><h3>No port juggling</h3><p>One shared Nginx proxy routes each address to its site, so nothing fights over port 80 or 3000. Live logs for every container are in Dozzle at <code>127.0.0.1:7007</code>.</p></div>
+      <div class="vis">
+        <div class="route">
+          <div class="hub">nginx-proxy<small>443 · 8080</small></div>
+          <span class="in mono">dev.blog.local</span><span class="out mono"><b>●</b> blog-wordpress</span>
+          <span class="in mono">dev.shop.local</span><span class="out mono"><b>●</b> shop-php</span>
+          <span class="in mono">dev.cms.local</span><span class="out mono"><b>●</b> cms-directus</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="site-page">
+  <div class="wrap">
+    <h2>Each site has a page for the daily work</h2>
+    <p class="lede" style="margin-top:14px">Click a card to open it: versions, database, snapshots, containers and settings, without opening a terminal.</p>
+    <div class="sitepage">
+      <div class="vis" role="img" aria-label="A site page on its Snapshots tab, listing three snapshots with Restore buttons">
+        <div class="proj" style="background:none;border:0;padding:0"><span class="tile t-wp"><svg><use href="#l-wp"/></svg></span><div><b style="font-size:18px">blog</b><small class="mono" style="color:var(--cyan)">dev.blog.local ↗</small></div><span class="pill ok">running</span></div>
+        <div class="tabs"><span>Overview</span><span>Database</span><span class="on">Snapshots</span><span>Containers</span><span>Settings</span></div>
+        <div class="snap"><div><b>before plugin update</b><small class="mono">Dec 9, 14:05 · 41.2 MB · wp-content + database</small></div><span class="btn">Restore</span></div>
+        <div class="snap"><div><b>Before restoring launch day</b><span class="tag">AUTOMATIC</span><small class="mono">Dec 8, 18:40 · 40.7 MB · wp-content + database</small></div><span class="btn">Restore</span></div>
+        <div class="snap" style="border:0"><div><b>launch day</b><small class="mono">Dec 2, 09:12 · 38.9 MB · wp-content + database</small></div><span class="btn">Restore</span></div>
+      </div>
+      <ul class="list">
+        <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></span><div><b>Snapshots</b><p>Save the files and database before a risky change, and go back in seconds. A restore saves the current state first, so it can be undone too.</p></div></li>
+        <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><div><b>Database tools</b><p>Back up, restore a <code>.sql</code>, <code>.sql.gz</code> or Postgres <code>.dump</code>, and search and replace an address across the database.</p></div></li>
+        <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><div><b>Clone</b><p>A copy of a site with its own name and address: same versions, copied files and database.</p></div></li>
+        <li><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span><div><b>One-click WP Admin</b><p>Admin opens wp-admin already signed in, through a one-time link that expires in 60 seconds.</p></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="start">
+  <div class="wrap">
+    <h2>Quick start</h2>
+    <p class="lede" style="margin-top:14px">Four steps, about ten minutes the first time. Every step after the first also works from the dashboard.</p>
+    <div class="split">
+      <ol class="steps">
+        <li><div><b>Install</b><p>From the repository folder. This adds a <code>docker-env</code> command to your shell.</p><div class="cmd"><code><b>$</b> ./setup.sh</code><button class="copy" type="button" data-copy="./setup.sh">Copy</button></div></div></li>
+        <li><div><b>Start the proxy</b><p>In the menu choose <b>System → Nginx proxy → Start</b>. It starts Nginx, mkcert, Dozzle and the dashboard.</p></div></li>
+        <li><div><b>Trust the certificate</b><p>Once, so browsers accept your local HTTPS sites. <a href="https://github.com/SerhiiMazurBeetroot/docker-env/blob/master/.env-core/docs/system.md#trust-the-local-ca">How to trust the local CA</a></p></div></li>
+        <li><div><b>Create a site</b><p>Choose <b>New site</b>, or skip the menu:</p><div class="cmd"><code><b>$</b> docker-env create --type wordpress --name blog</code><button class="copy" type="button" data-copy="docker-env create --type wordpress --name blog">Copy</button></div><p style="margin-top:8px">Then open <code>https://dev.blog.local</code>.</p></div></li>
+      </ol>
+      <div>
+        <div class="term" role="img" aria-label="The docker-env terminal menu">
+          <div class="bar2"><i></i><i></i><i></i></div>
+<pre><span class="m">$</span> docker-env
+<span class="c">=======================</span>
+<span class="y">[0]</span> Exit
+<span class="g">[1]</span> System
+<span class="g">[2]</span> New site
+<span class="g">[3]</span> Sites
+<span class="c">[4]</span> Helpers
+<span class="y">Please select one of:</span> 3
+
+<span class="c">==== blog · WordPress · running ====</span>
+<span class="g">https://dev.blog.local</span>
+<span class="y">[0]</span> Sites
+<span class="g">[1]</span> Open site
+<span class="g">[2]</span> Stop
+<span class="g">[3]</span> Shell
+<span class="g">[4]</span> Database
+<span class="g">[5]</span> WordPress        <span class="c">composer, multisite</span>
+<span class="g">[6]</span> More             <span class="c">restart, git, archive, remove</span></pre>
+        </div>
+        <div class="req">
+          <div><b>Docker</b><small>20.10+ with Compose v2</small></div>
+          <div><b>jq</b><small>any version</small></div>
+          <div><b>Node.js</b><small>a current LTS</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band end">
+  <div class="wrap">
+    <h2>Stop installing stacks. Start building on them.</h2>
+    <p class="lede">docker-env is free and open source under the MIT license. No account and no paid tier.</p>
+    <div class="ctas"><a class="btn primary" href="https://github.com/SerhiiMazurBeetroot/docker-env">Get docker-env on GitHub</a><a class="btn" href="https://github.com/SerhiiMazurBeetroot/docker-env/blob/master/.env-core/docs/getting-started.md">Read the guide</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="band" style="padding-block:40px">
+  <div class="wrap">
+    <div class="about"><a class="brand" href="#top" style="display:flex;margin-bottom:10px;color:var(--ink)"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>docker-env</a><p>Local WordPress, Bedrock, PHP, Next.js, Directus and Elasticsearch sites in Docker. Built on nginx-proxy, mkcert-for-nginx-proxy and Dozzle.</p></div>
+    <div><b>Guides</b><a href="https://github.com/SerhiiMazurBeetroot/docker-env/blob/master/.env-core/docs/getting-started.md">Getting started</a><a href="https://github.com/SerhiiMazurBeetroot/docker-env/blob/master/.env-core/docs/web-ui.md">Web UI</a><a href="https://github.com/SerhiiMazurBeetroot/docker-env/blob/master/.env-core/docs/system.md">System services</a><a href="https://github.com/SerhiiMazurBeetroot/docker-env/blob/master/.env-core/docs/troubleshooting.md">Troubleshooting</a></div>
+    <div><b>Project</b><a href="https://github.com/SerhiiMazurBeetroot/docker-env">Source code</a><a href="https://github.com/SerhiiMazurBeetroot/docker-env/releases">Releases</a><a href="https://github.com/SerhiiMazurBeetroot/docker-env/issues">Report an issue</a><a href="https://github.com/SerhiiMazurBeetroot/docker-env/blob/master/LICENSE">MIT license</a></div>
+    <p class="legal">docker-env is an independent project, not affiliated with or endorsed by Docker, Inc. Docker is a trademark or registered trademark of Docker, Inc. Other product names and logos belong to their owners.</p>
+  </div>
+</footer>
+
+<script>
+{
+  for (const button of document.querySelectorAll(".copy")) {
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Select it";
+      }
+      setTimeout(() => { button.textContent = "Copy"; }, 1500);
+    });
+  }
+}
+</script>
+</body>
+</html>
