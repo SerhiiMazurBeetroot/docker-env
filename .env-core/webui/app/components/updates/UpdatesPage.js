@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import AppShell from "../layout/AppShell";
 import { Spinner, IconRestart } from "../ui/Icons";
 import DevBadge from "../ui/DevBadge";
+import PageHeader from "../ui/PageHeader";
 
 // Order and wording of the groups written by updates_check.sh.
 const GROUPS = [
@@ -23,7 +24,13 @@ const TONES = {
 		text: "text-accent",
 		box: "border-accent/30 bg-accent/[0.05]",
 	},
-	warn: { pill: "bg-warn/12 text-warn", dot: "bg-warn", stripe: "rgb(var(--warn))", text: "text-warn", box: "border-warn/30 bg-warn/[0.06]" },
+	warn: {
+		pill: "bg-warn/12 text-warn",
+		dot: "bg-warn",
+		stripe: "rgb(var(--warn))",
+		text: "text-warn",
+		box: "border-warn/30 bg-warn/[0.06]",
+	},
 	danger: {
 		pill: "bg-danger/12 text-danger",
 		dot: "bg-danger",
@@ -31,7 +38,13 @@ const TONES = {
 		text: "text-danger",
 		box: "border-danger/30 bg-danger/[0.06]",
 	},
-	muted: { pill: "bg-fg/10 text-muted", dot: "bg-muted", stripe: "rgb(var(--muted) / 0.45)", text: "text-muted", box: "border-line bg-fg/[0.03]" },
+	muted: {
+		pill: "bg-fg/10 text-muted",
+		dot: "bg-muted",
+		stripe: "rgb(var(--muted) / 0.45)",
+		text: "text-muted",
+		box: "border-line bg-fg/[0.03]",
+	},
 };
 
 const STATUS = {
@@ -99,35 +112,27 @@ export default function UpdatesPage({ enabled }) {
 	return (
 		<AppShell active="updates">
 			<main className="w-full max-w-5xl px-4 py-6 sm:px-8">
-				<p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-					docker-env / developer
-				</p>
-				<div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-					<div>
-						<h2 className="m-0 flex items-center gap-2.5 font-display text-3xl font-semibold">
-							Updates
-							<DevBadge className="text-[11px] leading-[18px]" />
-						</h2>
-						<p className="mt-2 text-sm text-muted">
-							What the repo pins, what is running, and what is published. Nothing here changes a pin or pulls an image.
-						</p>
-					</div>
+				<PageHeader eyebrow="Developer" title="Updates" badge={<DevBadge className="text-[11px] leading-[18px]" />}>
 					{enabled ? (
 						<button
 							type="button"
 							onClick={checkNow}
 							disabled={checking}
-							className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+							className="ml-auto inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
 						>
 							{checking ? <Spinner className="h-4 w-4" /> : <IconRestart />}
 							{checking ? "Checking…" : "Check now"}
 						</button>
 					) : null}
-				</div>
+				</PageHeader>
+				<p className="m-0 mb-4 text-sm text-muted">
+					What the repo pins, what is running, and what is published. Nothing here changes a pin or pulls an image.
+				</p>
 
 				{!enabled ? (
 					<Notice>
-						This page is a developer tool. Set <code className="font-mono">ENV_MODE=development</code> in <code className="font-mono">.env-core/data/settings.log</code> to use it.
+						This page is a developer tool. Set <code className="font-mono">ENV_MODE=development</code> in{" "}
+						<code className="font-mono">.env-core/data/settings.log</code> to use it.
 					</Notice>
 				) : (
 					<>
@@ -154,9 +159,7 @@ export default function UpdatesPage({ enabled }) {
 								<span className="font-medium text-fg">Check now</span>.
 							</Notice>
 						) : (
-							GROUPS.map((group) => (
-								<Group key={group.id} group={group} items={data.items.filter((item) => item.group === group.id)} />
-							))
+							GROUPS.map((group) => <Group key={group.id} group={group} items={data.items.filter((item) => item.group === group.id)} />)
 						)}
 					</>
 				)}
@@ -233,7 +236,9 @@ function versionFlow(item) {
 }
 
 function majorOf(version) {
-	const match = String(version).replace(/^v/, "").match(/^(\d+)/);
+	const match = String(version)
+		.replace(/^v/, "")
+		.match(/^(\d+)/);
 	return match ? Number(match[1]) : -1;
 }
 
@@ -290,7 +295,9 @@ function Row({ item }) {
 					{beyond ? <span className="font-sans text-xs text-muted">newest {beyond}</span> : null}
 				</div>
 
-				<span className={`inline-flex items-center gap-1.5 justify-self-start rounded-full px-2.5 py-1 text-xs font-semibold sm:justify-self-end ${tone.pill}`}>
+				<span
+					className={`inline-flex items-center gap-1.5 justify-self-start rounded-full px-2.5 py-1 text-xs font-semibold sm:justify-self-end ${tone.pill}`}
+				>
 					<span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
 					{status.label}
 				</span>
@@ -340,8 +347,6 @@ function Notice({ tone = "", children }) {
 		warn: "border-warn/40 bg-warn/[0.06]",
 	};
 	return (
-		<div className={`mt-6 rounded-2xl border px-4 py-3 text-sm text-muted ${tones[tone] || "border-line bg-panel/90"}`}>
-			{children}
-		</div>
+		<div className={`mt-6 rounded-2xl border px-4 py-3 text-sm text-muted ${tones[tone] || "border-line bg-panel/90"}`}>{children}</div>
 	);
 }
