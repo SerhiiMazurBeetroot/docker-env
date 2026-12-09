@@ -191,3 +191,24 @@ export function IconGlobe({ className = "h-3.5 w-3.5" }) {
 		</svg>
 	);
 }
+
+// Snapshots: a camera.
+export function IconCamera({ className = "h-4 w-4" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+			<path d="M2.5 5.5A1.2 1.2 0 0 1 3.7 4.3h1.6l1-1.5h3.4l1 1.5h1.6a1.2 1.2 0 0 1 1.2 1.2v6.3a1.2 1.2 0 0 1-1.2 1.2H3.7a1.2 1.2 0 0 1-1.2-1.2Z" />
+			<circle cx="8" cy="8.6" r="2.3" />
+		</svg>
+	);
+}
+
+// Containers: stacked layers.
+export function IconLayers({ className = "h-4 w-4" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden>
+			<path d="M8 2.5 13.5 5.3 8 8.1 2.5 5.3Z" />
+			<path d="m2.5 8 5.5 2.8L13.5 8" />
+			<path d="m2.5 10.7 5.5 2.8 5.5-2.8" />
+		</svg>
+	);
+}

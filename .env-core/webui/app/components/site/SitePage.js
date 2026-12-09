@@ -1,18 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CLONE_TYPES } from "../../lib/clone";
-import { projectHasDatabase, projectKind, projectUrls, typeTone, URL_LABELS } from "../../lib/projects";
+import { projectHasDatabase, projectKind, projectUrls, URL_LABELS, versionMeta } from "../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
-import { CardButton } from "../dashboard/SiteCard";
+import { Metric, STRIPE, TypeTile } from "../dashboard/SiteCard";
+import GlowChart from "../ui/GlowChart";
+import { typeLogo } from "../../lib/typeLogos";
 import DatabaseTools, { databaseLabel, useDatabaseInfo } from "./DatabaseTools";
-import { IconChevron, IconCopy, IconCheck, IconDatabase, IconExternal, IconPlay, IconRebuild, IconRestart, IconStop, Spinner } from "../ui/Icons";
+import {
+	IconCamera,
+	IconChevron,
+	IconCopy,
+	IconCheck,
+	IconDatabase,
+	IconExternal,
+	IconLayers,
+	IconMore,
+	IconPlay,
+	IconRebuild,
+	IconRestart,
+	IconStop,
+	IconTrash,
+	Spinner,
+} from "../ui/Icons";
 import AdminLoginButton from "./AdminLoginButton";
 import CloneDialog from "./CloneDialog";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
 import SiteSnapshots from "./SiteSnapshots";
+import SectionMenu, { SectionLayout } from "../ui/SectionMenu";
 import { ShareBanner, ShareButton } from "./SiteShare";
 import { SNAPSHOT_TYPES } from "../../lib/snapshots";
 import useSiteDetail from "./useSiteDetail";
@@ -26,7 +44,6 @@ const LED = {
 	unhealthy: "bg-danger",
 	stopped: "bg-muted/60",
 };
-const STATUS_TEXT = { running: "text-ok", unhealthy: "text-danger", stopped: "text-muted" };
 
 /*
  * One site on its own page (/?site=<name>&tab=<tab>): the header with its status and main
@@ -39,8 +56,16 @@ const STATUS_TEXT = { running: "text-ok", unhealthy: "text-danger", stopped: "te
  */
 const TABS = [
 	{ id: "overview", label: "Overview" },
-	{ id: "database", label: "Database", when: (project) => projectHasDatabase(project) },
-	{ id: "snapshots", label: "Snapshots", when: (project) => SNAPSHOT_TYPES.has(project.type) },
+	{
+		id: "database",
+		label: "Database",
+		when: (project) => projectHasDatabase(project),
+	},
+	{
+		id: "snapshots",
+		label: "Snapshots",
+		when: (project) => SNAPSHOT_TYPES.has(project.type),
+	},
 	{ id: "containers", label: "Containers" },
 	{ id: "settings", label: "Settings" },
 ];
@@ -67,60 +92,109 @@ export default function SitePage(props) {
 	return <SiteView key={project.domain} {...props} />;
 }
 
-function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, onHosts, onLogs, onServiceAction, onDelete, onClone, onSnapshot, onShare, taken, logContainer, dozzleBase, database }) {
+function SiteView({
+	project,
+	tab,
+	onTab,
+	busy,
+	pending,
+	onAction,
+	onVersions,
+	onHosts,
+	onLogs,
+	onServiceAction,
+	onDelete,
+	onClone,
+	onSnapshot,
+	onShare,
+	history,
+	taken,
+	logContainer,
+	dozzleBase,
+	database,
+}) {
 	const { detail, error } = useSiteDetail(project.domain);
 	const tabs = TABS.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
 
 	return (
-		<div className="grid gap-5">
-			<SiteHeader project={project} busy={busy} pending={pending} onAction={onAction} onClone={onClone} onShare={onShare} taken={taken} />
+		<div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+			<SiteHeader
+				project={project}
+				busy={busy}
+				pending={pending}
+				onAction={onAction}
+				onClone={onClone}
+				onShare={onShare}
+				onTab={onTab}
+				onDelete={onDelete}
+				taken={taken}
+			/>
 			<ShareBanner project={project} busy={busy[project.domain]} onShare={onShare} />
-			{tabs.length > 1 ? (
-				<nav className="flex gap-1 border-b border-line" aria-label="Site sections">
-					{tabs.map((item) => (
-						<button
-							key={item.id}
-							type="button"
-							onClick={() => onTab(item.id)}
-							aria-current={item.id === current ? "page" : undefined}
-							className={`-mb-px border-b-2 px-3 py-2 text-sm transition ${
-								item.id === current ? "border-accent font-semibold text-fg" : "border-transparent text-muted hover:text-fg"
-							}`}
-						>
-							{item.label}
-						</button>
-					))}
-				</nav>
-			) : null}
-			{current === "overview" ? (
-				<SiteOverview project={project} detail={detail} busy={busy} onVersions={onVersions} onDatabase={() => onTab("database")} onHosts={onHosts} />
-			) : null}
-			{current === "database" ? (
-				<DatabaseTools
-					domain={project.domain}
-					activity={database.activity}
-					onActivity={database.onActivity}
-					onRun={database.onRun}
-					log={database.log}
-				/>
-			) : null}
-			{current === "snapshots" ? <SiteSnapshots project={project} busy={busy} onRun={onSnapshot} /> : null}
-			{current === "containers" ? (
-				<SiteContainers
-					project={project}
-					detail={detail}
-					busy={busy}
-					pending={pending}
-					logContainer={logContainer}
-					dozzleBase={dozzleBase}
-					onLogs={onLogs}
-					onServiceAction={onServiceAction}
-				/>
-			) : null}
-			{current === "settings" ? (
-				<SiteSettings project={project} detail={detail} error={error} deleting={busy[project.domain] === "delete"} onDelete={onDelete} />
-			) : null}
+			<SectionLayout
+				menu={
+					<SectionMenu
+						label="Site sections"
+						current={current}
+						items={tabs.map((item) => ({
+							id: item.id,
+							label: item.label,
+							onClick: () => onTab(item.id),
+							count:
+								item.id === "containers" && project.services?.length
+									? `${project.services.filter((service) => service.running).length}/${project.services.length}`
+									: "",
+						}))}
+					/>
+				}
+			>
+				<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+					<div className="min-w-0">
+						{current === "overview" ? (
+							<SiteOverview project={project} detail={detail} busy={busy} onVersions={onVersions} onHosts={onHosts} />
+						) : null}
+						{current === "database" ? (
+							<DatabaseTools
+								domain={project.domain}
+								activity={database.activity}
+								onActivity={database.onActivity}
+								onRun={database.onRun}
+								log={database.log}
+							/>
+						) : null}
+						{current === "snapshots" ? <SiteSnapshots project={project} busy={busy} onRun={onSnapshot} /> : null}
+						{current === "containers" ? (
+							<SiteContainers
+								project={project}
+								detail={detail}
+								busy={busy}
+								pending={pending}
+								logContainer={logContainer}
+								dozzleBase={dozzleBase}
+								onLogs={onLogs}
+								onServiceAction={onServiceAction}
+							/>
+						) : null}
+						{current === "settings" ? (
+							<SiteSettings
+								project={project}
+								detail={detail}
+								error={error}
+								deleting={busy[project.domain] === "delete"}
+								onDelete={onDelete}
+							/>
+						) : null}
+					</div>
+					{/* Beside every section on wide screens; on narrower ones only under the Overview. */}
+					<SiteSidebar
+						project={project}
+						history={history}
+						current={current}
+						onTab={onTab}
+						className={current === "overview" ? "" : "hidden xl:grid"}
+					/>
+				</div>
+			</SectionLayout>
 		</div>
 	);
 }
@@ -133,7 +207,7 @@ function BackLink() {
 	);
 }
 
-function SiteHeader({ project, busy, pending, onAction, onClone, onShare, taken }) {
+function SiteHeader({ project, busy, pending, onAction, onClone, onShare, onTab, onDelete, taken }) {
 	const [cloning, setCloning] = useState(false);
 	const action = busy[project.domain];
 	const expect = pending[project.domain];
@@ -144,70 +218,158 @@ function SiteHeader({ project, busy, pending, onAction, onClone, onShare, taken 
 	const running = !!project.running;
 	const urls = projectUrls(project);
 	const admin = urls.find((item) => item.key === "DOMAIN_ADMIN");
+	// The cards leave the type's own version unlabelled (their tile shows the type); here it reads "WordPress 7.1.5".
+	const rawMeta = versionMeta(project.type, project.versions);
+	const meta = /^\d/.test(rawMeta) ? `${typeLogo(project.type)?.name || project.type} ${rawMeta}` : rawMeta;
+	const canClone = CLONE_TYPES.has(project.type) && !!onClone;
+	const cloneBlocked = projectHasDatabase(project) && !running ? "Start the site first: its database is copied into the clone" : "";
+	const starting = action === "start" || (waiting && expect === "running" && !action);
 
 	return (
-		<header className="grid gap-3">
+		<header className="grid grid-cols-[minmax(0,1fr)] gap-3">
 			<BackLink />
-			<div className="flex flex-wrap items-start justify-between gap-4">
-				<div className="min-w-0">
-					<div className="flex flex-wrap items-center gap-2.5">
-						<span className={`led shrink-0 ${LED[kind] || LED.stopped}`} />
-						<h2 className="m-0 truncate font-display text-3xl font-semibold">{project.domain}</h2>
-						<span className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium ${typeTone(project.type)}`}>{project.type || "site"}</span>
-						<span className={`text-sm font-semibold capitalize ${STATUS_TEXT[kind] || "text-warn"}`}>{status}</span>
+			<div className="relative min-w-0 rounded-2xl border border-line bg-panel/90 py-4 pl-5 pr-4">
+				{/* The status edge, as on the dashboard cards. */}
+				<span aria-hidden className={`absolute inset-y-0 -left-px w-1 rounded-l-2xl ${STRIPE[kind] || STRIPE.stopped}`} />
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+					<div className="flex min-w-0 flex-1 basis-[min(20rem,100%)] items-center gap-4">
+						<TypeTile type={project.type} status={status} size="lg" />
+						<div className="min-w-0">
+							<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+								<h2 className="m-0 truncate font-display text-[28px] font-semibold leading-tight">{project.domain}</h2>
+								<StatusPill kind={kind} label={status} />
+							</div>
+							<div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-sm">
+								{project.url ? (
+									<a
+										href={project.url}
+										target="_blank"
+										rel="noreferrer"
+										className={`inline-flex min-w-0 items-center gap-1 font-mono hover:underline ${running ? "text-accent" : "text-muted"}`}
+									>
+										<span className="truncate">{project.domainFull || project.url.replace(/^https?:\/\//, "")}</span>
+										<span aria-hidden>↗</span>
+									</a>
+								) : null}
+								{meta ? <span className="font-mono text-[12px] text-muted">{meta}</span> : null}
+							</div>
+						</div>
 					</div>
-					{project.url ? (
-						<a
-							href={project.url}
-							target="_blank"
-							rel="noreferrer"
-							className={`mt-1 inline-flex items-center gap-1 font-mono text-sm hover:underline ${running ? "text-accent" : "text-muted"}`}
-						>
-							{project.domainFull || project.url.replace(/^https?:\/\//, "")} <span aria-hidden>↗</span>
-						</a>
-					) : null}
-				</div>
-				<div className="flex flex-wrap items-center gap-1.5">
-					{admin && (project.type === "wordpress" || project.type === "projects") ? (
-						<AdminLoginButton domain={project.domain} fallback={admin.url} disabled={!running} />
-					) : admin ? (
-						<LinkButton href={admin.url} label="Admin" disabled={!running} />
-					) : null}
-					{project.url ? <LinkButton href={project.url} label="Open site" disabled={!running} /> : null}
-					{running ? (
-						<CardButton label="Stop" icon={<IconStop />} tone="stop" disabled={waiting} loading={action === "stop"} onClick={() => onAction("stop", project.domain)} />
-					) : (
-						<CardButton
-							label="Start"
-							icon={<IconPlay />}
-							tone="start"
-							disabled={waiting}
-							loading={action === "start" || (waiting && expect === "running" && !action)}
-							onClick={() => onAction("start", project.domain)}
-						/>
-					)}
-					<CardButton label="Restart" icon={<IconRestart />} iconOnly disabled={!running || waiting} loading={action === "restart"} onClick={() => onAction("restart", project.domain)} />
-					<CardButton label="Rebuild" icon={<IconRebuild />} iconOnly disabled={waiting} loading={action === "rebuild"} onClick={() => onAction("rebuild", project.domain)} />
-					<ShareButton project={project} disabled={waiting} loading={action === "share"} onShare={onShare} />
-					{CLONE_TYPES.has(project.type) && onClone ? (
-						<span title={projectHasDatabase(project) && !running ? "Start the site first: its database is copied into the clone" : undefined}>
-							<CardButton
-								label="Clone"
-								icon={<IconCopy className="h-3.5 w-3.5" />}
-								disabled={waiting || (projectHasDatabase(project) && !running)}
-								loading={action === "clone"}
-								onClick={() => setCloning(true)}
+
+					<div className="flex flex-wrap items-center gap-2">
+						{/* The main action: open a running site, start a stopped one. */}
+						{admin && (project.type === "wordpress" || project.type === "projects") ? (
+							<AdminLoginButton domain={project.domain} fallback={admin.url} disabled={!running} />
+						) : admin ? (
+							<LinkButton href={admin.url} label="Admin" disabled={!running} />
+						) : null}
+						{running || !project.url ? (
+							project.url ? (
+								<LinkButton href={project.url} label="Open site" primary />
+							) : null
+						) : (
+							<PrimaryButton
+								label="Start"
+								icon={<IconPlay />}
+								loading={starting}
+								disabled={waiting}
+								onClick={() => onAction("start", project.domain)}
 							/>
-						</span>
-					) : null}
+						)}
+
+						<div className="inline-flex h-8 overflow-hidden rounded-lg border border-line" role="group" aria-label="Site containers">
+							{running ? (
+								<SegmentButton
+									label="Stop"
+									icon={<IconStop />}
+									tone="danger"
+									disabled={waiting}
+									loading={action === "stop"}
+									onClick={() => onAction("stop", project.domain)}
+								/>
+							) : project.url ? null : (
+								<SegmentButton
+									label="Start"
+									icon={<IconPlay />}
+									tone="ok"
+									disabled={waiting}
+									loading={starting}
+									onClick={() => onAction("start", project.domain)}
+								/>
+							)}
+							<SegmentButton
+								label="Restart"
+								icon={<IconRestart />}
+								disabled={!running || waiting}
+								loading={action === "restart"}
+								onClick={() => onAction("restart", project.domain)}
+							/>
+							<SegmentButton
+								label="Rebuild"
+								icon={<IconRebuild />}
+								disabled={waiting}
+								loading={action === "rebuild"}
+								onClick={() => onAction("rebuild", project.domain)}
+							/>
+						</div>
+
+						<ShareButton project={project} disabled={waiting} loading={action === "share"} onShare={onShare} />
+						<PageMenu
+							busy={action === "clone" || action === "delete"}
+							items={[
+								canClone && {
+									label: "Clone…",
+									icon: <IconCopy className="h-4 w-4" />,
+									onClick: () => setCloning(true),
+									disabled: waiting || !!cloneBlocked,
+									title: cloneBlocked,
+								},
+								SNAPSHOT_TYPES.has(project.type) && {
+									label: "Snapshots",
+									icon: <IconCamera />,
+									onClick: () => onTab("snapshots"),
+								},
+								{
+									label: "Containers and logs",
+									icon: <IconLayers />,
+									onClick: () => onTab("containers"),
+								},
+								"-",
+								onDelete && {
+									label: "Delete site…",
+									icon: <IconTrash />,
+									onClick: () => onDelete(project.domain),
+									disabled: waiting,
+									danger: true,
+								},
+							]}
+						/>
+					</div>
 				</div>
 			</div>
-			<CloneDialog project={project} taken={taken} open={cloning} onClose={() => setCloning(false)} onClone={onClone} />
+			{canClone ? <CloneDialog project={project} taken={taken} open={cloning} onClose={() => setCloning(false)} onClone={onClone} /> : null}
 		</header>
 	);
 }
 
-function LinkButton({ href, label, disabled }) {
+const PILL = {
+	running: "border-ok/40 bg-ok/10 text-ok",
+	unhealthy: "border-danger/40 bg-danger/10 text-danger",
+	stopped: "border-line bg-fg/[0.04] text-muted",
+};
+
+function StatusPill({ kind, label }) {
+	return (
+		<span
+			className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold capitalize ${PILL[kind] || "border-warn/40 bg-warn/10 text-warn"}`}
+		>
+			<span className={`led h-1.5 w-1.5 ${LED[kind] || LED.stopped}`} />
+			{label}
+		</span>
+	);
+}
+
+function LinkButton({ href, label, disabled, primary = false }) {
 	return (
 		<a
 			href={href}
@@ -215,9 +377,9 @@ function LinkButton({ href, label, disabled }) {
 			rel="noreferrer"
 			aria-disabled={disabled || undefined}
 			title={disabled ? "Start the site to open it" : undefined}
-			className={`inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg no-underline transition hover:border-accent/50 hover:text-accent ${
-				disabled ? "pointer-events-none opacity-40" : ""
-			}`}
+			className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold no-underline transition ${
+				primary ? "bg-accent text-ink hover:brightness-110" : "border border-line text-fg hover:border-accent/50 hover:text-accent"
+			} ${disabled ? "pointer-events-none opacity-40" : ""}`}
 		>
 			<IconExternal className="h-3.5 w-3.5" />
 			{label}
@@ -225,20 +387,129 @@ function LinkButton({ href, label, disabled }) {
 	);
 }
 
-function SiteOverview({ project, detail, busy, onVersions, onDatabase, onHosts }) {
+function PrimaryButton({ label, icon, loading, disabled, onClick }) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			disabled={disabled}
+			className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ok px-3 text-[12px] font-semibold text-ink transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-50"
+		>
+			{loading ? <Spinner className="h-3.5 w-3.5" /> : icon}
+			{label}
+		</button>
+	);
+}
+
+// One part of the Stop · Restart · Rebuild group. The label hides on narrow screens.
+function SegmentButton({ label, icon, tone = "", loading, disabled, onClick }) {
+	const tones = {
+		danger: "text-danger hover:bg-danger/10",
+		ok: "text-ok hover:bg-ok/10",
+	};
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			disabled={disabled}
+			title={label}
+			aria-label={label}
+			className={`inline-flex items-center gap-1.5 border-l border-line px-2.5 text-[12px] font-semibold transition first:border-l-0 disabled:pointer-events-none disabled:opacity-40 ${
+				tones[tone] || "text-fg hover:bg-fg/[0.06] hover:text-accent"
+			}`}
+		>
+			{loading ? <Spinner className="h-3.5 w-3.5" /> : icon}
+			<span className="hidden sm:inline">{label}</span>
+		</button>
+	);
+}
+
+// The ⋯ menu: what is used less often. ITEMS: { label, icon, onClick, disabled, danger, title },
+// "-" for a divider, or false to leave one out.
+function PageMenu({ items, busy }) {
+	const [open, setOpen] = useState(false);
+	const root = useRef(null);
+
+	useEffect(() => {
+		if (!open) return undefined;
+		function onPointer(event) {
+			if (!root.current?.contains(event.target)) setOpen(false);
+		}
+		function onKey(event) {
+			if (event.key === "Escape") setOpen(false);
+		}
+		window.addEventListener("pointerdown", onPointer);
+		window.addEventListener("keydown", onKey);
+		return () => {
+			window.removeEventListener("pointerdown", onPointer);
+			window.removeEventListener("keydown", onKey);
+		};
+	}, [open]);
+
+	const list = items.filter(Boolean).filter((item, index, all) => item !== "-" || (index > 0 && index < all.length - 1));
+
+	return (
+		<div className="relative" ref={root}>
+			<button
+				type="button"
+				title="More actions"
+				aria-label="More actions"
+				aria-haspopup="menu"
+				aria-expanded={open}
+				onClick={() => setOpen((value) => !value)}
+				className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-muted hover:border-accent/50 hover:text-fg"
+			>
+				{busy ? <Spinner className="h-3.5 w-3.5" /> : <IconMore />}
+			</button>
+			{open ? (
+				<div
+					role="menu"
+					className="absolute right-0 top-[calc(100%+0.35rem)] z-40 min-w-[13rem] overflow-hidden rounded-xl border border-line bg-panel py-1 shadow-card"
+				>
+					{list.map((item, index) =>
+						item === "-" ? (
+							<div key={`d${index}`} className="my-1 border-t border-line" />
+						) : (
+							<button
+								key={item.label}
+								type="button"
+								role="menuitem"
+								disabled={item.disabled}
+								title={item.title || undefined}
+								onClick={() => {
+									setOpen(false);
+									item.onClick();
+								}}
+								className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-semibold disabled:pointer-events-none disabled:opacity-40 ${
+									item.danger ? "text-danger hover:bg-danger/10" : "text-fg hover:bg-fg/10"
+								}`}
+							>
+								{item.icon}
+								{item.label}
+							</button>
+						),
+					)}
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+function SiteOverview({ project, detail, busy, onVersions, onHosts }) {
 	const versions = useSiteVersions(project.domain, onVersions);
-	const { info: database } = useDatabaseInfo(project.domain);
 	const paths = detail?.paths;
 	const siteBusy = !!busy[project.domain];
 	const hostsMissing = !!(project.hosts && project.hosts.readable !== false && !project.hosts.site);
 	const tools = projectUrls(project).filter((item) => item.key !== "DOMAIN_FULL" && item.key !== "DOMAIN_ADMIN");
 
-
 	return (
-		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
-			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Overview</div>
-			<dl className="m-0">
-				{versions.error ? <Row label="Versions"><span className="text-danger">{versions.error}</span></Row> : null}
+		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+			<Panel title="Versions" hint={versions.rows.length ? "Pick a version and Apply: the site is rebuilt with it." : ""}>
+				{versions.error ? (
+					<Row label="Versions">
+						<span className="text-danger">{versions.error}</span>
+					</Row>
+				) : null}
 				{!versions.info && !versions.error ? (
 					<Row label="Versions">
 						<span className="flex items-center gap-2 text-muted">
@@ -246,18 +517,24 @@ function SiteOverview({ project, detail, busy, onVersions, onDatabase, onHosts }
 						</span>
 					</Row>
 				) : null}
-				{versions.rows.map((row) => (
+				{versions.info && !versions.rows.length ? (
+					<Row label="Versions">
+						<span className="text-muted">This site type has no versions to change here.</span>
+					</Row>
+				) : null}
+				{versions.rows.map((row, index) => (
 					<Row
 						key={row.key}
 						label={row.label}
-						aside={row.backsUp ? "backs up the database first" : row.forwardOnly ? "moves forward only" : ""}
+						note={row.backsUp ? "Backs up the database first" : row.forwardOnly ? "Moves forward only" : ""}
+						last={index === versions.rows.length - 1 && !versions.changed.length}
 					>
 						<select
 							value={versions.value(row)}
 							disabled={versions.running || siteBusy}
 							onChange={(event) => versions.pick(row.key, event.target.value)}
 							aria-label={`${row.label} version`}
-							className="h-8 w-40 rounded-lg border border-line bg-raised pl-2.5 pr-8 font-mono text-[13px] outline-none focus:border-accent/50"
+							className="h-8 w-44 max-w-full rounded-lg border border-line bg-raised pl-2.5 pr-8 font-mono text-[13px] outline-none focus:border-accent/50"
 						>
 							{versions.choicesFor(row).map((item) => (
 								<option key={item} value={item}>
@@ -269,7 +546,7 @@ function SiteOverview({ project, detail, busy, onVersions, onDatabase, onHosts }
 					</Row>
 				))}
 				{versions.changed.length ? (
-					<div className="flex flex-wrap items-center gap-2 border-b border-line bg-accent/[0.07] px-4 py-2.5 text-sm">
+					<div className="flex flex-wrap items-center gap-2 bg-accent/[0.07] px-4 py-2.5 text-sm">
 						<span className="min-w-0 flex-1 text-fg">
 							{versions.changed
 								.map((key) => {
@@ -290,35 +567,23 @@ function SiteOverview({ project, detail, busy, onVersions, onDatabase, onHosts }
 						>
 							{versions.running ? "Applying…" : "Apply"}
 						</button>
-						<button type="button" onClick={versions.reset} disabled={versions.running} className="h-8 rounded-lg px-2.5 text-[13px] text-muted hover:text-fg">
+						<button
+							type="button"
+							onClick={versions.reset}
+							disabled={versions.running}
+							className="h-8 rounded-lg px-2.5 text-[13px] text-muted hover:text-fg"
+						>
 							Cancel
 						</button>
 					</div>
 				) : null}
+			</Panel>
 
-				{database?.dbType ? (
-					<Row
-						label="Database"
-						action={
-							<button
-								type="button"
-								onClick={onDatabase}
-								className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg hover:border-accent/50 hover:text-accent"
-							>
-								<IconDatabase className="h-3.5 w-3.5" /> Database tools
-							</button>
-						}
-					>
-						<span>
-							{databaseLabel(database.dbType)}
-							{database.dbName ? <span className="font-mono text-muted"> · {database.dbName}</span> : null}
-							<span className={database.running ? "text-ok" : "text-muted"}> · {database.running ? "running" : "stopped"}</span>
-						</span>
-					</Row>
-				) : null}
-
+			<Panel title="Address and files">
 				<Row
 					label="Address"
+					note={hostsMissing ? "Missing from your hosts file, so it does not open yet" : ""}
+					warn={hostsMissing}
 					action={
 						hostsMissing ? (
 							<button
@@ -332,10 +597,14 @@ function SiteOverview({ project, detail, busy, onVersions, onDatabase, onHosts }
 						) : null
 					}
 				>
-					<span className="font-mono">{project.domainFull || "—"}</span>
-					{hostsMissing ? <span className="text-warn"> · missing from your hosts file</span> : null}
+					{project.url ? (
+						<a href={project.url} target="_blank" rel="noreferrer" className="font-mono text-fg hover:text-accent hover:underline">
+							{project.domainFull}
+						</a>
+					) : (
+						<span className="font-mono">{project.domainFull || "—"}</span>
+					)}
 				</Row>
-
 				{tools.length ? (
 					<Row label="Tools">
 						<span className="flex flex-wrap gap-1.5">
@@ -345,37 +614,161 @@ function SiteOverview({ project, detail, busy, onVersions, onDatabase, onHosts }
 									href={item.url}
 									target="_blank"
 									rel="noreferrer"
-									className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-[12px] text-fg no-underline hover:border-accent/50 hover:text-accent"
+									className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[12px] font-semibold text-fg no-underline hover:border-accent/50 hover:text-accent"
 								>
-									{URL_LABELS[item.key] || item.key} <span aria-hidden>↗</span>
+									{URL_LABELS[item.key] || item.key}{" "}
+									<span aria-hidden className="text-muted">
+										↗
+									</span>
 								</a>
 							))}
 						</span>
 					</Row>
 				) : null}
-
 				<Row label="Folder" last>
-					{paths?.root ? <PathValue path={paths.root} /> : <span className="text-muted">…</span>}
+					{paths?.root ? <PathValue path={paths.root} editor={detail?.editor?.root} /> : <span className="text-muted">…</span>}
 				</Row>
-			</dl>
-		</section>
-	);
-}
-
-function Row({ label, aside = "", action = null, last = false, children }) {
-	return (
-		<div className={`grid grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 text-sm sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] ${last ? "" : "border-b border-line"}`}>
-			<dt className="text-muted">{label}</dt>
-			<dd className="m-0 min-w-0">{children}</dd>
-			<div className="flex items-center gap-2 sm:justify-end">
-				{aside ? <span className="text-xs text-muted">{aside}</span> : null}
-				{action}
-			</div>
+			</Panel>
 		</div>
 	);
 }
 
-function PathValue({ path }) {
+function Panel({ title, hint = "", action = null, children }) {
+	return (
+		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
+			<div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+				<div className="min-w-0">
+					<h3 className="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">{title}</h3>
+					{hint ? <p className="m-0 mt-0.5 text-xs text-muted">{hint}</p> : null}
+				</div>
+				{action}
+			</div>
+			{children}
+		</section>
+	);
+}
+
+// A label, its value (with an optional note under it) and an action at the end of the row.
+function Row({ label, note = "", warn = false, action = null, last = false, children }) {
+	return (
+		<div
+			className={`grid grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 text-sm sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] ${last ? "" : "border-b border-line"}`}
+		>
+			<dt className="text-muted">{label}</dt>
+			<dd className="m-0 min-w-0">
+				{children}
+				{note ? <p className={`m-0 mt-1 text-xs ${warn ? "text-warn" : "text-muted"}`}>{note}</p> : null}
+			</dd>
+			{action ? <div className="flex items-center gap-2 sm:justify-end">{action}</div> : null}
+		</div>
+	);
+}
+
+// What runs now: CPU and memory with the last minutes of CPU, and each container's state.
+// What runs now and the database, beside the site's sections.
+function SiteSidebar({ project, history, current, onTab, className = "" }) {
+	const { info: database } = useDatabaseInfo(project.domain);
+	return (
+		<aside className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 xl:sticky xl:top-6 ${className}`}>
+			<LivePanel project={project} history={history} onContainers={current === "containers" ? null : () => onTab("containers")} />
+			{database?.dbType ? <DatabasePanel database={database} onOpen={current === "database" ? null : () => onTab("database")} /> : null}
+		</aside>
+	);
+}
+
+function LivePanel({ project, history, onContainers }) {
+	const running = !!project.running;
+	const resources = project.resources;
+	const services = project.services || [];
+	const up = services.filter((item) => item.running).length;
+	const cpu = history?.cpu || [];
+
+	return (
+		<Panel
+			title="Live"
+			action={
+				onContainers ? (
+					<button type="button" onClick={onContainers} className="text-[12px] font-semibold text-accent hover:underline">
+						Containers and logs →
+					</button>
+				) : null
+			}
+		>
+			<div className="grid">
+				{running ? (
+					<div className="grid content-start gap-3 border-b border-line px-4 py-3">
+						<div className="grid grid-cols-2 gap-2">
+							<Metric boxed label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
+							<Metric boxed label="Memory" value={resources ? resources.mem : "—"} warn={resources?.high} />
+						</div>
+						<div>
+							<GlowChart values={cpu} tone="c1" height={56} grid />
+							<p className="m-0 mt-1 text-[11px] text-muted">{cpu.length > 1 ? "CPU · last 5 min" : "CPU · collecting samples…"}</p>
+						</div>
+					</div>
+				) : (
+					<p className="m-0 border-b border-line px-4 py-3 text-sm text-muted">Stopped. Start the site to see CPU and memory.</p>
+				)}
+				<div className="px-4 py-3">
+					<p className="m-0 mb-2 text-xs text-muted">
+						{services.length ? `${up} of ${services.length} containers running` : "No containers yet"}
+					</p>
+					<ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0">
+						{services.map((item) => (
+							<li key={item.service || item.name} className="flex items-center gap-2 text-[13px]">
+								<span
+									className={`led h-1.5 w-1.5 shrink-0 ${item.running ? LED.running : item.health === "unhealthy" ? LED.unhealthy : LED.stopped}`}
+								/>
+								<span className="min-w-0 flex-1 truncate font-mono">{item.service || item.name}</span>
+								<span className={`shrink-0 text-xs ${item.running ? "text-ok" : "text-muted"}`}>
+									{item.running
+										? item.health === "unhealthy"
+											? "unhealthy"
+											: "running"
+										: !item.state || item.state === "missing"
+											? "stopped"
+											: item.state}
+								</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			</div>
+		</Panel>
+	);
+}
+
+function DatabasePanel({ database, onOpen }) {
+	return (
+		<Panel title="Database">
+			<div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+				<div className="flex min-w-0 items-center gap-3">
+					<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+						<IconDatabase className="h-4 w-4" />
+					</span>
+					<div className="min-w-0 text-sm">
+						<p className="m-0 font-semibold">{databaseLabel(database.dbType)}</p>
+						<p className="m-0 truncate font-mono text-xs text-muted">
+							{database.dbName || "—"} ·{" "}
+							<span className={database.running ? "text-ok" : "text-muted"}>{database.running ? "running" : "stopped"}</span>
+						</p>
+					</div>
+				</div>
+				{onOpen ? (
+					<button
+						type="button"
+						onClick={onOpen}
+						className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg hover:border-accent/50 hover:text-accent"
+					>
+						Backups, restore and search-replace →
+					</button>
+				) : null}
+			</div>
+		</Panel>
+	);
+}
+
+function PathValue({ path, editor = "" }) {
 	const [copied, setCopied] = useState(false);
 	async function copy() {
 		try {
@@ -391,9 +784,24 @@ function PathValue({ path }) {
 			<span className="truncate font-mono text-[13px]" title={path}>
 				{path}
 			</span>
-			<button type="button" onClick={copy} className="shrink-0 rounded p-1 text-muted hover:bg-accent/15 hover:text-accent" title="Copy path" aria-label="Copy path">
+			<button
+				type="button"
+				onClick={copy}
+				className="shrink-0 rounded p-1 text-muted hover:bg-accent/15 hover:text-accent"
+				title="Copy path"
+				aria-label="Copy path"
+			>
 				{copied ? <IconCheck className="h-3.5 w-3.5" /> : <IconCopy className="h-3.5 w-3.5" />}
 			</button>
+			{editor ? (
+				<a
+					href={editor}
+					className="shrink-0 rounded px-1.5 py-0.5 text-[12px] font-semibold text-muted no-underline hover:bg-accent/15 hover:text-accent"
+					title="Open in your editor"
+				>
+					Open in editor
+				</a>
+			) : null}
 		</span>
 	);
 }

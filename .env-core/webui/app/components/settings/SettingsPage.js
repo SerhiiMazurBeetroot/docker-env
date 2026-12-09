@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { SETTINGS_SECTIONS, settingsHref } from "../../lib/settingsSections";
 import DisplayPicker from "../display/DisplayPicker";
 import AppShell from "../layout/AppShell";
+import PageHeader from "../ui/PageHeader";
+import SectionMenu, { SectionLayout } from "../ui/SectionMenu";
 import ConsoleSettings from "../console/ConsoleSettings";
 import LogSettings from "../logs/LogSettings";
 import ThemePicker from "../theme/ThemePicker";
@@ -34,55 +36,36 @@ export default function SettingsPage({ section }) {
 	return (
 		<AppShell active="settings">
 			<main className="w-full max-w-5xl px-4 py-6 sm:px-8">
-				<p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">docker-env</p>
-				<h2 className="m-0 mt-1 font-display text-3xl font-semibold">Settings</h2>
+				<PageHeader eyebrow="Preferences" title="Settings" />
 
-				<div className="mt-6 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:items-start md:gap-8">
-					<SettingsMenu current={section.id} />
-					<div className="min-w-0 max-w-3xl">
-						<h3 className="m-0 text-lg font-semibold">{section.label}</h3>
-						<p className="m-0 mt-1 text-sm text-muted">{section.hint}</p>
-						<div className="mt-5">
-							<Card />
+				<div>
+					<SectionLayout
+						menu={
+							<SectionMenu
+								label="Settings"
+								current={section.id}
+								items={SETTINGS_SECTIONS.map((item) => ({ id: item.id, label: item.label, href: settingsHref(item.id) }))}
+							/>
+						}
+					>
+						<div className="max-w-3xl">
+							<h3 className="m-0 text-lg font-semibold">{section.label}</h3>
+							<p className="m-0 mt-1 text-sm text-muted">{section.hint}</p>
+							<div className="mt-5">
+								<Card />
+							</div>
 						</div>
-					</div>
+					</SectionLayout>
 				</div>
 			</main>
 		</AppShell>
 	);
 }
 
-function SettingsMenu({ current }) {
-	return (
-		<nav
-			aria-label="Settings"
-			className="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4 pb-2 md:sticky md:top-6 md:mx-0 md:mb-0 md:flex-col md:overflow-visible md:border-b-0 md:px-0 md:pb-0"
-		>
-			{SETTINGS_SECTIONS.map((item) => {
-				const active = item.id === current;
-				return (
-					<Link
-						key={item.id}
-						href={settingsHref(item.id)}
-						aria-current={active ? "page" : undefined}
-						className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm transition md:py-2 ${
-							active ? "bg-fg/[0.07] font-semibold text-fg" : "text-muted hover:bg-fg/5 hover:text-fg"
-						}`}
-					>
-						{item.label}
-					</Link>
-				);
-			})}
-		</nav>
-	);
-}
-
 function AppearanceCard() {
 	return (
 		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
-			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-				Appearance
-			</div>
+			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Appearance</div>
 			<div className="px-4">
 				<ThemePicker />
 				<DisplayPicker />
@@ -101,9 +84,7 @@ function AccessCard() {
 
 	return (
 		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
-			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-				Web UI access
-			</div>
+			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Web UI access</div>
 			<div className="space-y-3 px-4 py-4 text-sm text-muted">
 				<p className="m-0 text-fg/80">
 					API and dashboard actions use the same sign-in token. Get it from{" "}

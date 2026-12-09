@@ -28,7 +28,7 @@ const STATUS_TEXT = {
 };
 
 // The card's left edge shows its status (the type tile shows what it is).
-const STRIPE = {
+export const STRIPE = {
 	running: "bg-ok shadow-[0_0_10px_rgb(var(--ok)/0.6)]",
 	building: "bg-warn",
 	restarting: "bg-warn",
@@ -558,7 +558,7 @@ const TILE_SIZES = {
 	lg: { box: "h-12 w-12 rounded-xl text-[15px]", logo: "h-6 w-6" },
 };
 
-function TypeTile({ type, status, size = "md" }) {
+export function TypeTile({ type, status, size = "md" }) {
 	const logo = typeLogo(type);
 	const label = `${logo?.name || type || "site"} · ${status}`;
 	const sizes = TILE_SIZES[size] || TILE_SIZES.md;
@@ -580,7 +580,7 @@ function TypeTile({ type, status, size = "md" }) {
 	);
 }
 
-function Metric({ label, value, warn = false, hint = "", boxed = false }) {
+export function Metric({ label, value, warn = false, hint = "", boxed = false }) {
 	return (
 		<div className={`min-w-0 ${boxed ? "rounded-xl border border-line bg-raised/40 px-3 py-2" : ""}`} title={hint || undefined}>
 			<p className="m-0 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{label}</p>

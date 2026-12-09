@@ -3,7 +3,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { appendCliLog, readSse, visibleLog } from "../../lib/logs";
-import { filterProjects, filterUnmanaged, projectStats, projectTypes, projectTypeCounts, bulkTargets, dozzleBaseUrl, dozzleContainerUrl, readProjectFilter, readProjectQuery, readProjectTypeFilter, writeProjectFilter, writeProjectQuery, writeProjectTypeFilter } from "../../lib/projects";
+import {
+	filterProjects,
+	filterUnmanaged,
+	projectStats,
+	projectTypes,
+	projectTypeCounts,
+	bulkTargets,
+	dozzleBaseUrl,
+	dozzleContainerUrl,
+	readProjectFilter,
+	readProjectQuery,
+	readProjectTypeFilter,
+	writeProjectFilter,
+	writeProjectQuery,
+	writeProjectTypeFilter,
+} from "../../lib/projects";
 import { expectFromAction, pendingResolved } from "../../lib/waiting";
 import { loadActivity, saveActivity } from "../../lib/database";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
@@ -21,6 +36,7 @@ import SetupChecklist from "./SetupChecklist";
 import UnmanagedList from "./UnmanagedList";
 import { reportError } from "../../lib/reportError";
 import { IconPlus } from "../ui/Icons";
+import PageHeader from "../ui/PageHeader";
 
 const VIEWS = {
 	sites: { eyebrow: "Local containers", title: "Sites" },
@@ -129,10 +145,7 @@ export default function Dashboard() {
 		source.addEventListener("fail", (event) => {
 			try {
 				const payload = JSON.parse(event.data);
-				setLogEntries((current) => [
-					...current,
-					{ ts: "", level: "error", message: payload.error || "Log stream failed", fields: [] },
-				]);
+				setLogEntries((current) => [...current, { ts: "", level: "error", message: payload.error || "Log stream failed", fields: [] }]);
 			} catch (err) {
 				// ignore
 			}
@@ -186,7 +199,9 @@ export default function Dashboard() {
 		setBusy((current) => ({ ...current, [key]: label }));
 		taskSeq.current += 1;
 		const taskId = taskSeq.current;
-		const target = String(key).replace(/^(system|hosts|svc):/, "").replace(/:/g, " · ");
+		const target = String(key)
+			.replace(/^(system|hosts|svc):/, "")
+			.replace(/:/g, " · ");
 		setTasks((current) => [{ id: taskId, label, target, state: "running", started: Date.now() }, ...current].slice(0, 50));
 		if (expect) {
 			setPending((current) => {
@@ -209,7 +224,10 @@ export default function Dashboard() {
 				// A JSON error from the route, or an HTML page (a missing route, a proxy error).
 				const data = contentType.includes("application/json")
 					? await response.json()
-					: { ok: false, error: `The Web UI answered ${response.status} ${response.statusText || ""}`.trim() + " instead of running the action." };
+					: {
+							ok: false,
+							error: `The Web UI answered ${response.status} ${response.statusText || ""}`.trim() + " instead of running the action.",
+						};
 				runLog = visibleLog(data.log || data.error || "");
 				setLog(runLog);
 				succeeded = !!data.ok;
@@ -244,9 +262,7 @@ export default function Dashboard() {
 			});
 		} finally {
 			setTasks((current) =>
-				current.map((task) =>
-					task.id === taskId ? { ...task, state: succeeded ? "ok" : "failed", ended: Date.now() } : task
-				)
+				current.map((task) => (task.id === taskId ? { ...task, state: succeeded ? "ok" : "failed", ended: Date.now() } : task)),
 			);
 			setLogLive(false);
 			setBusy((current) => {
@@ -282,7 +298,7 @@ export default function Dashboard() {
 	function runDelete(domain) {
 		if (!domain) return;
 		const ok = window.confirm(
-			`Delete ${domain}?\n\nStops containers if they exist, then removes site files and the site record. Matching images and volumes are removed when present.`
+			`Delete ${domain}?\n\nStops containers if they exist, then removes site files and the site record. Matching images and volumes are removed when present.`,
 		);
 		if (!ok) return;
 		if (site === domain) router.push("/");
@@ -312,13 +328,18 @@ export default function Dashboard() {
 			`snapshot-${action}`,
 			[],
 			body || {},
-			onFinish
+			onFinish,
 		);
 	}
 
 	// Site page → Share / Stop sharing.
 	function runShare(action, domain) {
-		return runStream(`/api/projects/${encodeURIComponent(domain)}/share/${action}`, domain, action === "stop" ? "stop sharing" : "share", `share-${action}`);
+		return runStream(
+			`/api/projects/${encodeURIComponent(domain)}/share/${action}`,
+			domain,
+			action === "stop" ? "stop sharing" : "share",
+			`share-${action}`,
+		);
 	}
 
 	function runSystemAction(action, id) {
@@ -330,7 +351,7 @@ export default function Dashboard() {
 			`/api/projects/${encodeURIComponent(domain)}/services/${encodeURIComponent(service)}/${action}`,
 			`svc:${domain}:${service}`,
 			`${action} ${service}`,
-			action
+			action,
 		);
 	}
 
@@ -344,7 +365,7 @@ export default function Dashboard() {
 			`db-${action}`,
 			[],
 			body || {},
-			onFinish
+			onFinish,
 		);
 	}
 
@@ -356,12 +377,7 @@ export default function Dashboard() {
 
 	function runHosts(action, domain) {
 		const label = action === "rem" ? "remove extras" : "add extras";
-		return runStream(
-			`/api/projects/${encodeURIComponent(domain)}/hosts/${action}`,
-			`hosts:${domain}`,
-			label,
-			"hosts"
-		);
+		return runStream(`/api/projects/${encodeURIComponent(domain)}/hosts/${action}`, `hosts:${domain}`, label, "hosts");
 	}
 
 	function runBulk(action, scope) {
@@ -376,7 +392,9 @@ export default function Dashboard() {
 		}
 		if (action === "stop") {
 			const names = targets.map((item) => item.domain).join(", ");
-			const ok = window.confirm(`Stop ${targets.length} running project${targets.length === 1 ? "" : "s"} (${scope})?\n${names}\n\nThis uses docker_stop_all (compose down).`);
+			const ok = window.confirm(
+				`Stop ${targets.length} running project${targets.length === 1 ? "" : "s"} (${scope})?\n${names}\n\nThis uses docker_stop_all (compose down).`,
+			);
 			if (!ok) return;
 		}
 		const label = action === "stop" ? `stop ${scope}` : `start ${scope}`;
@@ -385,7 +403,7 @@ export default function Dashboard() {
 			"bulk",
 			label,
 			action,
-			targets.map((item) => item.domain)
+			targets.map((item) => item.domain),
 		);
 	}
 
@@ -396,10 +414,7 @@ export default function Dashboard() {
 	// Only types that still have sites count, so a stale saved choice never hides every card.
 	const activeTypes = useMemo(() => typeFilter.filter((type) => types.includes(type)), [typeFilter, types]);
 	const outsideGroups = useMemo(() => filterUnmanaged(unmanaged, query), [unmanaged, query]);
-	const visible = useMemo(
-		() => filterProjects(projects, query, filter, activeTypes),
-		[projects, query, filter, activeTypes]
-	);
+	const visible = useMemo(() => filterProjects(projects, query, filter, activeTypes), [projects, query, filter, activeTypes]);
 
 	function toggleType(type) {
 		setTypeFilter((current) => {
@@ -447,6 +462,7 @@ export default function Dashboard() {
 						onClone={runClone}
 						onSnapshot={runSnapshot}
 						onShare={runShare}
+						history={history?.sites?.[site]}
 						taken={(projects || []).map((item) => item.domain)}
 						logContainer={logContainer}
 						dozzleBase={dozzleBase}
@@ -459,28 +475,24 @@ export default function Dashboard() {
 					/>
 				) : null}
 				{site ? null : (
-				<header className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
-					<div className="min-w-0">
-						<p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">{VIEWS[view].eyebrow}</p>
-						<h2 className="m-0 mt-1 font-display text-3xl font-semibold">{VIEWS[view].title}</h2>
-					</div>
-					{view === "sites" ? (
-						<div className="pb-1">
-							<SummaryStats projects={projects} history={history} />
-						</div>
-					) : null}
-					{view === "sites" ? (
-						<button
-							type="button"
-							disabled={loading || createBusy}
-							onClick={() => setCreateOpen(true)}
-							className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110 disabled:opacity-50"
-						>
-							<IconPlus />
-							New site
-						</button>
-					) : null}
-				</header>
+					<PageHeader eyebrow={VIEWS[view].eyebrow} title={VIEWS[view].title}>
+						{view === "sites" ? (
+							<div className="pb-1">
+								<SummaryStats projects={projects} history={history} />
+							</div>
+						) : null}
+						{view === "sites" ? (
+							<button
+								type="button"
+								disabled={loading || createBusy}
+								onClick={() => setCreateOpen(true)}
+								className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110 disabled:opacity-50"
+							>
+								<IconPlus />
+								New site
+							</button>
+						) : null}
+					</PageHeader>
 				)}
 
 				{view === "sites" && !site ? (
@@ -505,12 +517,7 @@ export default function Dashboard() {
 							onBulk={runBulk}
 						/>
 						{filter === "unmanaged" ? (
-							<UnmanagedList
-								groups={outsideGroups}
-								total={(unmanaged || []).length}
-								query={query}
-								onShowAll={() => setFilter("all")}
-							/>
+							<UnmanagedList groups={outsideGroups} total={(unmanaged || []).length} query={query} onShowAll={() => setFilter("all")} />
 						) : (
 							<SiteGrid
 								projects={projects}
@@ -552,11 +559,7 @@ export default function Dashboard() {
 				{view === "activity" ? <ActivityView tasks={tasks} consoleProps={consoleProps} /> : null}
 			</main>
 
-			{view !== "activity" ? (
-				<ConsoleDock open={logOpen} onToggle={() => setLogOpen((open) => !open)} consoleProps={consoleProps} />
-			) : null}
-
-
+			{view !== "activity" ? <ConsoleDock open={logOpen} onToggle={() => setLogOpen((open) => !open)} consoleProps={consoleProps} /> : null}
 
 			<CreateProjectModal
 				open={createOpen}

@@ -56,7 +56,7 @@ Containers that have nothing to do with docker-env (another project on its own n
 
 ### Database tools
 
-Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database** tab on their site page (`/?site=<name>&tab=database`). **Database** in the card's **⋯** menu and **Database tools** on the page's Overview open it. It has three sections.
+Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database** tab on their site page (`/?site=<name>&tab=database`). **Database** in the card's **⋯** menu and the **Database** panel on the page's Overview open it. It has three sections.
 
 **Backups**
 
@@ -84,7 +84,7 @@ If the link can not be made (the site is still starting, or has no administrator
 
 ### Clone a site
 
-**Clone** in the site page header makes a new site from this one: same type and versions, a copy of its content, its own name and address. Enter the new name (it suggests `<name>-copy`) and click **Clone site**. Progress shows in the console, and the new site's page opens when it is done. The original keeps running and is not changed.
+**Clone…** in the site page's **⋯** menu makes a new site from this one: same type and versions, a copy of its content, its own name and address. Enter the new name (it suggests `<name>-copy`) and click **Clone site**. Progress shows in the console, and the new site's page opens when it is done. The original keeps running and is not changed.
 
 | Site type | What is copied |
 | --- | --- |
@@ -129,12 +129,14 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 
 ### Change a site's versions
 
-Each site has its own page: click the site's name on its card, or **Site page** in the card's **⋯** menu (the address is `/?site=<name>`, with `&tab=<tab>` for a tab other than Overview). The header shows the site's status with **Admin**, **Open site**, **Start / Stop**, **Restart** and **Rebuild**. The tabs:
+Each site has its own page: click the site's name on its card, or **Site page** in the card's **⋯** menu (the address is `/?site=<name>`, with `&tab=<tab>` for a tab other than Overview). The header shows the site's type, status, address and versions, with its left edge in the status color as on the cards. Its buttons: **Open site** (or **Start** while the site is stopped) and **Admin**; **Stop**, **Restart** and **Rebuild** together; **Share**; and a **⋯** menu with Clone…, Snapshots, Containers and logs, and Delete site…. Its sections are in a menu on the left, as on the Settings page (a row of tabs on a phone):
 
-- **Overview**: the versions (each with a picker, below), database, address, tools and folder.
+- **Overview**: the versions (each with a picker, below) and the address, tools and folder (copy it or open it in your editor).
 - **Database**: backups, restore, search and replace, and their activity (sites with a database, see [Database tools](#database-tools)).
-- **Containers**: each container with its state, uptime and published ports. **Logs** follows its log in the console, **Dozzle** opens it in Dozzle, **Start / Stop** runs just that container.
+- **Containers** (with how many run, for example `2/2`): each container with its state, uptime and published ports. **Logs** follows its log in the console, **Dozzle** opens it in Dozzle, **Start / Stop** runs just that container.
 - **Settings**: the project folder, compose file and env file (each opens in your editor or copies the path), volumes and the project size, the env key names (values are never shown), the last action, and **Delete site**.
+
+Beside every section, on wide screens, a sidebar shows the **Live** panel (CPU, memory and the last minutes of CPU while the site runs, and each container's state) and, for sites with one, the **Database** panel. On narrower screens it is under the Overview.
 
 The versions on the Overview each have a picker:
 
