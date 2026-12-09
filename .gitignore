@@ -46,3 +46,6 @@
 # Local WIP templates (CREATE_TEMPLATE_SOURCE=local). Real templates live in
 # their own docker-env-template-<type> repos, so nothing here is committed.
 /.env-core/templates/
+
+# macOS Finder metadata
+.DS_Store
