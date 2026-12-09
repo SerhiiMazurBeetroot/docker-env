@@ -525,6 +525,7 @@ function SiteOverview({ project, detail, busy, onVersions, onHosts }) {
 
 	return (
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+			{versions.confirmDialog}
 			<Panel title="Versions" hint={versions.rows.length ? "Pick a version and Apply: the site is rebuilt with it." : ""}>
 				{versions.error ? (
 					<Row label="Versions">

@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { versionSummary } from "../../lib/projects";
 import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
 import { SNAPSHOT_HOLDS, cleanSnapshotName, formatBytes, versionChanges } from "../../lib/snapshots";
 import { CardButton } from "../dashboard/SiteCard";
-import { IconClose, IconPlus, IconRestart, IconTrash, IconWarn, Spinner } from "../ui/Icons";
-import useScrollLock from "../ui/useScrollLock";
+import { IconPlus, IconRestart, IconTrash, IconWarn, Spinner } from "../ui/Icons";
+import Dialog, { BUTTON_CANCEL, BUTTON_PRIMARY, DialogFooter, useConfirm } from "../ui/Dialog";
 
 /*
  * Site page → Snapshots: the site's files and database saved as they are now, to go back
@@ -22,6 +21,7 @@ export default function SiteSnapshots({ project, busy, onRun }) {
 	const [error, setError] = useState("");
 	const [name, setName] = useState("");
 	const [restoring, setRestoring] = useState(null);
+	const [confirm, confirmDialog] = useConfirm();
 	const [running, setRunning] = useState("");
 
 	const load = useCallback(() => {
@@ -129,10 +129,14 @@ export default function SiteSnapshots({ project, busy, onRun }) {
 								deleting={running === `delete:${item.id}`}
 								restoringNow={running === `restore:${item.id}`}
 								onRestore={() => setRestoring(item)}
-								onDelete={() => {
-									if (window.confirm(`Delete the snapshot "${snapshotTitle(item)}"?\n\nIts files and database copy are removed. This can not be undone.`)) {
-										run("delete", { id: item.id });
-									}
+								onDelete={async () => {
+									const ok = await confirm({
+										title: "Delete this snapshot?",
+										message: [`“${snapshotTitle(item)}”`, "Its files and database copy are removed. This can not be undone."],
+										confirmLabel: "Delete snapshot",
+										danger: true,
+									});
+									if (ok) run("delete", { id: item.id });
 								}}
 							/>
 						))}
@@ -141,11 +145,13 @@ export default function SiteSnapshots({ project, busy, onRun }) {
 					<p className="m-0 px-4 py-6 text-center text-sm text-muted">No snapshots yet.</p>
 				)}
 				<p className="m-0 border-t border-line px-4 py-2.5 text-[11px] text-muted">
-					Kept in <span className="font-mono">.env-core/data/snapshots/{domain}/</span>, outside the site&apos;s files. Deleting the site keeps them.
+					Kept in <span className="font-mono">.env-core/data/snapshots/{domain}/</span>, outside the site&apos;s files. Deleting the site
+					keeps them.
 				</p>
 			</section>
 
 			{/* A new dialog per snapshot, so "save the current state first" starts checked each time. */}
+			{confirmDialog}
 			<RestoreDialog
 				key={restoring?.id || "none"}
 				project={project}
@@ -180,7 +186,9 @@ function SnapshotRow({ item, versionsNow, last, disabled, blocked, deleting, res
 				<p className="m-0 flex flex-wrap items-center gap-2 text-sm">
 					<span className="font-semibold">{snapshotTitle(item)}</span>
 					{item.auto ? (
-						<span className="rounded-md bg-fg/[0.06] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">automatic</span>
+						<span className="rounded-md bg-fg/[0.06] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+							automatic
+						</span>
 					) : null}
 				</p>
 				<p className="m-0 mt-0.5 font-mono text-[11px] text-muted">
@@ -192,8 +200,9 @@ function SnapshotRow({ item, versionsNow, last, disabled, blocked, deleting, res
 					<p className="m-0 mt-1 flex items-start gap-1 text-[11px] text-warn">
 						<IconWarn className="mt-px h-3 w-3 shrink-0" />
 						<span>
-							Taken with {changes.map((change) => `${change.key.replace(/_VERSION$/, "").replace("WP", "WordPress")} ${change.then}`).join(", ")}; a restore keeps
-							the current versions.
+							Taken with{" "}
+							{changes.map((change) => `${change.key.replace(/_VERSION$/, "").replace("WP", "WordPress")} ${change.then}`).join(", ")}; a
+							restore keeps the current versions.
 						</span>
 					</p>
 				) : null}
@@ -202,7 +211,15 @@ function SnapshotRow({ item, versionsNow, last, disabled, blocked, deleting, res
 				<span title={blocked || undefined}>
 					<CardButton label="Restore" icon={<IconRestart />} disabled={disabled || !!blocked} loading={restoringNow} onClick={onRestore} />
 				</span>
-				<CardButton label="Delete snapshot" icon={<IconTrash />} tone="stop" iconOnly disabled={disabled} loading={deleting} onClick={onDelete} />
+				<CardButton
+					label="Delete snapshot"
+					icon={<IconTrash />}
+					tone="stop"
+					iconOnly
+					disabled={disabled}
+					loading={deleting}
+					onClick={onDelete}
+				/>
 			</div>
 		</li>
 	);
@@ -212,69 +229,48 @@ function RestoreDialog({ project, item, onClose, onRestore }) {
 	const [backup, setBackup] = useState(true);
 	const open = !!item;
 
-	useEffect(() => {
-		if (!open) return undefined;
-		function onKey(event) {
-			if (event.key === "Escape") onClose?.();
-		}
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [open, onClose]);
-
-	useScrollLock(open);
-
-	if (!open || typeof document === "undefined") return null;
+	if (!open) return null;
 	const holds = SNAPSHOT_HOLDS[project.type] || "the site's files";
 
-	return createPortal(
-		<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-			<button type="button" className="absolute inset-0 bg-ink/70" aria-label="Close" onClick={onClose} />
-			<form
-				role="dialog"
-				aria-modal="true"
-				aria-labelledby="restore-title"
-				onSubmit={(event) => {
-					event.preventDefault();
-					onRestore?.(item, backup);
-				}}
-				className="relative z-10 w-full max-w-md rounded-2xl border border-line bg-panel p-5 shadow-card"
-			>
-				<div className="mb-4 flex items-start justify-between gap-3">
-					<div className="min-w-0">
-						<h2 id="restore-title" className="m-0 text-lg font-extrabold tracking-tight">
-							Restore {project.domain}?
-						</h2>
-						<p className="m-0 mt-0.5 truncate text-[13px] text-muted">To “{snapshotTitle(item)}”</p>
-					</div>
-					<button type="button" onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg" aria-label="Close">
-						<IconClose />
-					</button>
-				</div>
+	return (
+		<Dialog
+			open={open}
+			onClose={onClose}
+			as="form"
+			onSubmit={(event) => {
+				event.preventDefault();
+				onRestore?.(item, backup);
+			}}
+			title={`Restore ${project.domain}?`}
+			subtitle={<span className="block truncate">To “{snapshotTitle(item)}”</span>}
+		>
+			<ul className="m-0 grid list-none gap-1.5 rounded-xl bg-fg/[0.04] p-3 text-[13px] text-fg/90">
+				<li>Replaces {holds} with the snapshot&apos;s. Changes made since then are lost.</li>
+				<li>Docker settings and versions stay as they are.</li>
+				<li>Progress shows in the console.</li>
+			</ul>
 
-				<ul className="m-0 grid list-none gap-1.5 rounded-xl bg-fg/[0.04] p-3 text-[13px] text-fg/90">
-					<li>Replaces {holds} with the snapshot&apos;s. Changes made since then are lost.</li>
-					<li>Docker settings and versions stay as they are.</li>
-					<li>Progress shows in the console.</li>
-				</ul>
+			<label className="mt-4 flex items-start gap-2 text-sm">
+				<input
+					type="checkbox"
+					checked={backup}
+					onChange={(event) => setBackup(event.target.checked)}
+					className="mt-0.5 accent-[rgb(var(--accent))]"
+				/>
+				<span>
+					Save the current state first
+					<span className="block text-[12px] text-muted">As an automatic snapshot, so you can undo this restore.</span>
+				</span>
+			</label>
 
-				<label className="mt-4 flex items-start gap-2 text-sm">
-					<input type="checkbox" checked={backup} onChange={(event) => setBackup(event.target.checked)} className="mt-0.5 accent-[rgb(var(--accent))]" />
-					<span>
-						Save the current state first
-						<span className="block text-[12px] text-muted">As an automatic snapshot, so you can undo this restore.</span>
-					</span>
-				</label>
-
-				<div className="mt-5 flex justify-end gap-2">
-					<button type="button" onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-muted hover:text-fg">
-						Cancel
-					</button>
-					<button type="submit" className="inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink hover:brightness-110">
-						Restore
-					</button>
-				</div>
-			</form>
-		</div>,
-		document.body,
+			<DialogFooter>
+				<button type="button" onClick={onClose} className={BUTTON_CANCEL}>
+					Cancel
+				</button>
+				<button type="submit" className={BUTTON_PRIMARY}>
+					Restore
+				</button>
+			</DialogFooter>
+		</Dialog>
 	);
 }

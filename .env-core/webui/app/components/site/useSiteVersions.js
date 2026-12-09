@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
+import { useConfirm } from "../ui/Dialog";
 
 /*
  * A site's versions (GET /api/projects/<domain>/versions) and the picks not applied yet.
@@ -9,6 +10,7 @@ import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
  */
 export default function useSiteVersions(domain, onChange) {
 	const key = domain ? `/api/projects/${encodeURIComponent(domain)}/versions` : "";
+	const [confirm, confirmDialog] = useConfirm();
 	const [info, setInfo] = useState(() => cachedSiteData(key) ?? null);
 	const [error, setError] = useState("");
 	const [picked, setPicked] = useState({});
@@ -77,12 +79,19 @@ export default function useSiteVersions(domain, onChange) {
 			"If it does not start with the new version, the old one is put back.",
 			forwardOnly ? "This can not be undone later: the new version upgrades the site's data." : "",
 		].filter(Boolean);
-		if (!window.confirm(`Change versions of ${domain}?\n\n${lines.join("\n")}\n\n${notes.join("\n")}`)) return;
+		const ok = await confirm({
+			title: `Change versions of ${domain}?`,
+			message: [lines.join("\n"), ...notes],
+			confirmLabel: "Change and rebuild",
+			danger: forwardOnly,
+		});
+		if (!ok) return;
 		setRunning(true);
 		await onChange?.(domain, changes);
 		setRunning(false);
 		load();
 	}
 
-	return { info, error, rows, value, changes, changed, choicesFor, backsUp, blocked, running, pick, reset, apply };
+	// Render confirmDialog where the hook is used: it asks before apply() changes anything.
+	return { info, error, rows, value, changes, changed, choicesFor, backsUp, blocked, running, pick, reset, apply, confirmDialog };
 }

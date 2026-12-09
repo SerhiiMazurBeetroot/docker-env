@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { IconClose, IconPlus } from "../ui/Icons";
+import { IconPlus } from "../ui/Icons";
 import DevBadge from "../ui/DevBadge";
-import useScrollLock from "../ui/useScrollLock";
+import Dialog, { BUTTON_CANCEL, BUTTON_PRIMARY, DialogFooter } from "../ui/Dialog";
 import { normalizeProjectDomain } from "../../../lib/domain";
 import { versionsForOption } from "../../../lib/versionChoices";
 
@@ -74,9 +74,6 @@ export default function CreateProjectModal({ open, onClose, onCreate, onImport, 
 	const name = normalizeProjectDomain(domain);
 	const host = type === "elasticsearch" ? `dev.${name || "mysite"}.elastic` : `dev.${name || "mysite"}.local`;
 
-	// The page behind the modal stays put while it is open.
-	useScrollLock(open);
-
 	if (!open) return null;
 
 	function submit(event) {
@@ -100,106 +97,93 @@ export default function CreateProjectModal({ open, onClose, onCreate, onImport, 
 	}
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-			<button type="button" className="absolute inset-0 bg-ink/60" aria-label="Close" onClick={onClose} />
-			<form onSubmit={submit} className="relative z-10 w-full max-w-md rounded-2xl border border-line bg-panel p-5 shadow-card">
-				<div className="mb-4 flex items-start justify-between gap-3">
-					<div>
-						<h2 className="m-0 text-lg font-extrabold tracking-tight">New site</h2>
-						<p className="mt-1 text-xs text-muted">Default uses the current recommended release.</p>
-					</div>
-					<button type="button" onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg">
-						<IconClose />
-					</button>
-				</div>
-				<label className="mb-3 block text-sm">
-					<span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted">Type</span>
-					<select
-						value={type}
-						onChange={(event) => {
-							setType(event.target.value);
-							setOptions({});
-						}}
-						className="h-9 w-full rounded-xl border border-line bg-raised pl-3 pr-8 text-sm outline-none focus:border-accent/50"
-					>
-						{/* WIP types (tier "wip") are listed only in development mode. */}
-						{types.map((item) => (
-							<option key={item.id} value={item.id}>
-								{item.tier === "wip" ? `${item.title} · dev` : item.title}
-							</option>
-						))}
-					</select>
-					{types.find((item) => item.id === type)?.tier === "wip" ? (
-						<span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
-							<DevBadge />
-							Work-in-progress type, listed only with ENV_MODE=development.
-						</span>
-					) : null}
-				</label>
-				<label className="mb-3 block text-sm">
-					<span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted">Domain</span>
-					<input
-						value={domain}
-						onChange={(event) => setDomain(event.target.value)}
-						placeholder="mysite"
-						className="h-9 w-full rounded-xl border border-line bg-raised px-3 text-sm outline-none focus:border-accent/50"
-					/>
-					<span className="mt-1 block text-[11px] text-muted">Short name only. Host becomes {host}</span>
-				</label>
-				{fields.map((field) => {
-					const choices = versionsForOption(versions, field.key, versionOptions);
-					return (
-						<label key={field.key} className="mb-3 block text-sm">
-							<span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted">{field.label}</span>
-							<select
-								value={choices.includes(options[field.key]) ? options[field.key] : ""}
-								onChange={(event) => {
-									const value = event.target.value;
-									setOptions((current) => {
-										const next = { ...current, [field.key]: value };
-										if (field.key === "WP_VERSION" && next.PHP_VERSION) {
-											const phpChoices = versionsForOption(versions, "PHP_VERSION", next);
-											if (!phpChoices.includes(next.PHP_VERSION)) next.PHP_VERSION = "";
-										}
-										return next;
-									});
-								}}
-								className="h-9 w-full rounded-xl border border-line bg-raised pl-3 pr-8 text-sm outline-none focus:border-accent/50"
-							>
-								<option value="">Default</option>
-								{choices.map((version) => (
-									<option key={version} value={version}>
-										{version}
-									</option>
-								))}
-							</select>
-						</label>
-					);
-				})}
-				{error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
-				<div className="flex flex-wrap items-center justify-end gap-2">
-					{onImport ? (
-						<button
-							type="button"
-							onClick={onImport}
-							className="mr-auto rounded-lg py-1.5 text-sm font-semibold text-accent hover:underline"
+		<Dialog
+			open={open}
+			onClose={onClose}
+			as="form"
+			onSubmit={submit}
+			title="New site"
+			subtitle="Default uses the current recommended release."
+		>
+			<label className="mb-3 block text-sm">
+				<span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted">Type</span>
+				<select
+					value={type}
+					onChange={(event) => {
+						setType(event.target.value);
+						setOptions({});
+					}}
+					className="h-9 w-full rounded-xl border border-line bg-raised pl-3 pr-8 text-sm outline-none focus:border-accent/50"
+				>
+					{/* WIP types (tier "wip") are listed only in development mode. */}
+					{types.map((item) => (
+						<option key={item.id} value={item.id}>
+							{item.tier === "wip" ? `${item.title} · dev` : item.title}
+						</option>
+					))}
+				</select>
+				{types.find((item) => item.id === type)?.tier === "wip" ? (
+					<span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
+						<DevBadge />
+						Work-in-progress type, listed only with ENV_MODE=development.
+					</span>
+				) : null}
+			</label>
+			<label className="mb-3 block text-sm">
+				<span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted">Domain</span>
+				<input
+					value={domain}
+					onChange={(event) => setDomain(event.target.value)}
+					placeholder="mysite"
+					className="h-9 w-full rounded-xl border border-line bg-raised px-3 text-sm outline-none focus:border-accent/50"
+				/>
+				<span className="mt-1 block text-[11px] text-muted">Short name only. Host becomes {host}</span>
+			</label>
+			{fields.map((field) => {
+				const choices = versionsForOption(versions, field.key, versionOptions);
+				return (
+					<label key={field.key} className="mb-3 block text-sm">
+						<span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted">{field.label}</span>
+						<select
+							value={choices.includes(options[field.key]) ? options[field.key] : ""}
+							onChange={(event) => {
+								const value = event.target.value;
+								setOptions((current) => {
+									const next = { ...current, [field.key]: value };
+									if (field.key === "WP_VERSION" && next.PHP_VERSION) {
+										const phpChoices = versionsForOption(versions, "PHP_VERSION", next);
+										if (!phpChoices.includes(next.PHP_VERSION)) next.PHP_VERSION = "";
+									}
+									return next;
+								});
+							}}
+							className="h-9 w-full rounded-xl border border-line bg-raised pl-3 pr-8 text-sm outline-none focus:border-accent/50"
 						>
-							Import from a file…
-						</button>
-					) : null}
-					<button type="button" onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-muted hover:text-fg">
-						Cancel
+							<option value="">Default</option>
+							{choices.map((version) => (
+								<option key={version} value={version}>
+									{version}
+								</option>
+							))}
+						</select>
+					</label>
+				);
+			})}
+			{error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
+			<DialogFooter className="!mt-0">
+				{onImport ? (
+					<button type="button" onClick={onImport} className="mr-auto rounded-lg py-1.5 text-sm font-semibold text-accent hover:underline">
+						Import from a file…
 					</button>
-					<button
-						type="submit"
-						disabled={busy}
-						className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110 disabled:opacity-50"
-					>
-						<IconPlus />
-						{busy ? "Creating…" : "Create"}
-					</button>
-				</div>
-			</form>
-		</div>
+				) : null}
+				<button type="button" onClick={onClose} className={BUTTON_CANCEL}>
+					Cancel
+				</button>
+				<button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
+					<IconPlus />
+					{busy ? "Creating…" : "Create"}
+				</button>
+			</DialogFooter>
+		</Dialog>
 	);
 }

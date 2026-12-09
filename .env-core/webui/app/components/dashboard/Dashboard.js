@@ -39,6 +39,7 @@ import { reportError } from "../../lib/reportError";
 import { registerCommandRunner, sitePath, takePendingCommand } from "../../lib/commands";
 import { IconPlus } from "../ui/Icons";
 import PageHeader from "../ui/PageHeader";
+import { useConfirm } from "../ui/Dialog";
 
 const VIEWS = {
 	sites: { eyebrow: "Local containers", title: "Sites" },
@@ -81,6 +82,7 @@ export default function Dashboard() {
 	// ?new=site and ?new=import (the command palette) open New site or Import as well.
 	const [createChosen, setCreateOpen] = useState(false);
 	const [importChosen, setImportOpen] = useState(false);
+	const [confirm, confirmDialog] = useConfirm();
 	const asked = searchParams.get("new");
 	const createOpen = createChosen || asked === "site";
 	const importOpen = importChosen || asked === "import";
@@ -302,11 +304,17 @@ export default function Dashboard() {
 		});
 	}
 
-	function runDelete(domain) {
+	async function runDelete(domain) {
 		if (!domain) return;
-		const ok = window.confirm(
-			`Delete ${domain}?\n\nStops containers if they exist, then removes site files and the site record. Matching images and volumes are removed when present.`,
-		);
+		const ok = await confirm({
+			title: `Delete ${domain}?`,
+			message: [
+				"Stops its containers, then removes the site's files and its record. Its images and volumes are removed too.",
+				"Snapshots and exports are kept. This can not be undone.",
+			],
+			confirmLabel: "Delete site",
+			danger: true,
+		});
 		if (!ok) return;
 		if (site === domain) router.push("/");
 		return runAction("delete", domain);
@@ -419,7 +427,7 @@ export default function Dashboard() {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/hosts/${action}`, `hosts:${domain}`, label, "hosts");
 	}
 
-	function runBulk(action, scope) {
+	async function runBulk(action, scope) {
 		const targets = bulkTargets(projects, action, scope);
 		if (!targets.length) {
 			stopLogs();
@@ -431,9 +439,11 @@ export default function Dashboard() {
 		}
 		if (action === "stop") {
 			const names = targets.map((item) => item.domain).join(", ");
-			const ok = window.confirm(
-				`Stop ${targets.length} running project${targets.length === 1 ? "" : "s"} (${scope})?\n${names}\n\nThis uses docker_stop_all (compose down).`,
-			);
+			const ok = await confirm({
+				title: `Stop ${targets.length} running site${targets.length === 1 ? "" : "s"}?`,
+				message: [names, `Stops every running site in “${scope}”. Their databases are backed up first.`],
+				confirmLabel: "Stop sites",
+			});
 			if (!ok) return;
 		}
 		const label = action === "stop" ? `stop ${scope}` : `start ${scope}`;
@@ -625,6 +635,7 @@ export default function Dashboard() {
 				}}
 				onImport={runImport}
 			/>
+			{confirmDialog}
 		</AppShell>
 	);
 }
