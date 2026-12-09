@@ -3,9 +3,13 @@
 import { SystemSkeleton } from "../ui/Skeleton";
 import { IconCheck } from "../ui/Icons";
 import { SystemCard } from "./SystemSection";
+import { useSiteActions } from "../actions/SiteActionsProvider";
 
 /* System page: one card per shared service, plus the full setup checklist. */
-export default function SystemView({ services = [], loading, setup, busy = {}, pending = {}, onAction, onLogs, onHosts, logContainer, dozzleBase }) {
+export default function SystemView({ services = [], loading, setup }) {
+	const { busy, pending, run, followLogs: onLogs, logContainer, dozzleBase } = useSiteActions();
+	const onAction = run.system;
+	const onHosts = run.hosts;
 	const items = setup?.items || [];
 
 	return (
@@ -15,10 +19,7 @@ export default function SystemView({ services = [], loading, setup, busy = {}, p
 			) : (
 				<section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4" aria-label="Services">
 					{services.map((service) => (
-						<div
-							key={service.id || service.container}
-							className={`rounded-xl ${service.running ? "neon-glow" : ""}`}
-						>
+						<div key={service.id || service.container} className={`rounded-xl ${service.running ? "neon-glow" : ""}`}>
 							<SystemCard
 								service={service}
 								action={busy[`system:${service.id}`]}

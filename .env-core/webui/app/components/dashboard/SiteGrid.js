@@ -7,6 +7,7 @@ import { IconChevron, IconPlus } from "../ui/Icons";
 import { ProjectSkeleton } from "../ui/Skeleton";
 import { groupProjectsByType, typeTone } from "../../lib/projects";
 import SiteCard from "./SiteCard";
+import { useSiteActions } from "../actions/SiteActionsProvider";
 
 // Comfortable: one wide, detailed card per row. Grid: small tiles, many per row. Compact: one-line rows.
 const GRID = {
@@ -15,25 +16,8 @@ const GRID = {
 	compact: "grid-cols-1 gap-1.5",
 };
 
-export default function SiteGrid({
-	projects,
-	visible,
-	error,
-	history,
-	busy,
-	pending = {},
-	onAction,
-	onLogs,
-	onServiceAction,
-	onOpen,
-	onHosts,
-	onDelete,
-	onClone,
-	onCreate,
-	selectedDomain,
-	logContainer,
-	dozzleBase,
-}) {
+export default function SiteGrid({ projects, visible, error, history, onOpen, onCreate, selectedDomain }) {
+	const { busy, pending, run, followLogs, logContainer, dozzleBase } = useSiteActions();
 	const { density, expandAll, groupByType } = useDisplay();
 	// Cards opened or closed by hand. They count only for the "expand all" value they were
 	// made under: switching it opens or closes every card again.
@@ -67,7 +51,7 @@ export default function SiteGrid({
 	const taken = projects.map((item) => item.domain);
 	const renderCard = (project, index) => (
 		<SiteCard
-			onClone={onClone}
+			onClone={run.clone}
 			taken={taken}
 			key={project.domain}
 			project={project}
@@ -78,15 +62,13 @@ export default function SiteGrid({
 			busy={busy}
 			pending={pending}
 			detailsOpen={isOpen(project.domain)}
-			onToggleDetails={() =>
-				setManual({ expandAll, cards: { ...overrides, [project.domain]: !isOpen(project.domain) } })
-			}
-			onAction={onAction}
-			onLogs={onLogs}
-			onServiceAction={onServiceAction}
+			onToggleDetails={() => setManual({ expandAll, cards: { ...overrides, [project.domain]: !isOpen(project.domain) } })}
+			onAction={run.site}
+			onLogs={followLogs}
+			onServiceAction={run.service}
 			onOpen={onOpen}
-			onHosts={onHosts}
-			onDelete={onDelete}
+			onHosts={run.hosts}
+			onDelete={run.delete}
 			selected={selectedDomain === project.domain}
 			logContainer={logContainer}
 			dozzleBase={dozzleBase}
@@ -109,9 +91,7 @@ export default function SiteGrid({
 									className="inline-flex items-center gap-2 rounded-lg py-0.5 pr-1.5 text-left hover:text-fg"
 								>
 									<IconChevron className={`h-3.5 w-3.5 text-muted transition ${open ? "" : "-rotate-90"}`} />
-									<span className={`rounded-md px-2 py-0.5 font-mono text-[12px] font-medium ${typeTone(group.type)}`}>
-										{group.type}
-									</span>
+									<span className={`rounded-md px-2 py-0.5 font-mono text-[12px] font-medium ${typeTone(group.type)}`}>{group.type}</span>
 									<span className="font-mono text-[12px] tabular-nums text-muted">
 										{group.items.filter((item) => item.running).length}/{group.items.length} running
 									</span>
@@ -165,9 +145,7 @@ export default function SiteGrid({
 					<span className="grid h-10 w-10 place-items-center rounded-full border border-current">
 						<IconPlus className="h-4 w-4" />
 					</span>
-					<span className="font-display text-base font-semibold text-fg">
-						{projects.length ? "New site" : "Create your first site"}
-					</span>
+					<span className="font-display text-base font-semibold text-fg">{projects.length ? "New site" : "Create your first site"}</span>
 					<span className="text-[12px]">WordPress, Bedrock, Next.js, PHP, Node API, Directus and more</span>
 				</button>
 			) : null}

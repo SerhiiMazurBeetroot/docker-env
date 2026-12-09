@@ -1,6 +1,9 @@
 "use client";
 
-export default function SetupChecklist({ setup, loading, busy = {}, onHosts }) {
+import { useSiteActions } from "../actions/SiteActionsProvider";
+export default function SetupChecklist({ setup, loading }) {
+	const { busy, run } = useSiteActions();
+	const onHosts = run.hosts;
 	const items = setup?.items || [];
 	if (loading || !items.length) return null;
 

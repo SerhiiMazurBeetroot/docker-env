@@ -41,6 +41,7 @@ import { ShareBanner, ShareButton } from "./SiteShare";
 import { SNAPSHOT_TYPES } from "../../lib/snapshots";
 import useSiteDetail from "./useSiteDetail";
 import useSiteVersions from "./useSiteVersions";
+import { useSiteActions } from "../actions/SiteActionsProvider";
 
 const LED = {
 	running: "led-on bg-ok",
@@ -99,28 +100,13 @@ export default function SitePage(props) {
 	return <SiteView key={project.domain} {...props} />;
 }
 
-function SiteView({
-	project,
-	tab,
-	onTab,
-	busy,
-	pending,
-	onAction,
-	onVersions,
-	onHosts,
-	onLogs,
-	onServiceAction,
-	onDelete,
-	onClone,
-	onSnapshot,
-	onShare,
-	onExport,
-	history,
-	taken,
-	logContainer,
-	dozzleBase,
-	database,
-}) {
+function SiteView({ project, tab, onTab, history, taken }) {
+	const { busy, pending, run, followLogs: onLogs, logContainer, dozzleBase, database } = useSiteActions();
+	const onAction = run.site;
+	const onDelete = run.delete;
+	const onClone = run.clone;
+	const onShare = run.share;
+	const onExport = run.export;
 	const { detail, error } = useSiteDetail(project.domain);
 	const tabs = TABS.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
@@ -161,18 +147,18 @@ function SiteView({
 				<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
 					<div className="min-w-0">
 						{current === "overview" ? (
-							<SiteOverview project={project} detail={detail} busy={busy} onVersions={onVersions} onHosts={onHosts} />
+							<SiteOverview project={project} detail={detail} busy={busy} onVersions={run.versions} onHosts={run.hosts} />
 						) : null}
 						{current === "database" ? (
 							<DatabaseTools
 								domain={project.domain}
-								activity={database.activity}
+								activity={database.activity[project.domain] || []}
 								onActivity={database.onActivity}
-								onRun={database.onRun}
+								onRun={run.database}
 								log={database.log}
 							/>
 						) : null}
-						{current === "snapshots" ? <SiteSnapshots project={project} busy={busy} onRun={onSnapshot} /> : null}
+						{current === "snapshots" ? <SiteSnapshots project={project} busy={busy} onRun={run.snapshot} /> : null}
 						{current === "containers" ? (
 							<SiteContainers
 								project={project}
@@ -182,7 +168,7 @@ function SiteView({
 								logContainer={logContainer}
 								dozzleBase={dozzleBase}
 								onLogs={onLogs}
-								onServiceAction={onServiceAction}
+								onServiceAction={run.service}
 							/>
 						) : null}
 						{current === "settings" ? (
