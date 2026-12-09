@@ -37,7 +37,7 @@ export default async function DocsPage(props) {
 
 	return (
 		<AppShell active="docs">
-			<div className="w-full max-w-6xl px-4 py-6 sm:px-8">
+			<main className="w-full max-w-6xl px-4 py-6 sm:px-8">
 				<PageHeader
 					eyebrow={developer ? "Working on docker-env" : "Using docker-env"}
 					title={developer ? "Developer docs" : "Docs"}
@@ -89,7 +89,7 @@ export default async function DocsPage(props) {
 					<article className="doc-prose min-w-0" dangerouslySetInnerHTML={{ __html: doc.html }} />
 					<MermaidDiagrams slug={doc.slug} />
 				</div>
-			</div>
+			</main>
 		</AppShell>
 	);
 }

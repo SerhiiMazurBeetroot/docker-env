@@ -40,7 +40,7 @@ export default function SummaryStats({ projects, history }) {
 				tone="c1"
 				sampled={sampled}
 			/>
-			<ChartChip label="Memory" value={formatBytes(mem)} values={history?.mem || []} tone="c2" sampled={sampled} />
+			<ChartChip label="Memory" value={formatBytes(mem)} values={history?.mem || []} tone="c2" sampled={sampled} alignEnd />
 		</ul>
 	);
 }
@@ -53,7 +53,9 @@ function Chip({ children }) {
 	);
 }
 
-function ChartChip({ label, value, values, tone, sampled }) {
+// alignEnd: the popup opens toward the left, for the last chip (on a phone it would
+// otherwise stick out past the right edge).
+function ChartChip({ label, value, values, tone, sampled, alignEnd = false }) {
 	return (
 		<li
 			tabIndex={0}
@@ -65,7 +67,7 @@ function ChartChip({ label, value, values, tone, sampled }) {
 			</span>
 			<div
 				role="tooltip"
-				className="pointer-events-none invisible absolute left-0 top-[calc(100%+0.4rem)] z-40 w-64 rounded-xl border border-line bg-panel p-3 opacity-0 shadow-card transition group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+				className={`pointer-events-none invisible absolute ${alignEnd ? "right-0" : "left-0"} top-[calc(100%+0.4rem)] z-40 w-[min(16rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel p-3 opacity-0 shadow-card transition group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100`}
 			>
 				<div className="flex items-baseline justify-between gap-2">
 					<span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{label}</span>

@@ -10,7 +10,7 @@ const { folders, added } = require("../dev-folder-watch.js");
 
 test("the dev folder watch lists source folders and spots new ones", () => {
 	const root = fs.mkdtempSync(path.join(os.tmpdir(), "folders-"));
-	for (const dir of ["app/api/one", "node_modules/pkg", ".next/dev", ".git/objects", "lib"]) {
+	for (const dir of ["app/api/one", "app/node_modules/pkg", "node_modules/pkg", ".next/dev", ".git/objects", "lib", "tests/fixtures", "test-results/run"]) {
 		fs.mkdirSync(path.join(root, dir), { recursive: true });
 	}
 	fs.writeFileSync(path.join(root, "app/page.js"), "");

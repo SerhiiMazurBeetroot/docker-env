@@ -1,6 +1,6 @@
 # Tests
 
-Shell unit tests, Web UI tests and lint, and the Docker smokes. They do not replace each other.
+Shell unit tests, Web UI tests and lint, the Web UI page smokes, and the Docker smokes. They do not replace each other.
 
 ## Unit tests
 
@@ -54,12 +54,33 @@ npm test
 | `guards.test.mjs` | Domain, service, container, option and bulk-scope checks before `webui_cli.sh`; secret redaction |
 | `updates.test.mjs` | Updates page sorting, summary, reading `updates.json` |
 | `cli-output.test.mjs` | JSON and URL markers in CLI output, version choices |
+| `crashes.test.mjs` | Crash alerts: which container exits count, crash loops, clearing, wording |
+| `dev-folder-watch.test.mjs` | The Develop image's new-folder check (`app`, `lib`, `public` only) |
 
 `tests/helpers.mjs` gives each test a temp `ENV_DIR` and restores env vars. `tests/register.mjs` maps `next/server` to `next/server.js`, which plain Node ESM needs and the Next.js bundler does not.
 
 `npm run lint` is ESLint 9 with `eslint-config-next` (`eslint.config.mjs`). ESLint stays on 9 until the plugins inside `eslint-config-next` support 10. `react-hooks/set-state-in-effect` is a warning for now: ten components still set state in an effect.
 
 The CI `webui` job runs install, lint, tests and `npm run build`.
+
+## Web UI page smokes
+
+`npm run test:e2e` (Playwright, `playwright.config.mjs`, tests in `e2e/`) opens the **running** Web UI in your installed Google Chrome and checks every page at 400, 800 and 1440 px wide:
+
+- the main pages (Sites, System, Activity, Docs, and Updates and the developer docs in development mode) show their header;
+- every Settings section, and every section tab of every site page, opens;
+- nothing on a page sticks out past the right edge, the page does not scroll sideways, there are no uncaught errors, console errors, failed requests to the Web UI, or Next.js error overlay.
+
+```bash
+cd .env-core/webui
+npm run test:e2e
+npx playwright test -g "400px"          # one width
+npx playwright test -g "site wp-test"   # one site
+```
+
+They read the sign-in token like the server does (`WEBUI_TOKEN`, then `.env-core/data/settings.log`) and set it as the sign-in cookie. `WEBUI_URL` points them at another address (default `http://localhost:7777`). They only look: no test starts, stops or changes a site, so they are safe to run against your own sites. The site list comes from the Web UI, so a new site or section is covered without changing the tests. Nothing is downloaded: Playwright drives the Chrome you have (`channel: "chrome"`). Results go to the system temp folder, not into the project, so the Develop image's dev server is not restarted by them (see `dev-folder-watch.js`).
+
+They need a running Web UI and Chrome, so CI does not run them. Run them after a layout change; in Develop mode the first run is slower while each page compiles.
 
 ## Docker smokes
 
