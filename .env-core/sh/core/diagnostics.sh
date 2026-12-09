@@ -39,7 +39,7 @@ _diagnostic_lock_stale() {
 
 	[[ -d "$lock" ]] || return 1
 	now=$(date +%s)
-	mtime=$(stat -f %m "$lock" 2>/dev/null || stat -c %Y "$lock" 2>/dev/null || printf '%s' "$now")
+	mtime=$(file_mtime "$lock") || mtime="$now"
 	[[ $((now - mtime)) -gt 5 ]]
 }
 

@@ -61,6 +61,20 @@ print_list() {
 	done
 }
 
+# file_mtime PATH: the file's modified time in seconds since 1970, or nothing (status 1).
+# GNU stat (Linux, the Web UI container) first: there `stat -f` is not "format" but
+# "file system", and it prints a whole report starting with "File:" instead of failing.
+# BSD stat (macOS) rejects -c, so it falls through to -f. Only a number is accepted.
+file_mtime() {
+	local value
+	value=$(stat -c %Y "$1" 2>/dev/null) || value=""
+	if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+		value=$(stat -f %m "$1" 2>/dev/null) || value=""
+	fi
+	[[ "$value" =~ ^[0-9]+$ ]] || return 1
+	printf '%s' "$value"
+}
+
 sed_inplace() {
 	local expr="$1"
 	local file="${2:-}"

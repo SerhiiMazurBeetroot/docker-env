@@ -29,11 +29,9 @@ database_backup_rotate() {
 		fi
 	done < <(
 		find "$dir" -maxdepth 1 -type f -name "$DATABASE_BACKUP_GLOB" -print | while IFS= read -r file; do
-			if stamp=$(stat -f %m "$file" 2>/dev/null); then
-				printf '%s %s\n' "$stamp" "$file"
-			else
-				printf '%s %s\n' "$(stat -c %Y "$file")" "$file"
-			fi
+			# Unreadable time: 0, so the file sorts as oldest instead of breaking the list.
+			stamp=$(file_mtime "$file") || stamp=0
+			printf '%s %s\n' "$stamp" "$file"
 		done | sort -nr | sed 's/^[0-9]* //'
 	)
 }
