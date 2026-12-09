@@ -10,6 +10,7 @@ import LogSettings from "../logs/LogSettings";
 import ThemePicker from "../theme/ThemePicker";
 import DiagnosticsCard from "./DiagnosticsCard";
 import EnvUpdateCard from "./EnvUpdateCard";
+import ShareCard from "./ShareCard";
 import TelemetryCard from "./TelemetryCard";
 
 const CARDS = {
@@ -17,6 +18,7 @@ const CARDS = {
 	console: ConsoleSettings,
 	logs: LogSettings,
 	diagnostics: DiagnosticsCard,
+	sharing: ShareCard,
 	usage: TelemetryCard,
 	updates: EnvUpdateCard,
 	access: AccessCard,

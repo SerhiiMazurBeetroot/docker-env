@@ -16,6 +16,10 @@ docker_stop() {
 			was_running=1
 		fi
 
+		# A share link ends with the site (Stop and Delete both come through here).
+		if declare -F share_stop_selected >/dev/null; then
+			share_stop_selected quiet || true
+		fi
 		docker_compose_runner "down" || true
 		if [[ "$was_running" -eq 1 ]]; then
 			docker_nginx_restart || true

@@ -13,6 +13,7 @@ import CloneDialog from "./CloneDialog";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
 import SiteSnapshots from "./SiteSnapshots";
+import { ShareBanner, ShareButton } from "./SiteShare";
 import { SNAPSHOT_TYPES } from "../../lib/snapshots";
 import useSiteDetail from "./useSiteDetail";
 import useSiteVersions from "./useSiteVersions";
@@ -66,14 +67,15 @@ export default function SitePage(props) {
 	return <SiteView key={project.domain} {...props} />;
 }
 
-function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, onHosts, onLogs, onServiceAction, onDelete, onClone, onSnapshot, taken, logContainer, dozzleBase, database }) {
+function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, onHosts, onLogs, onServiceAction, onDelete, onClone, onSnapshot, onShare, taken, logContainer, dozzleBase, database }) {
 	const { detail, error } = useSiteDetail(project.domain);
 	const tabs = TABS.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
 
 	return (
 		<div className="grid gap-5">
-			<SiteHeader project={project} busy={busy} pending={pending} onAction={onAction} onClone={onClone} taken={taken} />
+			<SiteHeader project={project} busy={busy} pending={pending} onAction={onAction} onClone={onClone} onShare={onShare} taken={taken} />
+			<ShareBanner project={project} busy={busy[project.domain]} onShare={onShare} />
 			{tabs.length > 1 ? (
 				<nav className="flex gap-1 border-b border-line" aria-label="Site sections">
 					{tabs.map((item) => (
@@ -131,7 +133,7 @@ function BackLink() {
 	);
 }
 
-function SiteHeader({ project, busy, pending, onAction, onClone, taken }) {
+function SiteHeader({ project, busy, pending, onAction, onClone, onShare, taken }) {
 	const [cloning, setCloning] = useState(false);
 	const action = busy[project.domain];
 	const expect = pending[project.domain];
@@ -186,6 +188,7 @@ function SiteHeader({ project, busy, pending, onAction, onClone, taken }) {
 					)}
 					<CardButton label="Restart" icon={<IconRestart />} iconOnly disabled={!running || waiting} loading={action === "restart"} onClick={() => onAction("restart", project.domain)} />
 					<CardButton label="Rebuild" icon={<IconRebuild />} iconOnly disabled={waiting} loading={action === "rebuild"} onClick={() => onAction("rebuild", project.domain)} />
+					<ShareButton project={project} disabled={waiting} loading={action === "share"} onShare={onShare} />
 					{CLONE_TYPES.has(project.type) && onClone ? (
 						<span title={projectHasDatabase(project) && !running ? "Start the site first: its database is copied into the clone" : undefined}>
 							<CardButton

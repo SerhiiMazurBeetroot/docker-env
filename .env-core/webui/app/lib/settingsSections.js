@@ -5,6 +5,7 @@ export const SETTINGS_SECTIONS = [
 	{ id: "console", label: "Console", hint: "When the console panel opens and scrolls." },
 	{ id: "logs", label: "Logs", hint: "How container logs look." },
 	{ id: "diagnostics", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
+	{ id: "sharing", label: "Sharing", hint: "Temporary public links to your sites." },
 	{ id: "usage", label: "Usage statistics", hint: "The anonymous daily report." },
 	{ id: "updates", label: "Updates", hint: "This copy's docker-env version, and updating it." },
 	{ id: "access", label: "Access", hint: "Sign-in token and signing out." },

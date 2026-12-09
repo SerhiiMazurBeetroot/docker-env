@@ -61,6 +61,10 @@ webui_dispatch() {
 		# Site snapshots: snapshot list | create | restore | delete <domain> ... (webui_snapshots.sh).
 		webui_snapshots "${@:2}"
 		;;
+	share)
+		# Share link: share start | stop | status <domain> (webui_share.sh).
+		webui_share "${2:-}" "${3:-}"
+		;;
 	version)
 		# Change an existing site's versions: info | set (webui_versions.sh).
 		webui_versions "${@:2}"

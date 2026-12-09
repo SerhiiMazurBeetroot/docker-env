@@ -219,7 +219,8 @@ site_more_menu() {
 		ECHO_GREEN "[5] ${mark}"
 		ECHO_GREEN "[6] Clone site"
 		ECHO_GREEN "[7] Snapshots"
-		ECHO_RED "[8] Remove site"
+		ECHO_GREEN "[8] Share link"
+		ECHO_RED "[9] Remove site"
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -250,6 +251,9 @@ site_more_menu() {
 			site_snapshot_menu
 			;;
 		8)
+			site_share_menu
+			;;
+		9)
 			if site_remove; then
 				return 0
 			fi
@@ -323,6 +327,38 @@ site_snapshot_pick() {
 	n=$(GET_USER_INPUT "enter" "Snapshot number [0 to go back]: " "")
 	[[ "$n" =~ ^[0-9]+$ ]] && ((n >= 1 && n <= ${#SITE_SNAPSHOT_IDS[@]})) || return 1
 	printf '%s' "${SITE_SNAPSHOT_IDS[$((n - 1))]}"
+}
+
+# More → Share link: a temporary public https address for the site (webui_share.sh).
+site_share_menu() {
+	local status url action yn
+
+	status=$(share_status_json "$DOMAIN_NAME")
+	url=$(jq -r 'select(.active) | .url' <<<"$status")
+
+	EMPTY_LINE
+	ECHO_CYAN "==== ${DOMAIN_NAME} · Share link ===="
+	if [[ -n "$url" ]]; then
+		ECHO_YELLOW "Shared publicly: ${url}"
+		ECHO_TEXT "Anyone with this link can open the site."
+		ECHO_YELLOW "[0] Return"
+		ECHO_RED "[1] Stop sharing"
+		action=$(GET_USER_INPUT "select_one_of")
+		[[ "${action:-0}" == "1" ]] && share_stop_selected
+		return 0
+	fi
+
+	ECHO_TEXT "Gives the site a temporary public https address, to show it to a client or receive webhooks."
+	ECHO_TEXT "It runs a Cloudflare quick tunnel: no account, but the site's traffic goes through Cloudflare,"
+	ECHO_TEXT "and anyone with the link can open the site until you stop sharing or stop the site."
+	if ! share_enabled; then
+		yn=$(GET_USER_INPUT "question" "Share links are off. Turn them on (also in Web UI Settings → Sharing)?" "n")
+		[[ "$yn" =~ ^[Yy] ]] || return 0
+		mkdir -p "$DIR_DATA" && printf '{\n  "enabled": true\n}\n' >"$(share_settings_file)"
+	fi
+	yn=$(GET_USER_INPUT "question" "Create a public link for ${DOMAIN_NAME}?" "n")
+	[[ "$yn" =~ ^[Yy] ]] && share_start_selected
+	return 0
 }
 
 # More → Snapshots: the site's files and database saved as they are, to go back to later.

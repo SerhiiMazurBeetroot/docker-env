@@ -1,4 +1,5 @@
 import fs from "fs";
+import path from "path";
 import { spawn } from "child_process";
 import { decorateList } from "../diagnostics.js";
 import { hostsFilePath, sampleProjectStats } from "../listSnapshot";
@@ -19,6 +20,7 @@ export function streamProjectSnapshots(signal) {
 	let queued = false;
 	let eventsChild = null;
 	let watcher = null;
+	let sharesWatcher = null;
 	let hostsWatch = null;
 	let pingTimer = null;
 	let statsTimer = null;
@@ -131,6 +133,16 @@ export function streamProjectSnapshots(signal) {
 				// listing still works from docker events
 			}
 
+			// Share links: the shell saves a site's public address a few seconds after the
+			// tunnel container starts, with no docker event, in data/shares/<domain>.json.
+			try {
+				const shares = path.join(instancesDir(), "shares");
+				fs.mkdirSync(shares, { recursive: true });
+				sharesWatcher = fs.watch(shares, () => scheduleRefresh());
+			} catch {
+				// the card shows the link at the next refresh
+			}
+
 			// The hosts file changes without any docker event (create writes it after the
 			// containers start, or someone edits it by hand). Polling stat works through the
 			// single-file bind mount, where fs.watch events do not arrive.
@@ -159,6 +171,7 @@ export function streamProjectSnapshots(signal) {
 				clearInterval(statsTimer);
 				eventsChild?.kill("SIGTERM");
 				watcher?.close();
+				sharesWatcher?.close();
 				hostsWatch?.();
 				signal?.removeEventListener("abort", onAbort);
 				try {
@@ -180,6 +193,7 @@ export function streamProjectSnapshots(signal) {
 			clearInterval(statsTimer);
 			eventsChild?.kill("SIGTERM");
 			watcher?.close();
+			sharesWatcher?.close();
 			hostsWatch?.();
 		},
 	});

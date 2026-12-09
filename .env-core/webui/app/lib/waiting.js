@@ -11,6 +11,8 @@ export function waitLabel(expect, action) {
 	if (action === "clone") return "cloning";
 	if (action === "restore snapshot") return "restoring";
 	if (action === "snapshot") return "saving snapshot";
+	if (action === "share") return "opening link";
+	if (action === "stop sharing") return "closing link";
 	if (action === "restart") return "restarting";
 	if (expect === "stopped" || action === "stop") return "stopping";
 	if (expect === "running" || action === "start") return "starting";

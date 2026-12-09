@@ -44,6 +44,19 @@ assert_false() {
 	unit_fail "${label:+$label: }expected command to fail"
 }
 
+# assert_contains TEXT PART [LABEL]: PART appears in TEXT, as plain text.
+assert_contains() {
+	local text="$1"
+	local part="$2"
+	local label="${3:-}"
+
+	TESTS_RUN=$((TESTS_RUN + 1))
+	if [[ "$text" == *"$part"* ]]; then
+		return 0
+	fi
+	unit_fail "${label:+$label: }expected to contain '$part'"
+}
+
 assert_version_lt() {
 	local left="$1"
 	local right="$2"

@@ -11,7 +11,7 @@ import NotRunningModal from "./NotRunningModal";
 import { typeLogo } from "../../lib/typeLogos";
 import AdminLoginButton from "../site/AdminLoginButton";
 import CloneDialog from "../site/CloneDialog";
-import { IconCopy, IconDatabase, IconExternal, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
+import { IconCopy, IconDatabase, IconExternal, IconGlobe, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
 import ErrorHint from "../ui/ErrorHint";
 import ServiceChip from "../ui/ServiceChip";
 import UrlChip from "../ui/UrlChip";
@@ -235,6 +235,18 @@ export default function SiteCard({
 
 	// Last failure: a red icon next to the status, full message on hover/focus/tap.
 	const errorHint = failed ? <ErrorHint label={failedLabel} message={project.notice.message} /> : null;
+	// Shared publicly (site page → Share): the link opens the public address.
+	const shareBadge = project.share?.url ? (
+		<a
+			href={project.share.url}
+			target="_blank"
+			rel="noreferrer"
+			title={`Shared publicly: ${project.share.url}`}
+			className="relative inline-flex shrink-0 items-center gap-1 rounded-md border border-warn/50 bg-warn/10 px-1.5 py-px text-[11px] font-semibold text-warn no-underline hover:bg-warn/20"
+		>
+			<IconGlobe className="h-3 w-3" /> Shared
+		</a>
+	) : null;
 
 	const alerts = (
 		<>
@@ -343,6 +355,7 @@ export default function SiteCard({
 							{statusLabel}
 						</span>
 						{errorHint}
+						{shareBadge}
 					</span>
 					<div className="flex shrink-0 items-center gap-4 font-mono text-[12px] tabular-nums">
 						{/* Fixed width, empty while stopped: compact rows keep their columns lined up. */}
@@ -423,6 +436,7 @@ export default function SiteCard({
 					<div className={`${LIFT} flex items-center gap-2 text-[12px]`}>
 						<span className={`font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 						{errorHint}
+						{shareBadge}
 						{services.length ? (
 							<span className="font-mono text-muted">
 								· {runningServices}/{services.length} containers
@@ -490,6 +504,7 @@ export default function SiteCard({
 			<div className={`${LIFT} flex items-center gap-2 text-[12px]`}>
 				<span className={`font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 				{errorHint}
+				{shareBadge}
 				{services.length ? (
 					<span className="ml-auto font-mono text-muted">
 						{runningServices}/{services.length} containers

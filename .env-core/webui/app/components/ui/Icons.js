@@ -180,3 +180,14 @@ export function Spinner({ className = "h-4 w-4" }) {
 		</svg>
 	);
 }
+
+// Share link: a globe.
+export function IconGlobe({ className = "h-3.5 w-3.5" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+			<circle cx="8" cy="8" r="5.8" />
+			<path d="M2.4 8h11.2" />
+			<path d="M8 2.2c1.7 1.6 2.5 3.5 2.5 5.8S9.7 12.2 8 13.8C6.3 12.2 5.5 10.3 5.5 8S6.3 3.8 8 2.2Z" />
+		</svg>
+	);
+}

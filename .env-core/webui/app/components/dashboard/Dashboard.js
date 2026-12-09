@@ -206,7 +206,10 @@ export default function Dashboard() {
 			});
 			const contentType = response.headers.get("content-type") || "";
 			if (!contentType.includes("text/event-stream")) {
-				const data = await response.json();
+				// A JSON error from the route, or an HTML page (a missing route, a proxy error).
+				const data = contentType.includes("application/json")
+					? await response.json()
+					: { ok: false, error: `The Web UI answered ${response.status} ${response.statusText || ""}`.trim() + " instead of running the action." };
 				runLog = visibleLog(data.log || data.error || "");
 				setLog(runLog);
 				succeeded = !!data.ok;
@@ -311,6 +314,11 @@ export default function Dashboard() {
 			body || {},
 			onFinish
 		);
+	}
+
+	// Site page → Share / Stop sharing.
+	function runShare(action, domain) {
+		return runStream(`/api/projects/${encodeURIComponent(domain)}/share/${action}`, domain, action === "stop" ? "stop sharing" : "share", `share-${action}`);
 	}
 
 	function runSystemAction(action, id) {
@@ -438,6 +446,7 @@ export default function Dashboard() {
 						onDelete={runDelete}
 						onClone={runClone}
 						onSnapshot={runSnapshot}
+						onShare={runShare}
 						taken={(projects || []).map((item) => item.domain)}
 						logContainer={logContainer}
 						dozzleBase={dozzleBase}

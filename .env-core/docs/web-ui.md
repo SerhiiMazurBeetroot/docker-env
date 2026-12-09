@@ -38,6 +38,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - **Start / stop** starts or stops several sites at once; **View** groups the list by type
 - Start, restart, rebuild, stop, delete a project
 - Take snapshots of a site (files and database) and restore them from the site page's **Snapshots** tab
+- Share a running site through a temporary public https link, to show a client or receive webhooks (off until turned on in **Settings → Sharing**)
 - Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
 - Toggle extra `/etc/hosts` names when the container can write the hosts file
 - Open container logs in Dozzle
@@ -110,6 +111,21 @@ Taking or restoring a snapshot of a site with a database needs the site running.
 Snapshots are kept in `.env-core/data/snapshots/<name>/`, outside the site's files, so git, Clone and ZIP archives do not pick them up. Each one is a folder with `files.tar.gz`, `database.sql.gz` and `snapshot.json`. Deleting a site keeps its snapshots: a new site with the same name and type can restore them (the old address in the database becomes the new one). Delete snapshots you no longer need with the trash button; the tab shows how much space they take.
 
 In the terminal: **3 Sites → pick the site → More → 7 Snapshots** lists them, and takes, restores or deletes one, with the same steps.
+
+### Share a site
+
+**Share** on a running site's page gives it a temporary public address such as `https://quiet-river-12.trycloudflare.com`: to show work to a client on their own device, or to test webhooks (payments, forms, Git hosting) that need to reach the site from the internet.
+
+It is off until you turn on **Settings → Sharing**, because it sends the site's traffic through a third party. It runs a [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/): no Cloudflare account and no sign-in, a random address each time. While a site is shared:
+
+- **anyone with the link can open the site**, including its admin sign-in page. Share sites with test data, not with real customer data;
+- the site page shows the link with **Copy**, **Open** and **Stop sharing**, and its dashboard card has a **Shared** badge. **Settings → Sharing** lists every shared site;
+- WordPress and Bedrock sites get a small must-use plugin, `docker-env-share.php`, so pages opened through the link use it in their links, saved post content included. Visits to `https://dev.<name>.local` are not changed, and the database is not touched. The plugin is removed when sharing stops. Other site types answer at the link, but links they build from their own address (for example Directus's `PUBLIC_URL`) still point to the local one;
+- only the site itself is shared, not phpMyAdmin, Mailpit or other tools.
+
+The link stops when you press **Stop sharing**, or when the site stops or is deleted. Turning the setting off does not close links that are open; the Sharing page lists them. The tunnel runs as one container, `<name>-share` (image `cloudflare/cloudflared`, pinned to a version); the first share downloads it. Quick tunnels are meant for testing: Cloudflare limits them and gives no uptime promise.
+
+In the terminal: **3 Sites → pick the site → More → 8 Share link** shows the link or creates one, and can turn the setting on.
 
 ### Change a site's versions
 
