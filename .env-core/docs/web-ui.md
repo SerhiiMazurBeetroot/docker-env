@@ -201,4 +201,4 @@ The terminal update (**Settings → ENV_UPDATES**) works as before: it resets th
 **Rebuild image** and **Develop mode** show only in [development mode](getting-started.md#development-mode), marked *dev only*. For normal use, Start / Stop / Open is enough.
 
 - **Rebuild image** builds the production image (`next start`). Pages are compiled once, during the build.
-- **Develop mode** mounts `.env-core/webui` and runs `next dev`, so code edits show without a rebuild. Each page compiles the first time it is opened, so the first load after a start is slow. The Web UI menu status shows `(dev)` in this mode.
+- **Develop mode** mounts `.env-core/webui` and runs `next dev`, so code edits show without a rebuild. Each page compiles the first time it is opened, so the first load after a start is slow. The Web UI menu status shows `(dev)` in this mode. A new folder (a new route or component folder) restarts the dev server by itself in under a second, with `New folder (…)` in its log, because the dev server does not see folders created after it started.

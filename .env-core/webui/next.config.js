@@ -1,3 +1,5 @@
+const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
 	output: "standalone",
@@ -7,4 +9,10 @@ const nextConfig = {
 	allowedDevOrigins: ["127.0.0.1"],
 };
 
-module.exports = nextConfig;
+module.exports = (phase) => {
+	// The Develop image (it sets WATCHPACK_POLLING) misses new folders: see dev-folder-watch.js.
+	if (phase === PHASE_DEVELOPMENT_SERVER && process.env.WATCHPACK_POLLING === "true") {
+		require("./dev-folder-watch").startFolderWatch(__dirname, __filename);
+	}
+	return nextConfig;
+};
