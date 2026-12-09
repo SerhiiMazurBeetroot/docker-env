@@ -12,6 +12,7 @@ import LogSettings from "../logs/LogSettings";
 import ThemePicker from "../theme/ThemePicker";
 import DiagnosticsCard from "./DiagnosticsCard";
 import EnvUpdateCard from "./EnvUpdateCard";
+import AlertsCard from "./AlertsCard";
 import ShareCard from "./ShareCard";
 import TelemetryCard from "./TelemetryCard";
 
@@ -20,6 +21,7 @@ const CARDS = {
 	console: ConsoleSettings,
 	logs: LogSettings,
 	diagnostics: DiagnosticsCard,
+	alerts: AlertsCard,
 	sharing: ShareCard,
 	usage: TelemetryCard,
 	updates: EnvUpdateCard,

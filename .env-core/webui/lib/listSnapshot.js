@@ -4,6 +4,7 @@ import { spawn } from "child_process";
 import { catalogTypeIds, composeRelForType, loadProjectCatalog } from "./catalog.js";
 import { siteFolderHasEnv, unmanagedGroups } from "./unmanaged.js";
 import { shareFor } from "./share.js";
+import { crashFor } from "./crashes.js";
 
 function envDir() {
 	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
@@ -668,6 +669,7 @@ export async function listProjectsFast() {
 			services,
 			hosts: hostsStatusFor(row.type, row.domainFull, tokens, hosts.ok),
 			share: shareFor(row.domain, psRows),
+			crash: crashFor(row.domain, services),
 			partial: false,
 		};
 	});

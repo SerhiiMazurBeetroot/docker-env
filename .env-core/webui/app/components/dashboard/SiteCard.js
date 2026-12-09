@@ -15,6 +15,7 @@ import { IconCopy, IconDatabase, IconExternal, IconGlobe, IconMore, IconPlay, Ic
 import ErrorHint from "../ui/ErrorHint";
 import ServiceChip from "../ui/ServiceChip";
 import UrlChip from "../ui/UrlChip";
+import CrashAlert from "../alerts/CrashAlert";
 
 const TONES = ["c1", "c2", "c3", "c4"];
 
@@ -23,6 +24,7 @@ const STATUS_TEXT = {
 	building: "text-warn",
 	restarting: "text-warn",
 	unhealthy: "text-danger",
+	crashed: "text-danger",
 	stopped: "text-muted",
 	waiting: "text-warn",
 };
@@ -34,6 +36,7 @@ export const STRIPE = {
 	restarting: "bg-warn",
 	waiting: "bg-warn",
 	unhealthy: "bg-danger",
+	crashed: "bg-danger shadow-[0_0_10px_rgb(var(--danger)/0.6)]",
 	stopped: "bg-fg/15",
 };
 
@@ -250,6 +253,11 @@ export default function SiteCard({
 
 	const alerts = (
 		<>
+			{project.crash ? (
+				<div className={LIFT}>
+					<CrashAlert project={project} onLogs={onLogs} />
+				</div>
+			) : null}
 			{siteMissing ? (
 				<div className={`${LIFT} flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[12px] text-warn`}>
 					<span className="min-w-0 flex-1">This domain is missing from your hosts file.</span>
@@ -381,7 +389,7 @@ export default function SiteCard({
 						{menu}
 					</div>
 				</div>
-				{siteMissing ? <div className="grid gap-1.5">{alerts}</div> : null}
+				{siteMissing || project.crash ? <div className="grid gap-1.5">{alerts}</div> : null}
 				{cloneDialog}
 				{waiting ? (
 					<span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">

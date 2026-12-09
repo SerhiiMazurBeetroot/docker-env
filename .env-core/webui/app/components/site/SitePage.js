@@ -31,6 +31,7 @@ import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
 import SiteSnapshots from "./SiteSnapshots";
 import SectionMenu, { SectionLayout } from "../ui/SectionMenu";
+import CrashAlert from "../alerts/CrashAlert";
 import { ShareBanner, ShareButton } from "./SiteShare";
 import { SNAPSHOT_TYPES } from "../../lib/snapshots";
 import useSiteDetail from "./useSiteDetail";
@@ -42,6 +43,7 @@ const LED = {
 	building: "bg-warn animate-pulsedot",
 	restarting: "bg-warn animate-pulsedot",
 	unhealthy: "bg-danger",
+	crashed: "bg-danger",
 	stopped: "bg-muted/60",
 };
 
@@ -130,6 +132,7 @@ function SiteView({
 				onDelete={onDelete}
 				taken={taken}
 			/>
+			<CrashAlert banner project={project} onLogs={onLogs} />
 			<ShareBanner project={project} busy={busy[project.domain]} onShare={onShare} />
 			<SectionLayout
 				menu={
@@ -355,6 +358,7 @@ function SiteHeader({ project, busy, pending, onAction, onClone, onShare, onTab,
 const PILL = {
 	running: "border-ok/40 bg-ok/10 text-ok",
 	unhealthy: "border-danger/40 bg-danger/10 text-danger",
+	crashed: "border-danger/40 bg-danger/10 text-danger",
 	stopped: "border-line bg-fg/[0.04] text-muted",
 };
 

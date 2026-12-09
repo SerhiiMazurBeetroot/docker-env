@@ -2,7 +2,8 @@ import fs from "fs";
 import path from "path";
 import { spawn } from "child_process";
 import { decorateList } from "../diagnostics.js";
-import { hostsFilePath, sampleProjectStats } from "../listSnapshot";
+import { hostsFilePath, readInstanceSites, sampleProjectStats } from "../listSnapshot";
+import { ensureCrashWatcher } from "../crashes.js";
 import { getCachedSnapshot, markSnapshotDirty, rememberSnapshot, snapshotCacheIsStale } from "./cache.js";
 import { listProjects, listProjectsLite } from "./list.js";
 import { instancesDir } from "./shared.js";
@@ -108,6 +109,10 @@ export function streamProjectSnapshots(signal) {
 				refresh({ force: true });
 			}
 
+			// Crash alerts are written by one watcher for the whole server; this stream only
+			// picks up data/crashes.json through the folder watcher below.
+			ensureCrashWatcher(() => readInstanceSites().map((row) => row.domain).filter(Boolean));
+
 			eventsChild = spawn("docker", ["events", "--filter", "type=container", "--format", "{{json .}}"], {
 				env: process.env,
 			});
@@ -124,7 +129,7 @@ export function streamProjectSnapshots(signal) {
 				const dir = instancesDir();
 				if (fs.existsSync(dir)) {
 					watcher = fs.watch(dir, (_event, filename) => {
-						if (!filename || filename === "instances.json" || filename === "instances.log") {
+						if (!filename || filename === "instances.json" || filename === "instances.log" || filename === "crashes.json") {
 							scheduleRefresh();
 						}
 					});

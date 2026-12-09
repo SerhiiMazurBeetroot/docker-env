@@ -179,6 +179,8 @@ export function serviceKind(item) {
 
 export function projectKind(project) {
 	if (isBuilding(project)) return "building";
+	// A container stopped on its own and is still down (lib/crashes.js).
+	if (project?.crash && !project.crash.running) return "crashed";
 	const services = project?.services || [];
 	if (services.some((item) => serviceKind(item) === "unhealthy")) return "unhealthy";
 	if (services.some((item) => serviceKind(item) === "restarting")) return "restarting";

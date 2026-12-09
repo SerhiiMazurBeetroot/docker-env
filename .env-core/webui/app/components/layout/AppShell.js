@@ -5,6 +5,7 @@ import { useSnapshot } from "../snapshot/SnapshotProvider";
 import LiveLogo, { liveLogoSummary } from "./LiveLogo";
 import DevBadge from "../ui/DevBadge";
 import ReleaseNotice from "../updates/ReleaseNotice";
+import { CrashToasts } from "../alerts/CrashAlert";
 
 const NAV = [
 	{ id: "sites", label: "Sites", href: "/", icon: IconGlobe },
@@ -57,6 +58,7 @@ export default function AppShell({ active = "sites", badges = {}, children }) {
 			</header>
 
 			<div className="flex min-w-0 flex-1 flex-col">{children}</div>
+			<CrashToasts />
 		</div>
 	);
 }

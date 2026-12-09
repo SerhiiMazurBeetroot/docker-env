@@ -39,7 +39,8 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - Start, restart, rebuild, stop, delete a project
 - Take snapshots of a site (files and database) and restore them from the site page's **Snapshots** tab
 - Share a running site through a temporary public https link, to show a client or receive webhooks (off until turned on in **Settings → Sharing**)
-- Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
+- Get an alert when a site's container crashes (see [Crash alerts](#crash-alerts))
+- Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy or crashed, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
 - Toggle extra `/etc/hosts` names when the container can write the hosts file
 - Open container logs in Dozzle
 - Create a new project with **New site** (same types as the CLI). Work-in-progress types are listed only when `ENV_MODE=development` and are marked **dev**. Version fields list the published releases in `.env-core/data/catalog.json`. The Web UI refreshes that file once a day. Leave a field on Default to use the type’s default version. A version that is not in that file is rejected before Docker starts.
@@ -126,6 +127,18 @@ It is off until you turn on **Settings → Sharing**, because it sends the site'
 The link stops when you press **Stop sharing**, or when the site stops or is deleted. Turning the setting off does not close links that are open; the Sharing page lists them. The tunnel runs as one container, `<name>-share` (image `cloudflare/cloudflared`, pinned to a version); the first share downloads it. Quick tunnels are meant for testing: Cloudflare limits them and gives no uptime promise.
 
 In the terminal: **3 Sites → pick the site → More → 8 Share link** shows the link or creates one, and can turn the setting on.
+
+### Crash alerts
+
+When a site's container stops on its own, with an error exit code or because it ran out of memory, the Web UI tells you:
+
+- a message in the bottom-right corner of whatever page is open, with a link to the site page;
+- the site's card turns red and shows what stopped (for example `wordpress exited with code 1`, or `ran out of memory`), how long ago, how many times if it keeps crashing, and **Logs** and **Dismiss**. The site page shows the same at the top;
+- optionally a browser notification, which you turn on in **Settings → Alerts** (the browser asks for permission once; it only works while a Web UI tab is open).
+
+Stopping, restarting, rebuilding or deleting a site is not a crash, and neither is a container that finishes with exit code 0. The alert goes away when you dismiss it, stop or restart the site, or 15 minutes after the container is running again (a container with a restart policy comes back by itself; the alert stays a while so a crash loop is still seen).
+
+The Web UI watches `docker events` while it runs, even with no page open, and keeps the alerts in `.env-core/data/crashes.json`. Crashes while the Web UI itself is stopped are not seen.
 
 ### Change a site's versions
 
