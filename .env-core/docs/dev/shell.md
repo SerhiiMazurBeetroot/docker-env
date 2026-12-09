@@ -105,10 +105,6 @@ Non-interactive create:
 ./setup.sh create --type wordpress --name blog --domain dev.blog.local
 ```
 
-## Ngrok
-
-`sh/system/ngrok/ngrok_docker.sh` and `.env-core/system/ngrok/` still exist. `ngrok_menu` is not linked from **System**, and the per-site “add endpoint” action is commented out. Treat it as unused until those menus are wired again. Do not document it as a user feature.
-
 ## Web UI bridge
 
 The dashboard does not talk to Docker itself. API routes call `webui/webui_cli.sh`, which sources the same shell functions as the CLI (`list`, `create`, start/stop). Auth is `WEBUI_TOKEN` in `settings.log`, copied into the nginx compose env, checked by `webui/proxy.js` (Next.js 16 proxy, formerly middleware). The CLI prints that token from **System → Web UI → Sign-in token** (`webui_show_token`).

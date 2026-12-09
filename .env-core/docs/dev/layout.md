@@ -8,7 +8,7 @@ docker-env/
 ├── wordpress/dev.blog.local/   a created site (not part of the toolbox)
 └── .env-core/
     ├── sh/                  bash: core, menus, project, system
-    ├── system/              nginx, nghost, ngrok compose stacks
+    ├── system/              nginx, nghost compose stacks
     ├── data/                settings.log, instances.json (local, gitignored)
     ├── templates/           optional local project templates
     ├── webui/               Next.js dashboard
