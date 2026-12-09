@@ -36,6 +36,7 @@ import SystemView from "./SystemView";
 import SetupChecklist from "./SetupChecklist";
 import UnmanagedList from "./UnmanagedList";
 import { reportError } from "../../lib/reportError";
+import { registerCommandRunner, sitePath, takePendingCommand } from "../../lib/commands";
 import { IconPlus } from "../ui/Icons";
 import PageHeader from "../ui/PageHeader";
 
@@ -44,10 +45,6 @@ const VIEWS = {
 	system: { eyebrow: "Shared services", title: "System" },
 	activity: { eyebrow: "Tasks and logs", title: "Activity" },
 };
-
-function sitePath(domain, tab = "") {
-	return `/?site=${encodeURIComponent(domain)}${tab ? `&tab=${encodeURIComponent(tab)}` : ""}`;
-}
 
 export default function Dashboard() {
 	const { projects, system, unmanaged, error, setup, history } = useSnapshot();
@@ -81,8 +78,15 @@ export default function Dashboard() {
 		if (!domain) return;
 		router.push(sitePath(domain, focus === "database" || focus === "containers" ? focus : ""));
 	}
-	const [createOpen, setCreateOpen] = useState(false);
-	const [importOpen, setImportOpen] = useState(false);
+	// ?new=site and ?new=import (the command palette) open New site or Import as well.
+	const [createChosen, setCreateOpen] = useState(false);
+	const [importChosen, setImportOpen] = useState(false);
+	const asked = searchParams.get("new");
+	const createOpen = createChosen || asked === "site";
+	const importOpen = importChosen || asked === "import";
+	function closeAsked() {
+		if (asked) router.replace("/");
+	}
 	const logsSource = useRef(null);
 	const taskSeq = useRef(0);
 
@@ -290,6 +294,7 @@ export default function Dashboard() {
 
 	function runCreate({ type, domain, options }) {
 		setCreateOpen(false);
+		closeAsked();
 		return runStream("/api/projects", domain, "create", "create", [domain], {
 			type,
 			domain,
@@ -356,6 +361,25 @@ export default function Dashboard() {
 			`share-${action}`,
 		);
 	}
+
+	// The command palette's site actions ("restart wp-test"), run as the buttons would.
+	function runFromPalette({ action, domain }) {
+		if (["start", "stop", "restart", "rebuild"].includes(action)) return runAction(action, domain);
+		if (action === "share") return runShare("start", domain);
+		if (action === "stop sharing") return runShare("stop", domain);
+		if (action === "snapshot") return runSnapshot("create", domain, { name: "" });
+		return null;
+	}
+
+	// Registered on every render, so the palette always calls this render's functions.
+	useEffect(() => registerCommandRunner(runFromPalette));
+
+	// A command chosen on another page (Settings, Docs) waits until this page opens.
+	useEffect(() => {
+		const pending = takePendingCommand();
+		if (pending) runFromPalette(pending);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	function runSystemAction(action, id) {
 		return runStream(`/api/system/${encodeURIComponent(id)}/${action}`, `system:${id}`, action, action);
@@ -579,10 +603,14 @@ export default function Dashboard() {
 
 			<CreateProjectModal
 				open={createOpen}
-				onClose={() => setCreateOpen(false)}
+				onClose={() => {
+					setCreateOpen(false);
+					closeAsked();
+				}}
 				onCreate={runCreate}
 				onImport={() => {
 					setCreateOpen(false);
+					closeAsked();
 					setImportOpen(true);
 				}}
 				busy={createBusy}
@@ -591,7 +619,10 @@ export default function Dashboard() {
 			<ImportDialog
 				open={importOpen}
 				taken={(projects || []).map((item) => item.domain)}
-				onClose={() => setImportOpen(false)}
+				onClose={() => {
+					setImportOpen(false);
+					closeAsked();
+				}}
 				onImport={runImport}
 			/>
 		</AppShell>

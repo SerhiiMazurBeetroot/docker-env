@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildCommands, matchCommands, sitePath, withRecent, RECENT_LIMIT } from "../app/lib/commands.js";
+
+const DB = [
+	{ key: "DOMAIN_FULL", url: "https://x" },
+	{ key: "DOMAIN_DB", url: "https://db" },
+];
+const projects = [
+	{ domain: "wp-test", type: "wordpress", running: true, urls: DB },
+	{ domain: "php-test", type: "php", running: false, urls: [{ key: "DOMAIN_FULL", url: "https://y" }] },
+	{ domain: "test-next", type: "nextjs", running: true, share: { url: "https://a.trycloudflare.com" }, urls: [] },
+	{ domain: "elastic-test", type: "elastic", running: false, urls: [] },
+];
+const commands = buildCommands({ projects, features: {} });
+const ids = (list) => list.map((command) => command.id);
+const first = (query, recent) => matchCommands(commands, query, recent)[0]?.id;
+
+test("site paths", () => {
+	assert.equal(sitePath("wp-test"), "/?site=wp-test");
+	assert.equal(sitePath("wp-test", "database"), "/?site=wp-test&tab=database");
+});
+
+test("actions follow each site's state and type", () => {
+	const all = ids(commands);
+	assert.ok(all.includes("run:restart:wp-test") && all.includes("run:stop:wp-test") && !all.includes("run:start:wp-test"));
+	assert.ok(all.includes("run:start:php-test") && !all.includes("run:stop:php-test"));
+	assert.ok(all.includes("run:share:wp-test"), "a running site can be shared");
+	assert.ok(!all.includes("run:share:php-test"), "a stopped site can not");
+	assert.ok(all.includes("run:unshare:test-next") && !all.includes("run:share:test-next"));
+	assert.ok(all.includes("run:snapshot:wp-test"), "running, with a database");
+	assert.ok(all.includes("run:snapshot:php-test"), "no database: works stopped");
+	assert.ok(!all.includes("run:snapshot:elastic-test"), "Elasticsearch has no snapshots");
+	assert.ok(all.includes("tab:database:wp-test") && !all.includes("tab:database:php-test"));
+	assert.ok(!all.includes("tab:snapshots:elastic-test"));
+	assert.ok(!all.some((id) => id.startsWith("run:delete")), "no delete from the palette");
+});
+
+test("pages switched off are not listed", () => {
+	assert.ok(!ids(commands).includes("page:updates"));
+	assert.ok(ids(buildCommands({ projects: [], features: { updates: true } })).includes("page:updates"));
+});
+
+test("typed words find the command", () => {
+	assert.equal(first("restart wp-test"), "run:restart:wp-test");
+	assert.equal(first("wp-test restart"), "run:restart:wp-test", "any word order");
+	assert.equal(first("share wp"), "run:share:wp-test");
+	assert.equal(first("snapshot php-test"), "run:snapshot:php-test");
+	assert.equal(first("settings alerts"), "settings:alerts");
+	assert.equal(first("alerts"), "settings:alerts");
+	assert.equal(first("wp-test"), "site:wp-test", "the site itself before its tabs and actions");
+	assert.equal(first("wp-test db"), "tab:database:wp-test", "keywords count");
+	assert.equal(first("system"), "page:system");
+	assert.equal(first("new site"), "page:new-site");
+	assert.deepEqual(matchCommands(commands, "nothing-like-this"), []);
+	assert.ok(ids(matchCommands(commands, "test")).includes("site:wp-test"), "inside a dashed name");
+});
+
+test("recent commands: first with nothing typed, and a little higher when typed", () => {
+	const recent = ["run:restart:wp-test", "settings:alerts", "gone:command"];
+	const empty = matchCommands(commands, "", recent);
+	assert.deepEqual(ids(empty.slice(0, 2)), ["run:restart:wp-test", "settings:alerts"], "unknown ids are skipped");
+	assert.equal(empty[0].group, "Recent");
+	assert.ok(!ids(empty.slice(2)).includes("settings:alerts"), "not listed twice");
+	assert.equal(first("wp-test", ["run:restart:wp-test"]), "site:wp-test", "a recent action does not beat an exact site");
+	assert.equal(first("test", ["site:php-test"]), "site:php-test");
+});
+
+test("the recent list keeps the newest few, without repeats", () => {
+	let list = [];
+	for (let i = 0; i < 10; i += 1) list = withRecent(list, `c${i}`);
+	assert.equal(list.length, RECENT_LIMIT);
+	assert.equal(list[0], "c9");
+	assert.deepEqual(withRecent(["a", "b", "c"], "c"), ["c", "a", "b"]);
+});

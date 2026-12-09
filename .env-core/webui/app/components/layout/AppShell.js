@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import CommandPalette, { openCommandPalette, shortcutLabel } from "./CommandPalette";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
 import LiveLogo, { liveLogoSummary } from "./LiveLogo";
 import DevBadge from "../ui/DevBadge";
@@ -32,7 +34,8 @@ export default function AppShell({ active = "sites", badges = {}, children }) {
 		<div className="flex min-h-screen flex-col md:flex-row">
 			<aside className="sticky top-0 z-40 hidden h-screen w-56 shrink-0 flex-col gap-1 border-r border-line bg-ink/70 px-3 py-5 backdrop-blur-xl md:flex">
 				<Brand projects={projects} system={system} />
-				<nav className="mt-5 flex flex-col gap-1" aria-label="Main">
+				<SearchButton />
+				<nav className="mt-3 flex flex-col gap-1" aria-label="Main">
 					{nav.map((item) => (
 						<NavItem key={item.id} item={item} active={active === item.id} count={counts[item.id]} />
 					))}
@@ -48,7 +51,10 @@ export default function AppShell({ active = "sites", badges = {}, children }) {
 			<header className="sticky top-0 z-40 border-b border-line bg-ink/85 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl md:hidden">
 				<div className="flex items-center justify-between gap-3">
 					<Brand projects={projects} system={system} />
-					<ReleaseNotice compact />
+					<span className="flex items-center gap-1">
+						<SearchButton compact />
+						<ReleaseNotice compact />
+					</span>
 				</div>
 				<nav className="-mx-1 mt-2 flex gap-1 overflow-x-auto pb-1" aria-label="Main">
 					{nav.map((item) => (
@@ -59,7 +65,48 @@ export default function AppShell({ active = "sites", badges = {}, children }) {
 
 			<div className="flex min-w-0 flex-1 flex-col">{children}</div>
 			<CrashToasts />
+			<CommandPalette />
 		</div>
+	);
+}
+
+const noSubscribe = () => () => {};
+
+// Opens the command palette; shows the shortcut on wide screens.
+function SearchButton({ compact = false }) {
+	const shortcut = useSyncExternalStore(noSubscribe, shortcutLabel, () => "⌘K");
+	if (compact) {
+		return (
+			<button
+				type="button"
+				onClick={openCommandPalette}
+				aria-label="Search and run commands"
+				className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-fg/5 hover:text-fg"
+			>
+				<IconSearch className="h-[17px] w-[17px]" />
+			</button>
+		);
+	}
+	return (
+		<button
+			type="button"
+			onClick={openCommandPalette}
+			aria-label={`Search and run commands (${shortcut})`}
+			className="mt-5 flex items-center gap-2.5 rounded-lg border border-line bg-fg/[0.03] px-2.5 py-1.5 text-sm text-muted transition hover:border-accent/40 hover:text-fg"
+		>
+			<IconSearch className="h-[15px] w-[15px] shrink-0" />
+			Search…
+			<kbd className="ml-auto rounded border border-line px-1.5 font-mono text-[10px]">{shortcut}</kbd>
+		</button>
+	);
+}
+
+function IconSearch({ className }) {
+	return (
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
+			<circle cx="11" cy="11" r="7" />
+			<path d="m20 20-3.5-3.5" />
+		</svg>
 	);
 }
 
@@ -83,9 +130,7 @@ function NavItem({ item, active, count, compact = false }) {
 		<Link
 			href={item.href}
 			aria-current={active ? "page" : undefined}
-			className={`flex shrink-0 items-center gap-2.5 rounded-lg border px-2.5 text-sm transition ${
-				compact ? "py-1.5" : "py-2"
-			} ${
+			className={`flex shrink-0 items-center gap-2.5 rounded-lg border px-2.5 text-sm transition ${compact ? "py-1.5" : "py-2"} ${
 				active
 					? "border-accent/40 bg-accent/[0.07] font-semibold text-fg shadow-[0_0_16px_-6px_rgb(var(--accent)/0.6)]"
 					: "border-transparent text-muted hover:bg-fg/5 hover:text-fg"

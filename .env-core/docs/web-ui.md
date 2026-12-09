@@ -33,6 +33,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 
 ## What it can do
 
+- Press **⌘K** (Ctrl K on Windows and Linux), or **Search…** in the sidebar (the magnifier on phones), to jump anywhere or run an action by typing: a site (`wp-test`), one of its sections (`wp-test database`), a page (`system`, `new site`), a settings section (`settings alerts`), or a site action (`restart wp-test`, `share test-next`, `snapshot php-test`). Words can come in any order and can be the start of a word. ↑ ↓ move, Enter opens or runs, Esc closes. With nothing typed it lists your last few commands first. Actions offered follow the site's state (Start for a stopped site, Stop and Restart for a running one). Delete is not in the palette. An action chosen on Settings or Docs opens the site's page and runs there, with progress in the console.
 - Search sites, and narrow the list by status (All, Running, Stopped; Building and Archived appear when a site is in that state) and by type (pick any number in **Type**). While a filter is on, a line under the toolbar shows how many sites are hidden and lets you remove each filter. Filters are saved in the browser.
 - See live totals next to the title: sites running, containers up, CPU and memory. Hover CPU or memory for the last 5 minutes.
 - **Start / stop** starts or stops several sites at once; **View** groups the list by type
