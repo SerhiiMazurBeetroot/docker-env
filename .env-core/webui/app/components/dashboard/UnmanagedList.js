@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { publishedPorts } from "../../lib/containers";
 import { IconPlus, IconStop } from "../ui/Icons";
-import { CardButton } from "./SiteCard";
+import CardButton from "../ui/CardButton";
 
 // Containers next to the sites that docker-env does not manage (lib/unmanaged.js), shown
 // in place of the site cards when Status is "Not managed".

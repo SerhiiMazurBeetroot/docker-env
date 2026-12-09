@@ -1,7 +1,7 @@
 "use client";
 
 import { dozzleContainerUrl } from "../../lib/projects";
-import { CardButton } from "../dashboard/SiteCard";
+import CardButton from "../ui/CardButton";
 import { IconExternal, IconPlay, IconStop } from "../ui/Icons";
 
 /*

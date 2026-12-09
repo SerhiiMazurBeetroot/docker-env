@@ -1,6 +1,6 @@
 "use client";
 
-import { CardButton } from "./SiteCard";
+import CardButton from "../ui/CardButton";
 import { IconPlay, IconRestart, IconStop } from "../ui/Icons";
 import StatusBadge from "../ui/StatusBadge";
 import UrlChip from "../ui/UrlChip";

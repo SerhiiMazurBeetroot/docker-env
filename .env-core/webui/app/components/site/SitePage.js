@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CLONE_TYPES } from "../../lib/clone";
 import { projectHasDatabase, projectKind, projectUrls, URL_LABELS, versionMeta } from "../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
-import { Metric, STRIPE, TypeTile } from "../dashboard/SiteCard";
+import { Metric, STRIPE, TypeTile } from "../dashboard/card/parts";
 import GlowChart from "../ui/GlowChart";
 import { typeLogo } from "../../lib/typeLogos";
 import DatabaseTools, { databaseLabel, useDatabaseInfo } from "./DatabaseTools";

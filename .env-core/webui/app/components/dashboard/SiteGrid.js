@@ -18,17 +18,9 @@ const GRID = {
 
 export default function SiteGrid({ projects, visible, error, history, onOpen, onCreate, selectedDomain }) {
 	const { busy, pending, run, followLogs, logContainer, dozzleBase } = useSiteActions();
-	const { density, expandAll, groupByType } = useDisplay();
-	// Cards opened or closed by hand. They count only for the "expand all" value they were
-	// made under: switching it opens or closes every card again.
-	const [manual, setManual] = useState({ expandAll, cards: {} });
-	const overrides = manual.expandAll === expandAll ? manual.cards : {};
+	const { density, groupByType } = useDisplay();
 	// Collapsed type sections, for this visit only.
 	const [collapsed, setCollapsed] = useState({});
-
-	function isOpen(domain) {
-		return Object.prototype.hasOwnProperty.call(overrides, domain) ? overrides[domain] : expandAll;
-	}
 
 	if (error) {
 		return <div className="rounded-2xl border border-danger/30 bg-danger/10 px-5 py-4 text-danger">{error}</div>;
@@ -61,8 +53,6 @@ export default function SiteGrid({ projects, visible, error, history, onOpen, on
 			action={busy[project.domain]}
 			busy={busy}
 			pending={pending}
-			detailsOpen={isOpen(project.domain)}
-			onToggleDetails={() => setManual({ expandAll, cards: { ...overrides, [project.domain]: !isOpen(project.domain) } })}
 			onAction={run.site}
 			onLogs={followLogs}
 			onServiceAction={run.service}

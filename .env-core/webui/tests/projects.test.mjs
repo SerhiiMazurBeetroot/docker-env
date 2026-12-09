@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeFilterChips, filterProjects, filterUnmanaged, groupProjectsByType, projectHasDatabase, projectTypeCounts, statusFilters, typeFilterLabel } from "../app/lib/projects.js";
+import {
+	activeFilterChips,
+	filterProjects,
+	filterUnmanaged,
+	groupProjectsByType,
+	projectHasDatabase,
+	projectTypeCounts,
+	readProjectFilter,
+	statusFilters,
+	typeFilterLabel,
+	writeProjectFilter,
+} from "../app/lib/projects.js";
 
 const SITES = [
 	{ domain: "blog", type: "wordpress", running: true },
@@ -64,7 +75,11 @@ test("statusFilters hides Building and Archived until they apply", () => {
 	const stats = { total: 3, running: 1, building: 0, stopped: 2, archived: 0 };
 	assert.deepEqual(
 		statusFilters(stats).map((item) => [item.id, item.count]),
-		[["all", 3], ["running", 1], ["stopped", 2]],
+		[
+			["all", 3],
+			["running", 1],
+			["stopped", 2],
+		],
 	);
 	assert.deepEqual(
 		statusFilters({ ...stats, building: 1 }).map((item) => item.id),
@@ -72,10 +87,18 @@ test("statusFilters hides Building and Archived until they apply", () => {
 	);
 	assert.deepEqual(
 		statusFilters(stats, "archived").map((item) => [item.id, item.count]),
-		[["all", 3], ["running", 1], ["stopped", 2], ["archived", 0]],
+		[
+			["all", 3],
+			["running", 1],
+			["stopped", 2],
+			["archived", 0],
+		],
 		"a saved choice stays visible so it can be switched off",
 	);
-	assert.deepEqual(statusFilters(null).map((item) => item.count), [0, 0, 0]);
+	assert.deepEqual(
+		statusFilters(null).map((item) => item.count),
+		[0, 0, 0],
+	);
 });
 
 test("typeFilterLabel names the selection", () => {
@@ -97,8 +120,14 @@ test("activeFilterChips lists every filter that hides sites", () => {
 
 test("statusFilters adds Not managed only while such containers exist", () => {
 	const stats = { total: 2, running: 1, stopped: 1 };
-	assert.equal(statusFilters(stats).some((item) => item.id === "unmanaged"), false);
-	const groups = [{ id: "a", running: false }, { id: "b", running: true }];
+	assert.equal(
+		statusFilters(stats).some((item) => item.id === "unmanaged"),
+		false,
+	);
+	const groups = [
+		{ id: "a", running: false },
+		{ id: "b", running: true },
+	];
 	assert.deepEqual(statusFilters(stats, "all", groups).at(-1), { id: "unmanaged", label: "Not managed", count: 2, alert: true });
 	assert.equal(statusFilters(stats, "all", [{ id: "a", running: false }]).at(-1).alert, false);
 	// Still shown while picked, so the empty list can say so.
@@ -111,9 +140,18 @@ test("filterUnmanaged searches group, folder, container and image names", () => 
 		{ id: "signal-desk", relDir: "signal-desk/docker", containers: [{ name: "signal-desk-directus", image: "directus/directus:11" }] },
 	];
 	assert.equal(filterUnmanaged(groups, "").length, 2);
-	assert.deepEqual(filterUnmanaged(groups, "POSTGRES").map((g) => g.id), ["wf_dev"]);
-	assert.deepEqual(filterUnmanaged(groups, "wf-stage").map((g) => g.id), ["wf_dev"]);
-	assert.deepEqual(filterUnmanaged(groups, "directus").map((g) => g.id), ["wf_dev", "signal-desk"]);
+	assert.deepEqual(
+		filterUnmanaged(groups, "POSTGRES").map((g) => g.id),
+		["wf_dev"],
+	);
+	assert.deepEqual(
+		filterUnmanaged(groups, "wf-stage").map((g) => g.id),
+		["wf_dev"],
+	);
+	assert.deepEqual(
+		filterUnmanaged(groups, "directus").map((g) => g.id),
+		["wf_dev", "signal-desk"],
+	);
 	assert.deepEqual(filterUnmanaged(null, "x"), []);
 });
 
@@ -137,4 +175,27 @@ test("type logos for the card tiles", async () => {
 	}
 	assert.equal(typeLogo("projects").name, "WordPress");
 	assert.equal(typeLogo("nodejs_api"), null, "types without a logo keep their initials");
+});
+
+// Every Status button can be picked: the filter is the saved value, so one missing from
+// the saved list would click back to "all" (as Not managed and Unused once did).
+test("every status filter button is kept when picked", () => {
+	const store = new Map();
+	globalThis.localStorage = {
+		getItem: (key) => (store.has(key) ? store.get(key) : null),
+		setItem: (key, value) => store.set(key, String(value)),
+	};
+	try {
+		const stats = { total: 3, running: 1, building: 1, stopped: 1, idle: 1, archived: 1 };
+		const buttons = statusFilters(stats, "all", [{ running: true }]).map((item) => item.id);
+		assert.deepEqual(buttons, ["all", "running", "building", "stopped", "idle", "archived", "unmanaged"]);
+		for (const id of buttons) {
+			writeProjectFilter(id);
+			assert.equal(readProjectFilter(), id, id);
+		}
+		writeProjectFilter("nonsense");
+		assert.equal(readProjectFilter(), "all");
+	} finally {
+		delete globalThis.localStorage;
+	}
 });

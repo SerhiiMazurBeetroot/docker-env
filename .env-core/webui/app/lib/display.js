@@ -19,34 +19,6 @@ export function writeCardDensity(density) {
 	}
 }
 
-export const EXPAND_STORAGE_KEY = "docker-env-expand-all";
-// Compact rows keep their own expand state and start collapsed, so "Expand all" on the
-// wider layouts does not turn the one-line list into tall rows.
-export const EXPAND_COMPACT_STORAGE_KEY = "docker-env-expand-all-compact";
-
-function expandKey(density) {
-	return density === "compact" ? EXPAND_COMPACT_STORAGE_KEY : EXPAND_STORAGE_KEY;
-}
-
-export function readExpandAll(density) {
-	try {
-		const value = localStorage.getItem(expandKey(density));
-		if (value === "0") return false;
-		if (value === "1") return true;
-	} catch (err) {
-		// ignore
-	}
-	return density !== "compact";
-}
-
-export function writeExpandAll(expanded, density) {
-	try {
-		localStorage.setItem(expandKey(density), expanded ? "1" : "0");
-	} catch (err) {
-		// ignore
-	}
-}
-
 // "Group by type" on the Sites page. Off by default: with a few sites, one grid is easier to scan.
 export const GROUP_STORAGE_KEY = "docker-env-group-by-type";
 

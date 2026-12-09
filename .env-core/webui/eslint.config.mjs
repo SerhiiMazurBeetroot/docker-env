@@ -14,6 +14,9 @@ const config = [
 			// useSyncExternalStore (app/lib/storedValue.js), values that follow a prop are
 			// derived while rendering, and fetches set state in their promise callbacks.
 			"react-hooks/set-state-in-effect": "error",
+			// A name used but never imported or declared. Otherwise it only shows up as a
+			// ReferenceError when the page renders.
+			"no-undef": "error",
 			// Pages Router rule. app/layout.js is the root layout, so its font
 			// link already applies to every page.
 			"@next/next/no-page-custom-font": "off",

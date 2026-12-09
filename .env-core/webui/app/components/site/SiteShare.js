@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sharedFor } from "../../lib/share";
-import { CardButton } from "../dashboard/SiteCard";
+import CardButton from "../ui/CardButton";
 import { IconCheck, IconCopy, IconExternal, IconGlobe, IconStop } from "../ui/Icons";
 import Dialog, { BUTTON_CANCEL, BUTTON_PRIMARY, DialogFooter } from "../ui/Dialog";
 

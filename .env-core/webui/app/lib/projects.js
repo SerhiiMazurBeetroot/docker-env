@@ -55,7 +55,8 @@ export const DOZZLE_DEFAULT_URL = "http://127.0.0.1:7007";
 export const PROJECT_FILTER_KEY = "docker-env-project-filter";
 export const PROJECT_QUERY_KEY = "docker-env-project-query";
 export const PROJECT_TYPES_KEY = "docker-env-project-types";
-const PROJECT_FILTERS = new Set(["all", "running", "building", "stopped", "archived"]);
+// Every status filter button (statusFilters below), so each one can be picked and kept.
+const PROJECT_FILTERS = new Set(["all", "running", "building", "stopped", "idle", "archived", "unmanaged"]);
 
 export function readProjectFilter() {
 	try {

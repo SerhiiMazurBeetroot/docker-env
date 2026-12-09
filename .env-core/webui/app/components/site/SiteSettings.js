@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CardButton } from "../dashboard/SiteCard";
+import CardButton from "../ui/CardButton";
 import { IconCheck, IconCopy, IconExternal, IconTrash, Spinner } from "../ui/Icons";
 
 /*
