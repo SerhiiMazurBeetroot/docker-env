@@ -218,7 +218,8 @@ site_more_menu() {
 		ECHO_GREEN "[4] Archive / restore (ZIP)"
 		ECHO_GREEN "[5] ${mark}"
 		ECHO_GREEN "[6] Clone site"
-		ECHO_RED "[7] Remove site"
+		ECHO_GREEN "[7] Snapshots"
+		ECHO_RED "[8] Remove site"
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -246,6 +247,9 @@ site_more_menu() {
 			site_clone
 			;;
 		7)
+			site_snapshot_menu
+			;;
+		8)
 			if site_remove; then
 				return 0
 			fi
@@ -295,6 +299,78 @@ site_clone() {
 	fi
 
 	_webui_clone_cli clone "$DOMAIN_NAME" "$name"
+}
+
+# Prints the site's snapshots as a numbered list and sets SITE_SNAPSHOT_IDS (same order).
+site_snapshot_print() {
+	local json line
+	SITE_SNAPSHOT_IDS=()
+	json=$(webui_snapshot_list_json)
+	while IFS= read -r line; do
+		[[ -n "$line" ]] && SITE_SNAPSHOT_IDS+=("$line")
+	done < <(jq -r '.snapshots[].id' <<<"$json")
+	if ((${#SITE_SNAPSHOT_IDS[@]} == 0)); then
+		ECHO_TEXT "No snapshots yet."
+		return 0
+	fi
+	jq -r '.snapshots | to_entries[] | .value as $s
+		| "  \(.key + 1)) \($s.name | if . == "" then $s.id else . end)  ·  \($s.created | (try (fromdateiso8601 | localtime | strftime("%Y-%m-%d %H:%M")) catch .))  ·  \($s.size / 1048576 * 10 | floor / 10) MB\(if $s.auto then "  ·  automatic" else "" end)"' <<<"$json"
+}
+
+# Picks one of the listed snapshots; prints its id, or nothing.
+site_snapshot_pick() {
+	local n
+	n=$(GET_USER_INPUT "enter" "Snapshot number [0 to go back]: " "")
+	[[ "$n" =~ ^[0-9]+$ ]] && ((n >= 1 && n <= ${#SITE_SNAPSHOT_IDS[@]})) || return 1
+	printf '%s' "${SITE_SNAPSHOT_IDS[$((n - 1))]}"
+}
+
+# More → Snapshots: the site's files and database saved as they are, to go back to later.
+# The steps run as a fresh CLI, the same command the Web UI runs (webui_snapshots.sh).
+site_snapshot_menu() {
+	local action id name yn
+
+	if [[ -z "$(webui_clone_paths "${PROJECT_TYPE:-}")" ]]; then
+		ECHO_ERROR "${PROJECT_TYPE:-This} sites have no snapshots: their data is not in the site's files."
+		return 1
+	fi
+
+	while true; do
+		EMPTY_LINE
+		ECHO_CYAN "==== ${DOMAIN_NAME} · Snapshots ===="
+		site_snapshot_print
+		EMPTY_LINE
+		ECHO_YELLOW "[0] Return"
+		ECHO_GREEN "[1] Take a snapshot"
+		((${#SITE_SNAPSHOT_IDS[@]})) && ECHO_GREEN "[2] Restore a snapshot"
+		((${#SITE_SNAPSHOT_IDS[@]})) && ECHO_RED "[3] Delete a snapshot"
+
+		action=$(GET_USER_INPUT "select_one_of")
+		case "${action:-0}" in
+		0)
+			return 0
+			;;
+		1)
+			name=$(GET_USER_INPUT "enter" "Name (optional, e.g. before plugin update): " "")
+			_webui_clone_cli snapshot create "$DOMAIN_NAME" "$name"
+			;;
+		2)
+			id=$(site_snapshot_pick) || continue
+			ECHO_TEXT "Replaces the site's files and database with the snapshot's."
+			ECHO_TEXT "The current state is saved first, as an automatic snapshot."
+			yn=$(GET_USER_INPUT "question" "Restore ${DOMAIN_NAME} to this snapshot?" "n")
+			[[ "$yn" =~ ^[Yy] ]] && _webui_clone_cli snapshot restore "$DOMAIN_NAME" "$id"
+			;;
+		3)
+			id=$(site_snapshot_pick) || continue
+			yn=$(GET_USER_INPUT "question" "Delete this snapshot? It can not be undone." "n")
+			[[ "$yn" =~ ^[Yy] ]] && _webui_clone_cli snapshot delete "$DOMAIN_NAME" "$id"
+			;;
+		*)
+			ECHO_WARN_RED "Wrong option"
+			;;
+		esac
+	done
 }
 
 site_toggle_status() {

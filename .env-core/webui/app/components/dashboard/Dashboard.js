@@ -298,6 +298,21 @@ export default function Dashboard() {
 		});
 	}
 
+	const SNAPSHOT_LABELS = { create: "snapshot", restore: "restore snapshot", delete: "delete snapshot" };
+
+	// Site page → Snapshots. onFinish reloads the tab's list.
+	function runSnapshot(action, domain, body, onFinish) {
+		return runStream(
+			`/api/projects/${encodeURIComponent(domain)}/snapshots/${action}`,
+			domain,
+			SNAPSHOT_LABELS[action] || "snapshot",
+			`snapshot-${action}`,
+			[],
+			body || {},
+			onFinish
+		);
+	}
+
 	function runSystemAction(action, id) {
 		return runStream(`/api/system/${encodeURIComponent(id)}/${action}`, `system:${id}`, action, action);
 	}
@@ -422,6 +437,7 @@ export default function Dashboard() {
 						onServiceAction={runServiceAction}
 						onDelete={runDelete}
 						onClone={runClone}
+						onSnapshot={runSnapshot}
 						taken={(projects || []).map((item) => item.domain)}
 						logContainer={logContainer}
 						dozzleBase={dozzleBase}

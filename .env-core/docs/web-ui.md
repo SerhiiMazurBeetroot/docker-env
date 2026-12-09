@@ -37,6 +37,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - See live totals next to the title: sites running, containers up, CPU and memory. Hover CPU or memory for the last 5 minutes.
 - **Start / stop** starts or stops several sites at once; **View** groups the list by type
 - Start, restart, rebuild, stop, delete a project
+- Take snapshots of a site (files and database) and restore them from the site page's **Snapshots** tab
 - Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
 - Toggle extra `/etc/hosts` names when the container can write the hosts file
 - Open container logs in Dozzle
@@ -97,6 +98,18 @@ Elasticsearch sites can not be cloned: their data is in a Docker volume, not in 
 In the terminal: **3 Sites → pick the site → More → 6 Clone site**. It asks for the new name (Enter takes `<name>-copy`) and runs the same steps, with the progress in the terminal.
 
 How it works: the database gets a fresh backup first (so the site must be running), then the new site is created the normal way (ports, certificate, hosts entry). Its content is replaced with the source's, the backup is restored into it, and the old address (`dev.blog.local`) becomes the new one (`dev.blog-copy.local`) everywhere in the database. A version the source uses that is no longer offered falls back to the default, with a warning. If a step fails after the new site exists, it is deleted again.
+
+### Snapshots
+
+The **Snapshots** tab on a site page saves the site as it is now, to go back to it later: before a plugin update, a migration or an experiment. Type a name (optional, for example `before plugin update`) and click **Take snapshot**. A snapshot holds the same content Clone copies (see the table above): `wp-content` and the database for WordPress, and so on. Elasticsearch sites have no snapshots.
+
+**Restore** puts the files and the database back as they were. Files made since then are removed, and the database is replaced. Before it starts, the current state is saved as an automatic snapshot named "Before restoring …", so a restore can be undone. Clear **Save the current state first** to skip that. A restore keeps the site's Docker settings and versions. When they changed since the snapshot (for example PHP 8.2 then, 8.4 now), the tab and the console say so. A Next.js site is rebuilt when the restore changes `package.json` or a lock file; a Directus site is restarted.
+
+Taking or restoring a snapshot of a site with a database needs the site running. Progress shows in the console.
+
+Snapshots are kept in `.env-core/data/snapshots/<name>/`, outside the site's files, so git, Clone and ZIP archives do not pick them up. Each one is a folder with `files.tar.gz`, `database.sql.gz` and `snapshot.json`. Deleting a site keeps its snapshots: a new site with the same name and type can restore them (the old address in the database becomes the new one). Delete snapshots you no longer need with the trash button; the tab shows how much space they take.
+
+In the terminal: **3 Sites → pick the site → More → 7 Snapshots** lists them, and takes, restores or deletes one, with the same steps.
 
 ### Change a site's versions
 

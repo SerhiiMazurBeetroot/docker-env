@@ -57,6 +57,10 @@ webui_dispatch() {
 		# Clone a site into a new one: clone <source> <name> (webui_clone.sh).
 		webui_clone_site "${2:-}" "${3:-}"
 		;;
+	snapshot)
+		# Site snapshots: snapshot list | create | restore | delete <domain> ... (webui_snapshots.sh).
+		webui_snapshots "${@:2}"
+		;;
 	version)
 		# Change an existing site's versions: info | set (webui_versions.sh).
 		webui_versions "${@:2}"

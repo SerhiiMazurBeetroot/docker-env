@@ -12,6 +12,8 @@ import AdminLoginButton from "./AdminLoginButton";
 import CloneDialog from "./CloneDialog";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
+import SiteSnapshots from "./SiteSnapshots";
+import { SNAPSHOT_TYPES } from "../../lib/snapshots";
 import useSiteDetail from "./useSiteDetail";
 import useSiteVersions from "./useSiteVersions";
 
@@ -29,6 +31,7 @@ const STATUS_TEXT = { running: "text-ok", unhealthy: "text-danger", stopped: "te
  * One site on its own page (/?site=<name>&tab=<tab>): the header with its status and main
  * actions, then tabs. Overview: what the site is made of, versions changeable in place.
  * Database: backups, restore, search and replace, and their activity.
+ * Snapshots: the site's files and database saved, to restore later.
  * Containers: each service with its state, ports, logs and start/stop.
  * Settings: files, volumes, env key names, the last action, and Delete site.
  * It is a dashboard view, so the console and running tasks carry on when you go back.
@@ -36,6 +39,7 @@ const STATUS_TEXT = { running: "text-ok", unhealthy: "text-danger", stopped: "te
 const TABS = [
 	{ id: "overview", label: "Overview" },
 	{ id: "database", label: "Database", when: (project) => projectHasDatabase(project) },
+	{ id: "snapshots", label: "Snapshots", when: (project) => SNAPSHOT_TYPES.has(project.type) },
 	{ id: "containers", label: "Containers" },
 	{ id: "settings", label: "Settings" },
 ];
@@ -62,7 +66,7 @@ export default function SitePage(props) {
 	return <SiteView key={project.domain} {...props} />;
 }
 
-function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, onHosts, onLogs, onServiceAction, onDelete, onClone, taken, logContainer, dozzleBase, database }) {
+function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, onHosts, onLogs, onServiceAction, onDelete, onClone, onSnapshot, taken, logContainer, dozzleBase, database }) {
 	const { detail, error } = useSiteDetail(project.domain);
 	const tabs = TABS.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
@@ -99,6 +103,7 @@ function SiteView({ project, tab, onTab, busy, pending, onAction, onVersions, on
 					log={database.log}
 				/>
 			) : null}
+			{current === "snapshots" ? <SiteSnapshots project={project} busy={busy} onRun={onSnapshot} /> : null}
 			{current === "containers" ? (
 				<SiteContainers
 					project={project}
