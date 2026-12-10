@@ -31,7 +31,7 @@ docker-env
 ├── 1 System     Nginx, Web UI, settings
 ├── 2 New site   create a site
 ├── 3 Sites      start, shell, database, archive
-└── 4 Helpers    Docker prune, permissions, Git, disk usage, Mac cleanup, ports
+└── 4 Helpers    Docker prune, permissions, Git, disk usage, Mac cleanup, ports, links
 ```
 
 **4 Helpers → 5 Mac cleanup** deletes cache folders (browser, Homebrew, npm, Yarn and similar) in your home folder. It is not limited to docker-env.

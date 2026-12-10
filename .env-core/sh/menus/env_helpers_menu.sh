@@ -16,6 +16,7 @@ env_helpers_menu() {
 		ECHO_GREEN "[4] Disk Usage"
 		ECHO_GREEN "[5] Mac cleanup"
 		ECHO_GREEN "[6] Ports"
+		ECHO_GREEN "[7] Links"
 
 		actions=$(GET_USER_INPUT "select_one_of")
 
@@ -44,6 +45,9 @@ env_helpers_menu() {
 			;;
 		6)
 			port_menu
+			;;
+		7)
+			env_helpers_links_menu
 			;;
 		*)
 			ECHO_RED "Invalid option. Try again."
