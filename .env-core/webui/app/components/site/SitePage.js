@@ -7,6 +7,7 @@ import { Spinner } from "../ui/Icons";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
 import SiteSnapshots from "./SiteSnapshots";
+import SiteGit from "./SiteGit";
 import SectionMenu, { SectionLayout } from "../ui/SectionMenu";
 import CrashAlert from "../alerts/CrashAlert";
 import { ShareBanner } from "./SiteShare";
@@ -23,6 +24,7 @@ import SiteSidebar from "./SiteSidebar";
  * actions, then tabs. Overview: what the site is made of, versions changeable in place.
  * Database: backups, restore, search and replace, and their activity.
  * Snapshots: the site's files and database saved, to restore later.
+ * Git: the site's repository; fetch, pull and push with the saved GitHub/GitLab token.
  * Containers: each service with its state, ports, logs and start/stop.
  * Settings: files, volumes, env key names, the last action, and Delete site.
  * It is a dashboard view, so the console and running tasks carry on when you go back.
@@ -39,6 +41,7 @@ const TABS = [
 		label: "Snapshots",
 		when: (project) => SNAPSHOT_TYPES.has(project.type),
 	},
+	{ id: "git", label: "Git" },
 	{ id: "containers", label: "Containers" },
 	{ id: "settings", label: "Settings" },
 ];
@@ -135,6 +138,7 @@ function SiteView({ project, tab, onTab, history, taken }) {
 							/>
 						) : null}
 						{current === "snapshots" ? <SiteSnapshots project={project} busy={busy} onRun={run.snapshot} /> : null}
+						{current === "git" ? <SiteGit project={project} busy={busy} onRun={run.git} /> : null}
 						{current === "containers" ? (
 							<SiteContainers
 								project={project}

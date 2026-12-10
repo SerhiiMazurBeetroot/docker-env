@@ -7,6 +7,7 @@ export const SETTINGS_SECTIONS = [
 	{ id: "diagnostics", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
 	{ id: "alerts", label: "Alerts", hint: "When a site's container stops on its own." },
 	{ id: "sharing", label: "Sharing", hint: "Temporary public links to your sites." },
+	{ id: "git", label: "Git access", hint: "GitHub and GitLab tokens for pushing and pulling." },
 	{ id: "usage", label: "Usage statistics", hint: "The anonymous daily report." },
 	{ id: "updates", label: "Updates", hint: "This copy's docker-env version, and updating it." },
 	{ id: "access", label: "Access", hint: "Sign-in token and signing out." },

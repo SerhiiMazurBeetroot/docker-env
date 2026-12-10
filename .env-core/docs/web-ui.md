@@ -39,6 +39,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - **Start / stop** starts or stops several sites at once; **View** groups the list by type
 - Start, restart, rebuild, stop, delete a project
 - Take snapshots of a site (files and database) and restore them from the site page's **Snapshots** tab
+- Fetch, pull and push a site's Git repository (GitHub, GitLab) from the site page's **Git** tab
 - Export a site into one file (files, database, versions) and import it on another computer
 - Share a running site through a temporary public https link, to show a client or receive webhooks (off until turned on in **Settings → Sharing**)
 - Get an alert when a site's container crashes (see [Crash alerts](#crash-alerts))
@@ -116,6 +117,18 @@ Taking or restoring a snapshot of a site with a database needs the site running.
 Snapshots are kept in `.env-core/data/snapshots/<name>/`, outside the site's files, so git, Clone and ZIP archives do not pick them up. Each one is a folder with `files.tar.gz`, `database.sql.gz` and `snapshot.json`. Deleting a site keeps its snapshots: a new site with the same name and type can restore them (the old address in the database becomes the new one). Delete snapshots you no longer need with the trash button; the tab shows how much space they take.
 
 In the terminal: **3 Sites → pick the site → More → 7 Snapshots** lists them, and takes, restores or deletes one, with the same steps.
+
+### Git
+
+The **Git** tab on a site page shows the site's repository: the branch and its upstream, how many commits wait to be pushed or pulled, files changed and not committed, the last commit, and the remote (with a link to the repository on GitHub or GitLab). The repository is the site's folder, or its content folder (`wp-content`, `app`, `backend`) when only that one has `.git`.
+
+- **Fetch** gets the remote's new commits and branches, so the push and pull counts are current. The tab reads no network on its own; it says when the last fetch was.
+- **Pull** brings the upstream's new commits, fast-forward only. It waits while changed files are not committed, and stops when both sides have new commits: merge or rebase in a terminal.
+- **Push** sends the branch's commits to its upstream. The first push of a new branch sets the upstream. It is never forced: when the remote has commits you do not have, pull first.
+
+Commits are made in your editor or a terminal, as before. Progress shows in the console.
+
+For `github.com` and `gitlab.com` a saved token is used. Save it in **Settings → Git access**: paste a GitHub or GitLab token and click **Save**. It is checked with GitHub or GitLab first (a token they refuse is not saved), then kept as `TOKEN_GITHUB` or `TOKEN_GITLAB` in `.env-core/data/settings.log`, readable by you only. The page never shows a saved token again, only its last four characters; **Replace** and **Remove** change it. GitHub needs a fine-grained token with *Contents: Read and write* on the repositories (or a classic one with `repo`); GitLab needs `read_repository` and `write_repository`. The terminal uses the same tokens (**3 Sites → pick the site → More → 3 Git → 5 Repo access**). The Web UI runs in a container without your SSH keys, so a remote like `git@github.com:owner/repo.git` is reached over HTTPS with that token, for that one command: the repository's settings are not changed. The token goes through git's askpass, never into a URL or `.git/config`. Without a token, **Push** is off for GitHub and GitLab (they never take a push without signing in), Fetch and Pull work only for public repositories, and an SSH remote can not be used from the Web UI; the tab says how to fix it. Other hosts get no token: an HTTPS remote that needs no sign-in works, others need a terminal.
 
 ### Export and import a site
 

@@ -17,4 +17,5 @@ export { readSiteVersions, streamVersionChange } from "./versions.js";
 export { CLONE_TYPES, cleanCloneName, streamCloneSite } from "./clone.js";
 export { SNAPSHOT_ACTIONS, listSnapshots, readSnapshots, streamSnapshotAction } from "./siteSnapshots.js";
 export { streamShareAction } from "./siteShare.js";
+export { GIT_ACTIONS, readGitStatus, streamGitAction } from "./git.js";
 export { readExports, streamExportSite, streamImportSite } from "./siteExport.js";

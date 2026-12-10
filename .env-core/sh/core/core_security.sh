@@ -77,23 +77,32 @@ env_load_file() {
 	done <"$file"
 }
 
-git_push_origin_with_token() {
-	local token="$1"
+# git_with_token TOKEN USER GIT_ARGS...: runs git with TOKEN as the HTTPS password and
+# USER as the name (x-access-token when empty; GitHub takes any, GitLab wants oauth2).
+# The token goes through a temporary askpass script and the environment, never into a
+# remote URL, .git/config or the command line. No prompt: a wrong token fails at once.
+git_with_token() {
+	local token="$1" user="${2:-x-access-token}"
 	local askpass
 	local status=0
+	shift 2
 
-	askpass=$(mktemp "${TMPDIR:-/tmp}/git-askpass.XXXXXX")
+	askpass=$(mktemp "${TMPDIR:-/tmp}/git-askpass.XXXXXX") || return 1
 	chmod 700 "$askpass"
 	cat >"$askpass" <<'EOF'
 #!/bin/sh
 case "$1" in
-*Username*|*username*) echo "x-access-token" ;;
+*Username*|*username*) echo "$GIT_ASKPASS_USER" ;;
 *) echo "$GIT_ASKPASS_TOKEN" ;;
 esac
 EOF
 
-	GIT_ASKPASS_TOKEN="$token" GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
-		git push -u origin master || status=$?
+	GIT_ASKPASS_USER="$user" GIT_ASKPASS_TOKEN="$token" GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+		git "$@" || status=$?
 	rm -f "$askpass"
 	return "$status"
+}
+
+git_push_origin_with_token() {
+	git_with_token "$1" "x-access-token" push -u origin master
 }

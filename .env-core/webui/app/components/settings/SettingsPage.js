@@ -14,6 +14,7 @@ import DiagnosticsCard from "./DiagnosticsCard";
 import EnvUpdateCard from "./EnvUpdateCard";
 import AlertsCard from "./AlertsCard";
 import ShareCard from "./ShareCard";
+import GitAccessCard from "./GitAccessCard";
 import TelemetryCard from "./TelemetryCard";
 
 const CARDS = {
@@ -23,6 +24,7 @@ const CARDS = {
 	diagnostics: DiagnosticsCard,
 	alerts: AlertsCard,
 	sharing: ShareCard,
+	git: GitAccessCard,
 	usage: TelemetryCard,
 	updates: EnvUpdateCard,
 	access: AccessCard,

@@ -69,6 +69,10 @@ webui_dispatch() {
 		# Site snapshots: snapshot list | create | restore | delete <domain> ... (webui_snapshots.sh).
 		webui_snapshots "${@:2}"
 		;;
+	git)
+		# The site's Git repository: git status | fetch | pull | push <domain> (webui_git.sh).
+		webui_git "${2:-}" "${3:-}"
+		;;
 	share)
 		# Share link: share start | stop | status <domain> (webui_share.sh).
 		webui_share "${2:-}" "${3:-}"

@@ -21,6 +21,7 @@ const PAGES = [
 const SITE_TABS = [
 	{ id: "database", label: "Database", when: (project) => projectHasDatabase(project), keywords: "db mysql postgres phpmyadmin backup" },
 	{ id: "snapshots", label: "Snapshots", when: (project) => SNAPSHOT_TYPES.has(project.type), keywords: "restore backup" },
+	{ id: "git", label: "Git", keywords: "push pull fetch github gitlab repository" },
 	{ id: "containers", label: "Containers", keywords: "logs services docker" },
 	{ id: "settings", label: "Settings", keywords: "files env volumes delete" },
 ];

@@ -37,6 +37,7 @@ export function useSiteActions() {
 
 const SNAPSHOT_LABELS = { create: "snapshot", restore: "restore snapshot", delete: "delete snapshot" };
 const DATABASE_LABELS = { backup: "db backup", import: "db restore", replace: "search-replace" };
+const GIT_LABELS = { fetch: "git fetch", pull: "git pull", push: "git push" };
 
 export function SiteActionsProvider({ children }) {
 	const { projects, system } = useSnapshot();
@@ -301,6 +302,19 @@ export function SiteActionsProvider({ children }) {
 		);
 	}
 
+	// Site page → Git: fetch, pull, push. onFinish reads the repository again.
+	function runGit(action, domain, onFinish) {
+		return runStream(
+			`/api/projects/${encodeURIComponent(domain)}/git/${action}`,
+			domain,
+			GIT_LABELS[action] || `git ${action}`,
+			`git-${action}`,
+			[],
+			null,
+			onFinish,
+		);
+	}
+
 	// Site page → ⋯ → Export. onFinish reloads the dialog's list of exports.
 	function runExport(domain, onFinish) {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/export`, domain, "export", "export", [], {}, onFinish);
@@ -444,6 +458,7 @@ export function SiteActionsProvider({ children }) {
 			versions: runVersions,
 			clone: runClone,
 			snapshot: runSnapshot,
+			git: runGit,
 			export: runExport,
 			import: runImport,
 			share: runShare,
