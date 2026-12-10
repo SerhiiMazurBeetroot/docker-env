@@ -51,7 +51,8 @@ export function streamProjectAction(action, domain, signal) {
 		domain,
 		action,
 		target: domain,
-		timeoutMs: action === "delete" ? 10 * 60 * 1000 : undefined,
+		// Delete and Stop can take a while: Stop backs up the database first (as database tasks, 30 min).
+		timeoutMs: action === "delete" ? 10 * 60 * 1000 : action === "stop" ? 30 * 60 * 1000 : undefined,
 	});
 }
 

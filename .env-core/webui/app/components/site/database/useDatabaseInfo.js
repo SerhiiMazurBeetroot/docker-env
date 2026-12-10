@@ -5,7 +5,9 @@ import { cachedSiteData, rememberSiteData } from "../../../lib/siteCache";
 
 // Database info and saved copies for one site. load() reads them again after a task.
 // The last answer shows at once (site page cache); the fresh one follows.
-export function useDatabaseInfo(domain) {
+// A change in `refresh` reads them again too: the site page passes whether the site runs,
+// since Stop backs the database up.
+export function useDatabaseInfo(domain, refresh) {
 	const base = domain ? `/api/projects/${encodeURIComponent(domain)}/database` : "";
 	const [info, setInfo] = useState(() => cachedSiteData(base) ?? null);
 	const [error, setError] = useState("");
@@ -33,7 +35,7 @@ export function useDatabaseInfo(domain) {
 		return () => {
 			cancelled = true;
 		};
-	}, [base, reloads]);
+	}, [base, reloads, refresh]);
 
 	return { info, error, load, base };
 }

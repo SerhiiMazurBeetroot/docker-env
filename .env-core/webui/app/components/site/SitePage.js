@@ -74,7 +74,8 @@ function SiteView({ project, tab, onTab, history, taken }) {
 	const onExport = run.export;
 	const { detail, error } = useSiteDetail(project.domain);
 	// Read once here for the Overview and the sidebar.
-	const { info: databaseInfo } = useDatabaseInfo(project.domain);
+	// Read again once the site starts or stops: Stop makes a database backup.
+	const { info: databaseInfo } = useDatabaseInfo(project.domain, project.running);
 	const tabs = TABS.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
 

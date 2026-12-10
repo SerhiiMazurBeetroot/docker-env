@@ -95,7 +95,17 @@ webui_bulk_projects() {
 webui_stop_project() {
 	webui_cli_boot
 	webui_select_project "${1:-}" || return 1
+	webui_stop_backup
 	docker_stop
+}
+
+# Before Stop, a fresh copy of the database, as the terminal's Stop and Stop all sites make
+# (only the newest backups are kept). Sites without a database, or whose database is not
+# running, are skipped. A failed backup is reported but does not keep the site running.
+webui_stop_backup() {
+	[[ -n "${DOCKER_CONTAINER_DB:-}" ]] || return 0
+	database_auto_backup || ECHO_WARN_YELLOW "The database backup failed; stopping anyway."
+	return 0
 }
 
 webui_restart_project() {
