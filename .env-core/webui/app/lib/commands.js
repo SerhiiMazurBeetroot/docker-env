@@ -1,5 +1,6 @@
 // The ⌘K command palette's commands: pages to open and site actions to run, built from
 // the live site list, and the matching that ranks them for what was typed.
+import { linkCommands } from "./links.js";
 import { projectHasDatabase } from "./projects.js";
 import { SETTINGS_SECTIONS, settingsHref } from "./settingsSections.js";
 import { SNAPSHOT_TYPES } from "./snapshots.js";
@@ -12,6 +13,7 @@ const PAGES = [
 	{ id: "page:sites", title: "Sites", hint: "All sites", href: "/", keywords: "home dashboard projects" },
 	{ id: "page:system", title: "System", hint: "Shared services", href: "/?view=system", keywords: "nginx dozzle services" },
 	{ id: "page:activity", title: "Activity", hint: "Tasks and logs", href: "/?view=activity", keywords: "tasks console log history" },
+	{ id: "page:links", title: "Links", hint: "Pages you open often", href: "/?view=links", keywords: "bookmarks favorites urls ports" },
 	{ id: "page:docs", title: "Docs", hint: "How docker-env works", href: "/docs", keywords: "help documentation manual" },
 	{ id: "page:updates", title: "Updates", hint: "Developer page", href: "/updates", keywords: "releases changelog", feature: "updates" },
 	{ id: "page:new-site", title: "New site…", hint: "Create a site", href: "/?new=site", keywords: "create add project" },
@@ -48,13 +50,15 @@ function siteActions(project) {
 	return list;
 }
 
-// Every command for the current sites. `features` hides pages that are switched off.
-export function buildCommands({ projects = [], features = {} } = {}) {
+// Every command for the current sites and links. `features` hides pages that are
+// switched off. A link command has `url` (opened in a new tab) in place of `href`.
+export function buildCommands({ projects = [], features = {}, links = [], favorites = [] } = {}) {
 	const commands = [];
 	for (const page of PAGES) {
 		if (page.feature && !features?.[page.feature]) continue;
 		commands.push({ ...page, group: "Pages" });
 	}
+	commands.push(...linkCommands(links, favorites));
 	for (const section of SETTINGS_SECTIONS) {
 		commands.push({
 			id: `settings:${section.id}`,
@@ -111,7 +115,7 @@ function wordScore(typed, titleWords, keywordWords, title) {
 }
 
 // The commands that match every typed word, best first. With nothing typed: the recent
-// commands (ids, newest first), then the pages.
+// commands (ids, newest first), then the pages, favorite links and sites.
 export function matchCommands(commands, query, recent = [], limit = 50) {
 	const typed = words(query);
 	const recentRank = new Map(recent.map((id, index) => [id, index]));
@@ -123,7 +127,9 @@ export function matchCommands(commands, query, recent = [], limit = 50) {
 			.map((command) => ({ ...command, group: "Recent" }));
 		const rest = commands.filter(
 			(command) =>
-				!recentRank.has(command.id) && (command.group === "Pages" || command.group === "Sites") && !command.id.startsWith("tab:"),
+				!recentRank.has(command.id) &&
+				(command.group === "Pages" || command.group === "Sites" || command.favorite) &&
+				!command.id.startsWith("tab:"),
 		);
 		return [...recents, ...rest].slice(0, limit);
 	}

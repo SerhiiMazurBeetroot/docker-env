@@ -29,6 +29,31 @@ const TYPE_TONES = {
 	bedrock: "bg-cyan-400/15 text-cyan-300 light:bg-cyan-500/15 light:text-cyan-800",
 };
 
+// The same colors as a soft gradient start, for a card that wears its type (Links
+// favorites): bg-gradient-to-br + this + a via/to of the panel.
+const TYPE_WASHES = {
+	php: "from-sky-400/[0.14] light:from-sky-500/[0.12]",
+	wordpress: "from-blue-400/[0.14] light:from-blue-500/[0.12]",
+	wordpressnextjs: "from-indigo-400/[0.14] light:from-indigo-500/[0.12]",
+	wp: "from-blue-400/[0.14] light:from-blue-500/[0.12]",
+	laravel: "from-rose-400/[0.14] light:from-rose-500/[0.12]",
+	nextjs: "from-zinc-300/[0.12] light:from-zinc-500/[0.12]",
+	nodejs: "from-lime-400/[0.14] light:from-lime-500/[0.14]",
+	nodejsapi: "from-emerald-400/[0.14] light:from-emerald-500/[0.12]",
+	directus: "from-violet-400/[0.14] light:from-violet-500/[0.12]",
+	directusnextjs: "from-violet-400/[0.14] light:from-violet-500/[0.12]",
+	elastic: "from-amber-400/[0.14] light:from-amber-500/[0.14]",
+	elasticsearch: "from-amber-400/[0.14] light:from-amber-500/[0.14]",
+	bedrock: "from-cyan-400/[0.14] light:from-cyan-500/[0.12]",
+};
+
+export function typeWash(type) {
+	const key = String(type || "")
+		.toLowerCase()
+		.replace(/[\s_-]/g, "");
+	return TYPE_WASHES[key] || "from-fg/[0.06]";
+}
+
 export function typeTone(type) {
 	const key = String(type || "")
 		.toLowerCase()

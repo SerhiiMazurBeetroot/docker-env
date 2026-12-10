@@ -640,6 +640,13 @@ export async function listUnmanaged() {
 	return unmanagedFromPs(parseJsonLines(captured.stdout), readInstanceSites(), catalog);
 }
 
+// Running containers (`docker ps` rows), or null when Docker does not answer. For Links.
+export async function runningContainerRows() {
+	const captured = await dockerCapture(["ps", "--format", "{{json .}}"], 8000);
+	if (captured.code !== 0 && !captured.stdout) return null;
+	return parseJsonLines(captured.stdout);
+}
+
 export async function listProjectsFast() {
 	const [captured, hosts, catalog] = await Promise.all([
 		dockerCapture(["ps", "-a", "--format", "{{json .}}"], 8000),

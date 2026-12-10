@@ -30,6 +30,7 @@ import ProjectToolbar from "./ProjectToolbar";
 import SystemView from "./SystemView";
 import SetupChecklist from "./SetupChecklist";
 import UnmanagedList from "./UnmanagedList";
+import LinksView from "../links/LinksView";
 import { sitePath } from "../../lib/commands";
 import { IconPlus } from "../ui/Icons";
 import PageHeader from "../ui/PageHeader";
@@ -38,6 +39,7 @@ const VIEWS = {
 	sites: { eyebrow: "Local containers", title: "Sites" },
 	system: { eyebrow: "Shared services", title: "System" },
 	activity: { eyebrow: "Tasks and logs", title: "Activity" },
+	links: { eyebrow: "Pages you open often", title: "Links" },
 };
 
 // The grid's filters, kept between visits.
@@ -79,6 +81,8 @@ function DashboardView() {
 	// ?new=site and ?new=import (the command palette) open New site or Import as well.
 	const [createChosen, setCreateOpen] = useState(false);
 	const [importChosen, setImportOpen] = useState(false);
+	// Links: true for an empty Add link dialog, or the starting values (a Docker suggestion).
+	const [addingLink, setAddingLink] = useState(false);
 	const asked = searchParams.get("new");
 	const createOpen = createChosen || asked === "site";
 	const importOpen = importChosen || asked === "import";
@@ -90,32 +94,38 @@ function DashboardView() {
 	const types = useMemo(() => projectTypes(projects), [projects]);
 	const typeCounts = useMemo(() => projectTypeCounts(projects), [projects]);
 	// Only types that still have sites count, so a stale saved choice never hides every card.
-	const activeTypes = useMemo(() => typeFilter.filter((type) => types.includes(type)), [typeFilter, types]);
+	const activeTypes = useMemo(() => typeFilter.filter(type => types.includes(type)), [typeFilter, types]);
 	const outsideGroups = useMemo(() => filterUnmanaged(unmanaged, query), [unmanaged, query]);
-	const visible = useMemo(() => filterProjects(projects, query, filter, activeTypes), [projects, query, filter, activeTypes]);
+	const visible = useMemo(
+		() => filterProjects(projects, query, filter, activeTypes),
+		[projects, query, filter, activeTypes],
+	);
 
 	function toggleType(type) {
-		const live = typeFilter.filter((item) => types.includes(item));
-		storedTypes.set(live.includes(type) ? live.filter((item) => item !== type) : [...live, type]);
+		const live = typeFilter.filter(item => types.includes(item));
+		storedTypes.set(live.includes(type) ? live.filter(item => item !== type) : [...live, type]);
 	}
 
-	const runningTasks = tasks.filter((task) => task.state === "running").length;
+	const runningTasks = tasks.filter(task => task.state === "running").length;
 	const createBusy = Object.values(busy).includes("create");
 	const loading = projects == null;
 
 	return (
 		<AppShell active={view} badges={{ activity: runningTasks || null }}>
-			<main className="w-full px-4 pb-8 pt-6 sm:px-8">
+			{/* Links is a list: rows stay readable at a set width instead of spanning a wide screen. */}
+			<main className={`w-full px-4 pb-8 pt-6 sm:px-8 ${view === "links" ? "max-w-5xl" : ""}`}>
 				{site ? (
 					<SitePage
-						project={(projects || []).find((item) => item.domain === site)}
+						project={(projects || []).find(item => item.domain === site)}
 						loading={loading}
 						tab={siteTab}
 						// History API, not router.replace: Next.js keeps ?tab= in sync without fetching
 						// the page from the server again, so switching tabs is instant.
-						onTab={(next) => window.history.replaceState(null, "", sitePath(site, next === "overview" ? "" : next))}
+						onTab={next =>
+							window.history.replaceState(null, "", sitePath(site, next === "overview" ? "" : next))
+						}
 						history={history?.sites?.[site]}
-						taken={(projects || []).map((item) => item.domain)}
+						taken={(projects || []).map(item => item.domain)}
 					/>
 				) : null}
 				{site ? null : (
@@ -134,6 +144,16 @@ function DashboardView() {
 							>
 								<IconPlus />
 								New site
+							</button>
+						) : null}
+						{view === "links" ? (
+							<button
+								type="button"
+								onClick={() => setAddingLink(true)}
+								className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110"
+							>
+								<IconPlus />
+								Add link
 							</button>
 						) : null}
 					</PageHeader>
@@ -161,7 +181,12 @@ function DashboardView() {
 							onBulk={run.bulk}
 						/>
 						{filter === "unmanaged" ? (
-							<UnmanagedList groups={outsideGroups} total={(unmanaged || []).length} query={query} onShowAll={() => setFilter("all")} />
+							<UnmanagedList
+								groups={outsideGroups}
+								total={(unmanaged || []).length}
+								query={query}
+								onShowAll={() => setFilter("all")}
+							/>
 						) : (
 							<SiteGrid
 								projects={projects}
@@ -177,10 +202,16 @@ function DashboardView() {
 
 				{view === "system" ? <SystemView services={system} loading={loading} setup={setup} /> : null}
 
+				{view === "links" ? (
+					<LinksView projects={projects} adding={addingLink} onAdding={setAddingLink} />
+				) : null}
+
 				{view === "activity" ? <ActivityView tasks={tasks} consoleProps={dock.props} /> : null}
 			</main>
 
-			{view !== "activity" ? <ConsoleDock open={dock.open} onToggle={dock.toggle} consoleProps={dock.props} /> : null}
+			{view !== "activity" ? (
+				<ConsoleDock open={dock.open} onToggle={dock.toggle} consoleProps={dock.props} />
+			) : null}
 
 			<CreateProjectModal
 				open={createOpen}
@@ -188,7 +219,7 @@ function DashboardView() {
 					setCreateOpen(false);
 					closeAsked();
 				}}
-				onCreate={(values) => {
+				onCreate={values => {
 					setCreateOpen(false);
 					closeAsked();
 					return run.create(values);
@@ -199,11 +230,11 @@ function DashboardView() {
 					setImportOpen(true);
 				}}
 				busy={createBusy}
-				existing={(projects || []).map((project) => project.domain)}
+				existing={(projects || []).map(project => project.domain)}
 			/>
 			<ImportDialog
 				open={importOpen}
-				taken={(projects || []).map((item) => item.domain)}
+				taken={(projects || []).map(item => item.domain)}
 				onClose={() => {
 					setImportOpen(false);
 					closeAsked();

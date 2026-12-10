@@ -6,6 +6,7 @@ import { CLONE_TYPES } from "../../../lib/clone";
 import { dozzleContainerUrl, projectHasDatabase, projectKind, projectUrls, URL_LABELS, versionMeta } from "../../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../../lib/waiting";
 import { lastUsedLine } from "../../../lib/lastUsed";
+import { markOpened, siteLinkId } from "../../../lib/links";
 import HostsStatus from "../../ui/HostsStatus";
 import NotRunningModal from "../NotRunningModal";
 import AdminLoginButton from "../../site/AdminLoginButton";
@@ -76,7 +77,11 @@ export default function useSiteCard({
 	const offline = !running;
 
 	function guardOpen(event, url) {
-		if (!offline || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		if (!offline || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			// Opened: counts towards the most used sites on the Links page.
+			markOpened(siteLinkId(project.domain));
+			return;
+		}
 		event.preventDefault();
 		setBlockedUrl(url);
 	}
