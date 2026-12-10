@@ -10,7 +10,7 @@ clear_nginx_logs() {
 		for filename in "$DIR_NGINX/logs"/*; do
 			[ -f "$filename" ] || continue
 			# Check the size of each file
-			file_size=$(du -k "$filename" | cut -f1)
+			file_size=$(disk_size_kb "$filename")
 
 			if [ "$file_size" -gt "$max_size" ]; then
 				echo -n >"$filename"

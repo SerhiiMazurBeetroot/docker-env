@@ -53,7 +53,7 @@ env_helpers_menu() {
 }
 
 # ---------------------------------------------------------------------------
-# Shared helpers
+# Shared helpers (disk sizes are in core/disk_helpers.sh)
 # ---------------------------------------------------------------------------
 
 # Ask a y/n question, default "no". Returns 0 on yes.
@@ -61,30 +61,6 @@ helpers_confirm() {
 	local answer
 	answer=$(GET_USER_INPUT "question" "$1" "n")
 	[[ "$answer" =~ ^[Yy]$ ]]
-}
-
-# Size of a path in KB (0 when missing).
-helpers_size_kb() {
-	local kb
-	if [[ ! -e "$1" ]]; then
-		echo 0
-		return 0
-	fi
-	kb=$(du -sk "$1" 2>/dev/null | awk '{print $1}' || true)
-	echo "${kb:-0}"
-}
-
-# KB -> human readable (e.g. 1.4G).
-helpers_human_kb() {
-	awk -v kb="${1:-0}" 'BEGIN {
-		split("K M G T", u, " "); i = 1; s = kb
-		while (s >= 1024 && i < 4) { s /= 1024; i++ }
-		if (i == 1) printf "%d%s", s, u[i]; else printf "%.1f%s", s, u[i]
-	}'
-}
-
-helpers_free_space() {
-	df -h "${1:-$HOME}" 2>/dev/null | awk 'NR==2 {print $4 " free of " $2}' || true
 }
 
 # Prompt for a directory, falling back to a default. Echoes the path.
@@ -146,7 +122,7 @@ env_helpers_disk_menu() {
 env_helpers_disk_overview() {
 	local path kb
 	EMPTY_LINE
-	ECHO_CYAN "Disk: $(helpers_free_space /)"
+	ECHO_CYAN "Disk: $(disk_free_space /)"
 	ECHO_YELLOW "Measuring (may take a minute)..."
 	for path in \
 		"$HOME/Documents" \
@@ -166,38 +142,14 @@ env_helpers_disk_overview() {
 		"$HOME/.platformio" \
 		"$HOME/.espressif"; do
 		[[ -e "$path" ]] || continue
-		kb=$(helpers_size_kb "$path")
-		printf '%8s  %s\n' "$(helpers_human_kb "$kb")" "${path/#$HOME/~}"
+		kb=$(disk_size_kb "$path")
+		printf '%8s  %s\n' "$(disk_human_kb "$kb")" "${path/#$HOME/~}"
 	done | sort -hr
 	if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
 		EMPTY_LINE
 		ECHO_CYAN "Docker:"
 		docker system df 2>/dev/null || true
 	fi
-}
-
-# Find regenerable build output under a directory. Prints NUL-separated paths.
-# A folder only counts when its parent has the matching project marker, so a
-# random "build" folder with real content is never picked up.
-helpers_find_artifacts() {
-	local root="$1" path parent name
-	find "$root" -xdev -type d \( \
-		-name node_modules -o -name .pio -o -name build -o -name Debug \
-		-o -name Release -o -name .next -o -name .nuxt -o -name target \
-		-o -name .gradle -o -name __pycache__ \
-		\) -prune -print0 2>/dev/null | while IFS= read -r -d '' path; do
-		parent=$(dirname "$path")
-		name=$(basename "$path")
-		case "$name" in
-		node_modules | .next | .nuxt) [[ -f "$parent/package.json" ]] || continue ;;
-		.pio) [[ -f "$parent/platformio.ini" ]] || continue ;;
-		build) [[ -f "$parent/CMakeLists.txt" || -f "$parent/sdkconfig" || -f "$parent/Makefile" || -f "$parent/build.gradle" ]] || continue ;;
-		Debug | Release) [[ -f "$parent/.cproject" ]] || continue ;;
-		target) [[ -f "$parent/Cargo.toml" || -f "$parent/pom.xml" ]] || continue ;;
-		.gradle) [[ -f "$parent/build.gradle" || -f "$parent/settings.gradle" ]] || continue ;;
-		esac
-		printf '%s\0' "$path"
-	done || true
 }
 
 env_helpers_build_artifacts() {
@@ -214,7 +166,7 @@ env_helpers_build_artifacts() {
 	ECHO_YELLOW "Scanning ${root} ..."
 	list_file=$(mktemp)
 	all_file=$(mktemp)
-	helpers_find_artifacts "$root" >"$all_file"
+	disk_find_build_artifacts "$root" >"$all_file"
 
 	while IFS= read -r -d '' path; do
 		if ((days > 0)); then
@@ -222,7 +174,7 @@ env_helpers_build_artifacts() {
 			recent=$(find "$(dirname "$path")" -maxdepth 2 -not -path "$path" -not -path "$path/*" -type f -mtime -"$days" -print -quit 2>/dev/null || true)
 			[[ -n "$recent" ]] && continue
 		fi
-		kb=$(helpers_size_kb "$path")
+		kb=$(disk_size_kb "$path")
 		((kb > 1024)) || continue # ignore < 1 MB
 		total=$((total + kb))
 		count=$((count + 1))
@@ -237,16 +189,16 @@ env_helpers_build_artifacts() {
 	fi
 
 	tr '\0' '\n' <"$list_file" | sort -nr | while IFS=$'\t' read -r kb path; do
-		printf '%8s  %s\n' "$(helpers_human_kb "$kb")" "${path/#$HOME/~}"
+		printf '%8s  %s\n' "$(disk_human_kb "$kb")" "${path/#$HOME/~}"
 	done
 
 	EMPTY_LINE
-	ECHO_CYAN "Found ${count} folders, $(helpers_human_kb "$total") total. They are regenerated on the next build/install."
+	ECHO_CYAN "Found ${count} folders, $(disk_human_kb "$total") total. They are regenerated on the next build/install."
 	if helpers_confirm "Delete all listed folders?"; then
 		while IFS=$'\t' read -r -d '' kb path; do
 			rm -rf "$path"
 		done <"$list_file"
-		ECHO_SUCCESS "Freed ~$(helpers_human_kb "$total"). Disk: $(helpers_free_space /)"
+		ECHO_SUCCESS "Freed ~$(disk_human_kb "$total"). Disk: $(disk_free_space /)"
 	fi
 	rm -f "$list_file"
 }
@@ -292,10 +244,10 @@ env_helpers_git_menu() {
 				ECHO_RED "Not a git repository: $(pwd)"
 				continue
 			fi
-			before=$(helpers_size_kb "$git_dir")
+			before=$(disk_size_kb "$git_dir")
 			git gc --prune=now || true
-			after=$(helpers_size_kb "$git_dir")
-			ECHO_SUCCESS ".git: $(helpers_human_kb "$before") -> $(helpers_human_kb "$after")"
+			after=$(disk_size_kb "$git_dir")
+			ECHO_SUCCESS ".git: $(disk_human_kb "$before") -> $(disk_human_kb "$after")"
 			;;
 		*)
 			ECHO_RED "Invalid option. Try again."
@@ -510,7 +462,7 @@ env_mac_cleanup_menu() {
 	local kb
 	while true; do
 		EMPTY_LINE
-		ECHO_CYAN "==== Mac cleanup menu === ($(helpers_free_space /))"
+		ECHO_CYAN "==== Mac cleanup menu === ($(disk_free_space /))"
 		ECHO_YELLOW "[0] Return to the previous menu"
 		ECHO_GREEN "[1] Report: what can be cleaned (nothing is deleted)"
 		ECHO_GREEN "[2] Clean developer caches"
@@ -540,12 +492,12 @@ env_mac_cleanup_menu() {
 			helpers_docker_safe_prune
 			;;
 		5)
-			kb=$(helpers_size_kb "$HOME/.Trash")
+			kb=$(disk_size_kb "$HOME/.Trash")
 			if ((kb == 0)); then
 				ECHO_CYAN "Trash is empty."
 				continue
 			fi
-			helpers_confirm "Permanently delete $(helpers_human_kb "$kb") in Trash? This cannot be undone." || continue
+			helpers_confirm "Permanently delete $(disk_human_kb "$kb") in Trash? This cannot be undone." || continue
 			osascript -e 'tell application "Finder" to empty trash' >/dev/null 2>&1 ||
 				ECHO_YELLOW "Could not empty Trash (Finder permission?). Empty it from the Dock."
 			;;
@@ -577,21 +529,21 @@ env_mac_cleanup_report() {
 	ECHO_CYAN "Cleanable caches:"
 	while IFS='|' read -r label path; do
 		[[ -n "$path" && -e "$path" ]] || continue
-		kb=$(helpers_size_kb "$path")
+		kb=$(disk_size_kb "$path")
 		((kb > 0)) || continue
 		total=$((total + kb))
-		printf '%8s  %s\n' "$(helpers_human_kb "$kb")" "$label"
+		printf '%8s  %s\n' "$(disk_human_kb "$kb")" "$label"
 	done < <(helpers_mac_cache_targets)
-	printf '%8s  %s\n' "$(helpers_human_kb "$total")" "TOTAL caches"
+	printf '%8s  %s\n' "$(disk_human_kb "$total")" "TOTAL caches"
 
-	kb=$(helpers_size_kb "$HOME/.Trash")
+	kb=$(disk_size_kb "$HOME/.Trash")
 	if ((kb > 0)); then
-		printf '%8s  %s\n' "$(helpers_human_kb "$kb")" "Trash (option 5)"
+		printf '%8s  %s\n' "$(disk_human_kb "$kb")" "Trash (option 5)"
 	fi
 
 	for idf in "$HOME"/.espressif/v*; do
 		[[ -d "$idf" ]] || continue
-		printf '%8s  %s\n' "$(helpers_human_kb "$(helpers_size_kb "$idf")")" "ESP-IDF $(basename "$idf") (remove unused versions with EIM)"
+		printf '%8s  %s\n' "$(disk_human_kb "$(disk_size_kb "$idf")")" "ESP-IDF $(basename "$idf") (remove unused versions with EIM)"
 	done
 
 	if helpers_docker_ready >/dev/null 2>&1; then
@@ -600,7 +552,7 @@ env_mac_cleanup_report() {
 		docker system df || true
 	fi
 	EMPTY_LINE
-	ECHO_INFO "Build artifacts inside projects: option 3. Disk: $(helpers_free_space /)"
+	ECHO_INFO "Build artifacts inside projects: option 3. Disk: $(disk_free_space /)"
 }
 
 env_mac_developer_cleanup() {
@@ -618,10 +570,10 @@ env_mac_developer_cleanup() {
 		"$HOME"/?*) ;;
 		*) continue ;; # never delete outside $HOME
 		esac
-		kb=$(helpers_size_kb "$path")
+		kb=$(disk_size_kb "$path")
 		total=$((total + kb))
 		rm -rf "$path" 2>/dev/null || ECHO_YELLOW "Could not fully remove: $label (app running?)"
-		printf '  %-32s %s\n' "$label" "$(helpers_human_kb "$kb")"
+		printf '  %-32s %s\n' "$label" "$(disk_human_kb "$kb")"
 	done < <(helpers_mac_cache_targets)
 
 	# Tools that manage their own caches.
@@ -642,5 +594,5 @@ env_mac_developer_cleanup() {
 	freed=$total
 	((after_kb > before_kb)) && freed=$((after_kb - before_kb))
 	EMPTY_LINE
-	ECHO_SUCCESS "Cleanup complete. Freed ~$(helpers_human_kb "$freed"). Disk: $(helpers_free_space /)"
+	ECHO_SUCCESS "Cleanup complete. Freed ~$(disk_human_kb "$freed"). Disk: $(disk_free_space /)"
 }

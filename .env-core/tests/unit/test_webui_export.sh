@@ -2,6 +2,7 @@
 
 # Export files: what import accepts before it makes anything.
 
+unit_source "core/disk_helpers.sh"
 unit_source "system/webui/webui_clone.sh"
 unit_source "system/webui/webui_snapshots.sh"
 unit_source "system/webui/webui_export.sh"

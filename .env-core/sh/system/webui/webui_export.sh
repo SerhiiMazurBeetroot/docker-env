@@ -87,7 +87,7 @@ webui_export_site() {
 	rm -rf "$tmp"
 	mv "$dir/.tmp-$id.tar" "$file" || return 1
 	size=$(wc -c <"$file" | tr -d ' ')
-	ECHO_SUCCESS "Exported ${DOMAIN_NAME}: $(basename "$file") ($(webui_snapshot_human "$size"))"
+	ECHO_SUCCESS "Exported ${DOMAIN_NAME}: $(basename "$file") ($(disk_human_bytes "$size"))"
 	ECHO_TEXT "Saved in ${file}"
 }
 

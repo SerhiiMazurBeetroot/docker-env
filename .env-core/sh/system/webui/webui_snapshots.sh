@@ -106,9 +106,7 @@ webui_snapshot_versions() {
 
 # Size of a folder in bytes.
 webui_snapshot_size() {
-	local kb
-	kb=$(du -sk "$1" 2>/dev/null | awk '{print $1}')
-	printf '%s' "$(( ${kb:-0} * 1024 ))"
+	printf '%s' "$(($(disk_size_kb "$1") * 1024))"
 }
 
 webui_snapshot_meta() {
@@ -213,11 +211,7 @@ webui_snapshot_take() {
 		return 1
 	}
 	WEBUI_SNAPSHOT_ID="$id"
-	ECHO_SUCCESS "Snapshot saved: ${name:-$id} ($(webui_snapshot_human "$(jq -r '.size' "$dir/snapshot.json")"))"
-}
-
-webui_snapshot_human() {
-	awk -v b="${1:-0}" 'BEGIN { split("B KB MB GB TB", u, " "); i = 1; while (b >= 1024 && i < 5) { b /= 1024; i++ } printf (i == 1 ? "%d %s" : "%.1f %s"), b, u[i] }'
+	ECHO_SUCCESS "Snapshot saved: ${name:-$id} ($(disk_human_bytes "$(jq -r '.size' "$dir/snapshot.json")"))"
 }
 
 # One line per difference between the snapshot's versions and the site's, for a warning.

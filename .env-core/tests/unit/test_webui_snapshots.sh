@@ -3,6 +3,7 @@
 # SC2329: stubs are called by the code under test.
 # shellcheck disable=SC2329
 
+unit_source "core/disk_helpers.sh"
 unit_source "project/instances/instances.sh"
 unit_source "system/webui/webui_clone.sh"
 unit_source "system/webui/webui_snapshots.sh"
@@ -26,8 +27,8 @@ sn_second=$(webui_snapshot_new_id "$sn/ids")
 assert_true "a new id is safe" webui_snapshot_id_is_safe "$sn_first"
 assert_true "the next id differs when the time is taken" test "$sn_first" != "$sn_second"
 
-assert_eq "1.5 MB" "$(webui_snapshot_human 1572864)" "sizes read as people write them"
-assert_eq "512 B" "$(webui_snapshot_human 512)" "small sizes in bytes"
+assert_eq "1.5 MB" "$(disk_human_bytes 1572864)" "sizes read as people write them"
+assert_eq "512 B" "$(disk_human_bytes 512)" "small sizes in bytes"
 
 # --- files: packed without generated folders, restored exactly ---
 site="$sn/site"
