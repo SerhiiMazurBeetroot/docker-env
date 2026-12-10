@@ -7,6 +7,11 @@ const nextConfig = {
 	// "localhost" since Next 16. The Web UI is opened at 127.0.0.1:7777, so allow it.
 	// Production (next start) ignores this setting.
 	allowedDevOrigins: ["127.0.0.1"],
+	// This folder is the app, as in the Docker build (/app). docker-env's own package-lock.json
+	// one level up would otherwise be taken as the root, with a warning on every build and the
+	// standalone server nested under .next/standalone/.env-core/webui/.
+	turbopack: { root: __dirname },
+	outputFileTracingRoot: __dirname,
 };
 
 module.exports = (phase) => {

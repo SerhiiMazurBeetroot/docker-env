@@ -80,9 +80,16 @@ test("arrow keys move the choice; actions are listed for a site", async ({ page 
 test("the Search button opens it on a phone, and it fits the screen", async ({ page }) => {
 	await page.setViewportSize({ width: 400, height: 800 });
 	await page.goto("/");
-	await page.getByRole("button", { name: "Search and run commands" }).click();
-	await expect(input(page)).toBeFocused();
+	// A click before the page has hydrated does nothing, as with ⌘K: click again until it opens.
+	await expect(async () => {
+		if (!(await palette(page).count())) await page.getByRole("button", { name: "Search and run commands" }).click();
+		await expect(input(page)).toBeFocused({ timeout: 2000 });
+	}).toPass({ timeout: 20000 });
+	// The pointer is still where Search was, over the list: a move event there picks that row
+	// (rows follow the mouse), so put it in the corner, and press Enter only once New site is picked.
+	await page.mouse.move(2, 798);
 	await input(page).fill("new site");
+	await expect(palette(page).getByRole("option", { selected: true })).toContainText("New site");
 	await assertNoOverflow(page, "command palette at 400px");
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/\?new=site$/);
