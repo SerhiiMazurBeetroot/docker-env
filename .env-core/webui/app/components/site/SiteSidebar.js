@@ -2,14 +2,13 @@
 
 import { Metric } from "../dashboard/card/parts";
 import GlowChart from "../ui/GlowChart";
-import { databaseLabel, useDatabaseInfo } from "./DatabaseTools";
+import { databaseLabel } from "./DatabaseTools";
 import { IconDatabase } from "../ui/Icons";
 import { LED, Panel } from "./pageParts";
 
 // What runs now: CPU and memory with the last minutes of CPU, and each container's state.
 // What runs now and the database, beside the site's sections.
-export default function SiteSidebar({ project, history, current, onTab, className = "" }) {
-	const { info: database } = useDatabaseInfo(project.domain);
+export default function SiteSidebar({ project, database, history, current, onTab, className = "" }) {
 	return (
 		<aside className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 xl:sticky xl:top-6 ${className}`}>
 			<LivePanel project={project} history={history} onContainers={current === "containers" ? null : () => onTab("containers")} />

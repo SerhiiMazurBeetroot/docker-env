@@ -3,21 +3,24 @@
 import { useState } from "react";
 import { projectUrls, URL_LABELS } from "../../lib/projects";
 import { IconCopy, IconCheck, Spinner } from "../ui/Icons";
-import { lastUsedLine } from "../../lib/lastUsed";
-import useMinuteClock from "../ui/useMinuteClock";
+import SiteGlance from "./SiteGlance";
 import useSiteVersions from "./useSiteVersions";
 import { Panel, Row } from "./pageParts";
 
-export default function SiteOverview({ project, detail, busy, onVersions, onHosts }) {
+export default function SiteOverview({ project, detail, database, busy, onVersions, onHosts, onTab }) {
 	const versions = useSiteVersions(project.domain, onVersions);
 	const paths = detail?.paths;
 	const siteBusy = !!busy[project.domain];
 	const hostsMissing = !!(project.hosts && project.hosts.readable !== false && !project.hosts.site);
 	const tools = projectUrls(project).filter((item) => item.key !== "DOMAIN_FULL" && item.key !== "DOMAIN_ADMIN");
 
+	const glance = <SiteGlance project={project} detail={detail} database={database} onTab={onTab} />;
+
 	return (
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
 			{versions.confirmDialog}
+			{/* A stopped site leads with what helps decide what to do with it. */}
+			{project.running ? null : glance}
 			<Panel title="Versions" hint={versions.rows.length ? "Pick a version and Apply: the site is rebuilt with it." : ""}>
 				{versions.error ? (
 					<Row label="Versions">
@@ -139,29 +142,12 @@ export default function SiteOverview({ project, detail, busy, onVersions, onHost
 						</span>
 					</Row>
 				) : null}
-				<LastUsedRow project={project} />
 				<Row label="Folder" last>
 					{paths?.root ? <PathValue path={paths.root} editor={detail?.editor?.root} /> : <span className="text-muted">…</span>}
 				</Row>
 			</Panel>
+			{project.running ? glance : null}
 		</div>
-	);
-}
-
-// Running: "Now". Stopped: when it was last used, amber after a month unused.
-function LastUsedRow({ project }) {
-	const now = useMinuteClock();
-	if (project.running) return <Row label="Last used">Now (running)</Row>;
-	const used = now ? lastUsedLine(project, now) : { text: "" };
-	if (!used.text) return null;
-	return (
-		<Row
-			label="Last used"
-			note={used.idle ? "Not started for a month or more. Delete it, or export it first to keep a copy." : ""}
-			warn={used.idle}
-		>
-			<span title={used.title}>{used.text.replace(/^used /, "")[0].toUpperCase() + used.text.replace(/^used /, "").slice(1)}</span>
-		</Row>
 	);
 }
 

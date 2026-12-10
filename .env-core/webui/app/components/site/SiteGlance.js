@@ -1,0 +1,100 @@
+"use client";
+
+import { SNAPSHOT_TYPES } from "../../lib/snapshots";
+import { formatBytes, timeAgo } from "../../lib/format";
+import { lastUsedLine } from "../../lib/lastUsed";
+import useMinuteClock from "../ui/useMinuteClock";
+import useSiteSnapshots from "./useSiteSnapshots";
+import { snapshotTitle } from "./SiteSnapshots";
+import { Panel, Row } from "./pageParts";
+
+/*
+ * Overview → At a glance: what helps decide what to do with a site, most of all a stopped
+ * one. When it was last used (amber after a month), its size on disk, its latest snapshot
+ * and database backup, and the last command if it failed. Each links to its section.
+ */
+export default function SiteGlance({ project, detail, database, onTab }) {
+	const now = useMinuteClock();
+	const snapshotsHere = SNAPSHOT_TYPES.has(project.type);
+	const backups = database?.dbType ? database.files || [] : null;
+	const failed = project.notice?.ok === false && project.notice.message ? project.notice : null;
+
+	return (
+		<Panel title="At a glance">
+			<LastUsed project={project} now={now} />
+			<Row label="Size on disk">
+				{detail?.disk?.project ? (
+					<span className="font-mono">{detail.disk.project}</span>
+				) : (
+					<span className="text-muted">{detail ? "Measuring…" : "…"}</span>
+				)}
+			</Row>
+			{snapshotsHere ? <LatestSnapshot project={project} now={now} onOpen={() => onTab("snapshots")} /> : null}
+			{backups ? (
+				<Row label="Database backup" action={<SectionLink label="Database" onClick={() => onTab("database")} />}>
+					{backups.length ? (
+						<span title={new Date(backups[0].mtime).toLocaleString()}>
+							{timeAgo(backups[0].mtime, now || undefined)} <span className="text-muted">· {formatBytes(backups[0].size)}</span>
+						</span>
+					) : (
+						<span className="text-muted">None yet</span>
+					)}
+				</Row>
+			) : null}
+			{failed ? (
+				<Row label="Last command" warn note={failed.message}>
+					<span className="text-danger">{failed.action && failed.action !== "cli" ? `${failed.action} failed` : "Failed"}</span>
+				</Row>
+			) : null}
+		</Panel>
+	);
+}
+
+// Running: "Now". Stopped: when it was last used, amber after a month unused.
+function LastUsed({ project, now }) {
+	if (project.running) return <Row label="Last used">Now (running)</Row>;
+	const used = now ? lastUsedLine(project, now) : { text: "" };
+	if (!used.text) return null;
+	const text = used.text.replace(/^used /, "");
+	return (
+		<Row
+			label="Last used"
+			note={used.idle ? "Not started for a month or more. Delete it, or export it first to keep a copy." : ""}
+			warn={used.idle}
+		>
+			<span title={used.title}>{text[0].toUpperCase() + text.slice(1)}</span>
+		</Row>
+	);
+}
+
+function LatestSnapshot({ project, now, onOpen }) {
+	const { info } = useSiteSnapshots(project.domain, project.running);
+	if (info && !info.supported) return null;
+	const latest = info?.snapshots?.[0];
+	return (
+		<Row label="Latest snapshot" action={<SectionLink label="Snapshots" onClick={onOpen} />}>
+			{!info ? (
+				<span className="text-muted">…</span>
+			) : latest ? (
+				<span className="flex min-w-0 items-baseline gap-1.5">
+					<span className="min-w-0 truncate" title={snapshotTitle(latest)}>
+						{latest.name || "Unnamed"}
+					</span>
+					<span className="shrink-0 text-muted" title={new Date(latest.created).toLocaleString()}>
+						· {timeAgo(latest.created, now || undefined)}
+					</span>
+				</span>
+			) : (
+				<span className="text-muted">None yet</span>
+			)}
+		</Row>
+	);
+}
+
+function SectionLink({ label, onClick }) {
+	return (
+		<button type="button" onClick={onClick} className="whitespace-nowrap text-[12px] font-semibold text-accent hover:underline">
+			{label} →
+		</button>
+	);
+}

@@ -83,6 +83,9 @@ for (const width of WIDTHS) {
 				const response = await page.goto(path);
 				expect(response?.status(), `${path} status`).toBeLessThan(400);
 				await expect(page.locator("main h2").first()).toHaveText(project.domain);
+				// Overview → At a glance: first for a stopped site, under the panels for a running one.
+				await expect(page.getByRole("main").getByText("At a glance", { exact: true })).toBeVisible();
+				await expect(page.getByRole("main").getByText("Size on disk", { exact: true })).toBeVisible();
 				const tabs = page.locator('nav[aria-label="Site sections"] button');
 				await expect(tabs.first()).toBeVisible();
 				const names = await tabs.allInnerTexts();

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { versionSummary } from "../../lib/projects";
-import { cachedSiteData, rememberSiteData } from "../../lib/siteCache";
+import useSiteSnapshots from "./useSiteSnapshots";
 import { SNAPSHOT_HOLDS, cleanSnapshotName, versionChanges } from "../../lib/snapshots";
 import { formatBytes } from "../../lib/format";
 import CardButton from "../ui/CardButton";
@@ -17,30 +17,11 @@ import Dialog, { BUTTON_CANCEL, BUTTON_PRIMARY, DialogFooter, useConfirm } from 
  */
 export default function SiteSnapshots({ project, busy, onRun }) {
 	const domain = project.domain;
-	const key = `/api/projects/${encodeURIComponent(domain)}/snapshots`;
-	const [info, setInfo] = useState(() => cachedSiteData(key) ?? null);
-	const [error, setError] = useState("");
+	const { info, error, load } = useSiteSnapshots(domain, project.running);
 	const [name, setName] = useState("");
 	const [restoring, setRestoring] = useState(null);
 	const [confirm, confirmDialog] = useConfirm();
 	const [running, setRunning] = useState("");
-
-	const load = useCallback(() => {
-		fetch(key, { cache: "no-store" })
-			.then((response) => response.json())
-			.then((body) => {
-				if (!body?.ok) throw new Error(body?.error || "Could not read the snapshots");
-				setError("");
-				rememberSiteData(key, body);
-				setInfo(body);
-			})
-			.catch((err) => setError(err.message || "Could not read the snapshots"));
-	}, [key]);
-
-	// Read again on Start and Stop: the database's running state decides what is allowed.
-	useEffect(() => {
-		load();
-	}, [load, project.running]);
 
 	async function run(action, body) {
 		setRunning(body?.id ? `${action}:${body.id}` : action);
@@ -167,7 +148,7 @@ export default function SiteSnapshots({ project, busy, onRun }) {
 	);
 }
 
-function snapshotTitle(item) {
+export function snapshotTitle(item) {
 	return item.name || formatWhen(item.created) || item.id;
 }
 

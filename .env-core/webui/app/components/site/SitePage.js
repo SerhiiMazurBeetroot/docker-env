@@ -1,7 +1,7 @@
 "use client";
 
 import { projectHasDatabase } from "../../lib/projects";
-import DatabaseTools from "./DatabaseTools";
+import DatabaseTools, { useDatabaseInfo } from "./DatabaseTools";
 import { Spinner } from "../ui/Icons";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";
@@ -72,6 +72,8 @@ function SiteView({ project, tab, onTab, history, taken }) {
 	const onShare = run.share;
 	const onExport = run.export;
 	const { detail, error } = useSiteDetail(project.domain);
+	// Read once here for the Overview and the sidebar.
+	const { info: databaseInfo } = useDatabaseInfo(project.domain);
 	const tabs = TABS.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
 
@@ -111,7 +113,15 @@ function SiteView({ project, tab, onTab, history, taken }) {
 				<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
 					<div className="min-w-0">
 						{current === "overview" ? (
-							<SiteOverview project={project} detail={detail} busy={busy} onVersions={run.versions} onHosts={run.hosts} />
+							<SiteOverview
+								project={project}
+								detail={detail}
+								database={databaseInfo}
+								busy={busy}
+								onVersions={run.versions}
+								onHosts={run.hosts}
+								onTab={onTab}
+							/>
 						) : null}
 						{current === "database" ? (
 							<DatabaseTools
@@ -147,6 +157,7 @@ function SiteView({ project, tab, onTab, history, taken }) {
 					</div>
 					{/* Beside every section on wide screens; on narrower ones only under the Overview. */}
 					<SiteSidebar
+						database={databaseInfo}
 						project={project}
 						history={history}
 						current={current}
