@@ -11,7 +11,7 @@ import { siteDatabaseRunning, siteRow } from "../siteFiles.js";
 
 export const SNAPSHOT_ACTIONS = new Set(["create", "restore", "delete"]);
 
-export function snapshotsDir(domain, root = dataDir()) {
+function snapshotsDir(domain, root = dataDir()) {
 	return path.join(root, "snapshots", domain);
 }
 

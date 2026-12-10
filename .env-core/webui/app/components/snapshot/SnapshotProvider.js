@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 const RECONNECT_MS = 3000;
 // Stats arrive every ~10 s, so 30 samples cover the last five minutes.
-export const HISTORY_SAMPLES = 30;
+const HISTORY_SAMPLES = 30;
 
 function pushSample(list, value) {
 	const next = list ? list.concat(value) : [value];

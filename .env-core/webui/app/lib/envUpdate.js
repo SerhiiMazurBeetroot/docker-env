@@ -2,7 +2,7 @@
 // Settings → Updates. The data comes from .env-core/data/env-update.json
 // (sh/system/updates/env_update.sh).
 
-export const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
+const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 
 // Commit titles follow "ADD | area | text", "FIX | ...", "UPDATE | ...".
 export function commitKind(subject) {

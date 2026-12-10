@@ -51,10 +51,10 @@ export function projectHasDatabase(project) {
 	return projectUrls(project || {}).some((item) => item.key === "DOMAIN_DB");
 }
 
-export const DOZZLE_DEFAULT_URL = "http://127.0.0.1:7007";
-export const PROJECT_FILTER_KEY = "docker-env-project-filter";
-export const PROJECT_QUERY_KEY = "docker-env-project-query";
-export const PROJECT_TYPES_KEY = "docker-env-project-types";
+const DOZZLE_DEFAULT_URL = "http://127.0.0.1:7007";
+const PROJECT_FILTER_KEY = "docker-env-project-filter";
+const PROJECT_QUERY_KEY = "docker-env-project-query";
+const PROJECT_TYPES_KEY = "docker-env-project-types";
 // Every status filter button (statusFilters below), so each one can be picked and kept.
 const PROJECT_FILTERS = new Set(["all", "running", "building", "stopped", "idle", "archived", "unmanaged"]);
 
@@ -235,7 +235,7 @@ export function projectStats(projects) {
 
 // Status options for the toolbar. Building and Archived only show when a site is in that
 // state, or when one is the saved choice, so it can always be switched off again.
-export const STATUS_LABELS = {
+const STATUS_LABELS = {
 	all: "All",
 	running: "Running",
 	building: "Building",
@@ -274,7 +274,7 @@ export function statusFilters(stats, current = "all", unmanaged = []) {
 
 // The toolbar shows the common statuses as buttons and the rest in a More menu, so new
 // ones never push it onto a second line.
-export const MAIN_STATUSES = ["all", "running", "stopped"];
+const MAIN_STATUSES = ["all", "running", "stopped"];
 
 // statusFilters' list split in two: { main, more }. `picked` is the More entry in use, if any.
 export function splitStatusFilters(list, current = "all") {

@@ -103,15 +103,6 @@ export function IconPlus({ className = "h-3.5 w-3.5" }) {
 	);
 }
 
-export function IconInfo({ className = "h-3.5 w-3.5" }) {
-	return (
-		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-			<circle cx="8" cy="8" r="5.8" />
-			<path d="M8 7.2v3.6M8 5.2v.1" strokeLinecap="round" />
-		</svg>
-	);
-}
-
 export function IconDatabase({ className = "h-3.5 w-3.5" }) {
 	return (
 		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>

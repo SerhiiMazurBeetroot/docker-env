@@ -8,7 +8,7 @@ import path from "path";
 import { isTunnelUrl } from "../app/lib/share.js";
 import { dataDir } from "./paths.js";
 
-export function shareSettingsFile(root = dataDir()) {
+function shareSettingsFile(root = dataDir()) {
 	return path.join(root, "share.json");
 }
 

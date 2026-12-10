@@ -5,7 +5,7 @@
 import fs from "fs";
 import path from "path";
 
-export const SITE_NETWORK = "dockerwp";
+const SITE_NETWORK = "dockerwp";
 const SYSTEM_PROJECT = "docker-env";
 const SYSTEM_CONTAINERS = ["nginx-proxy", "nginx-dozzle", "nginx-webui", "nginx-mkcert"];
 
@@ -31,7 +31,7 @@ function insideDir(dir, root) {
 }
 
 // docker-env's own compose folder for a site type: wp-docker for WordPress, docker otherwise.
-export function defaultComposeRel(type) {
+function defaultComposeRel(type) {
 	return type === "wordpress" || type === "projects" ? "wp-docker" : "docker";
 }
 

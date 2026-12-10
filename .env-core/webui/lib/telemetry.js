@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import { envDir } from "./paths.js";
 
-export function telemetryFile() {
+function telemetryFile() {
 	return process.env.TELEMETRY_FILE || path.join(/*turbopackIgnore: true*/ envDir(), ".env-core", "data", "telemetry.json");
 }
 
@@ -18,7 +18,7 @@ function readState() {
 }
 
 // The report address set in telemetry.sh. Empty means this copy sends nothing.
-export function telemetryEndpoint() {
+function telemetryEndpoint() {
 	if (process.env.DOCKER_ENV_TELEMETRY_URL) return process.env.DOCKER_ENV_TELEMETRY_URL;
 	try {
 		const script = fs.readFileSync(path.join(/*turbopackIgnore: true*/ envDir(), ".env-core", "sh", "core", "telemetry.sh"), "utf8");

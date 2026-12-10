@@ -7,7 +7,7 @@ function featuresFile() {
 	return path.join(envDir(), ".env-core", "sh", "core", "wip_features.ids");
 }
 
-export function wipFeatureIds() {
+function wipFeatureIds() {
 	try {
 		return fs
 			.readFileSync(featuresFile(), "utf8")

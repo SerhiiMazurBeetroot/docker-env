@@ -1,4 +1,4 @@
-export const LOG_SETTINGS_KEY = "docker-env-log-settings";
+const LOG_SETTINGS_KEY = "docker-env-log-settings";
 
 export const LOG_FONT_SIZES = ["small", "medium", "large"];
 export const LOG_DATE_FORMATS = [

@@ -26,8 +26,8 @@ const LABELS = {
 };
 
 // Same rules as the shell: newer data can not be read by an older version.
-export const FORWARD_ONLY = new Set(["DIRECTUS_VERSION", "ELASTIC_VERSION"]);
-export const BACKS_UP = new Set(["WP_VERSION", "DIRECTUS_VERSION"]);
+const FORWARD_ONLY = new Set(["DIRECTUS_VERSION", "ELASTIC_VERSION"]);
+const BACKS_UP = new Set(["WP_VERSION", "DIRECTUS_VERSION"]);
 
 const VERSION_VALUE = /^[0-9][0-9A-Za-z.-]{0,30}$/;
 

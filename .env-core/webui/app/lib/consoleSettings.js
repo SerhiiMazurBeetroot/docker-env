@@ -1,5 +1,5 @@
-export const CONSOLE_AUTO_OPEN_KEY = "docker-env-console-auto-open";
-export const CONSOLE_AUTO_SCROLL_KEY = "docker-env-console-auto-scroll";
+const CONSOLE_AUTO_OPEN_KEY = "docker-env-console-auto-open";
+const CONSOLE_AUTO_SCROLL_KEY = "docker-env-console-auto-scroll";
 
 export function readConsoleAutoOpen() {
 	try {

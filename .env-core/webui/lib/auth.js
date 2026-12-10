@@ -5,7 +5,7 @@ import { envDir } from "./paths.js";
 
 export const WEBUI_AUTH_COOKIE = "docker_env_webui_token";
 
-export function settingsFilePath() {
+function settingsFilePath() {
 	return path.join(envDir(), ".env-core/data/settings.log");
 }
 

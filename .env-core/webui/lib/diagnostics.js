@@ -146,7 +146,7 @@ const DOC_BY_TYPE = {
 
 const WIP_TYPES = new Set(["laravel", "directus_nextjs", "wordpress_nextjs", "nodejs_api"]);
 
-export function guideForType(type, development) {
+function guideForType(type, development) {
 	const slug = DOC_BY_TYPE[type] || "";
 	if (!slug) return "";
 	if (WIP_TYPES.has(type) && !development) return "";
@@ -232,7 +232,7 @@ function tokenConfigured() {
 	}
 }
 
-export function buildSetup(body) {
+function buildSetup(body) {
 	const projects = Array.isArray(body?.projects) ? body.projects : [];
 	const system = Array.isArray(body?.system) ? body.system : [];
 	const nginx = system.find((item) => item.id === "nginx" || item.container === "nginx-proxy");

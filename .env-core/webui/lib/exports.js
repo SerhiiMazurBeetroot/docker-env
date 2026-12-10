@@ -9,7 +9,7 @@ import path from "path";
 import { isExportName, parseExportName } from "../app/lib/exports.js";
 import { dataDir } from "./cli/shared.js";
 
-export function exportsDir(root = dataDir()) {
+function exportsDir(root = dataDir()) {
 	return path.join(root, "exports");
 }
 

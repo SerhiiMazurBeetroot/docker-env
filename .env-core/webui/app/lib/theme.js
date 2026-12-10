@@ -1,5 +1,5 @@
 export const THEME_STORAGE_KEY = "docker-env-theme";
-export const THEME_OPTIONS = ["neon", "light", "dark", "auto"];
+const THEME_OPTIONS = ["neon", "light", "dark", "auto"];
 export const DEFAULT_THEME = "neon";
 
 export function readThemePreference() {

@@ -14,8 +14,8 @@ import { siteRow } from "./siteFiles.js";
 //      the click and the sign-in; the next click writes it again.
 // docker exec and WP-CLI straight from here, not the docker-env CLI: about a second.
 
-export const WP_LOGIN_TYPES = new Set(["wordpress", "projects"]);
-export const LOGIN_TTL_SECONDS = 60;
+const WP_LOGIN_TYPES = new Set(["wordpress", "projects"]);
+const LOGIN_TTL_SECONDS = 60;
 const LOGIN_FILE = "/var/www/html/docker-env-login.php";
 
 export const LOGIN_SCRIPT = `<?php

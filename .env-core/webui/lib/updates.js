@@ -14,7 +14,7 @@ const ACTIONABLE = new Set(["update", "major", "recreate", "rebuild", "eol-soon"
 
 let running = null;
 
-export function updatesFilePath() {
+function updatesFilePath() {
 	return path.join(envDir(), ".env-core/data/updates.json");
 }
 

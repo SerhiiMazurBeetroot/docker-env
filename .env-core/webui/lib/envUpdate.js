@@ -10,7 +10,7 @@ import { envDir } from "./cli/shared.js";
 const CHECK_TIMEOUT_MS = 60 * 1000;
 const APPLY_TIMEOUT_MS = 10 * 60 * 1000;
 
-export function envUpdateFile() {
+function envUpdateFile() {
 	return process.env.ENV_UPDATE_FILE || path.join(/*turbopackIgnore: true*/ envDir(), ".env-core/data/env-update.json");
 }
 

@@ -1,7 +1,7 @@
 // Crash alerts in the browser: the wording, the browser-notification setting and dismissing.
 // The server side is lib/crashes.js.
 
-export const CRASH_NOTIFY_KEY = "docker-env:crash-notifications";
+const CRASH_NOTIFY_KEY = "docker-env:crash-notifications";
 
 // "wordpress stopped: out of memory", "node exited with code 1 · 3 times".
 export function crashText(crash) {

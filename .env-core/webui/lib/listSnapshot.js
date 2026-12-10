@@ -19,7 +19,7 @@ function instancesLogPath() {
 	return path.join(envDir(), ".env-core/data/instances.log");
 }
 
-export function instancesFilePath() {
+function instancesFilePath() {
 	if (fs.existsSync(instancesJsonPath())) return instancesJsonPath();
 	return instancesLogPath();
 }
@@ -72,7 +72,7 @@ function parseJsonLines(text) {
 	return rows;
 }
 
-export function parseInstances(text) {
+function parseInstances(text) {
 	const raw = String(text || "").trim();
 	if (raw.startsWith("{")) {
 		try {
@@ -105,7 +105,7 @@ export function readInstanceSites() {
 	}
 }
 
-export function parseInstancesLog(text) {
+function parseInstancesLog(text) {
 	const rows = [];
 	const lines = String(text || "").split(/\r?\n/);
 
@@ -171,7 +171,7 @@ export function findComposeDir(root, type, composeRel) {
 	return candidates.find(Boolean) || root;
 }
 
-export function extraHostsForType(type, domainFull) {
+function extraHostsForType(type, domainFull) {
 	if (!domainFull) return [];
 	switch (type) {
 		case "wordpress":
@@ -365,7 +365,7 @@ function readMountedHosts() {
 	}
 }
 
-export async function writeHostsText(text) {
+async function writeHostsText(text) {
 	const file = hostsFilePath();
 	const macSource = process.env.WEBUI_HOSTS_FILE || ORBSTACK_MAC_HOSTS;
 
@@ -619,7 +619,7 @@ function systemFromPs(psRows) {
 }
 
 // Containers next to the sites that no site or system service owns (see unmanaged.js).
-export function unmanagedFromPs(psRows, rows, catalog) {
+function unmanagedFromPs(psRows, rows, catalog) {
 	const composeRel = (type) => composeRelForType(catalog, type);
 	return unmanagedGroups(psRows, rows, {
 		envDir: envDir(),

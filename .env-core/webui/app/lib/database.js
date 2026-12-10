@@ -74,7 +74,7 @@ export function trimActivityForStorage(data) {
 }
 
 // A task still "running" in saved history lost its page: mark it interrupted.
-export function restoreActivity(data) {
+function restoreActivity(data) {
 	const out = {};
 	for (const [domain, list] of Object.entries(data || {})) {
 		if (!Array.isArray(list)) continue;

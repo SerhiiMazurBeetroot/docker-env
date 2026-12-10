@@ -16,7 +16,7 @@ import { envDir } from "./paths.js";
 // While a site runs, its time is moved forward at most this often.
 export const RUNNING_REFRESH_MS = 10 * 60 * 1000;
 
-export function lastUsedDir(root = path.join(/*turbopackIgnore: true*/ envDir(), ".env-core", "data")) {
+function lastUsedDir(root = path.join(/*turbopackIgnore: true*/ envDir(), ".env-core", "data")) {
 	return path.join(root, "last-used");
 }
 
@@ -48,7 +48,7 @@ export function folderEstimate(folder) {
  */
 export function siteLastUsed({ domain, running, siteFolder }, { dir = lastUsedDir(), now = Date.now() } = {}) {
 	if (!safeName(domain)) return { at: "", estimate: false };
-	const file = path.join(dir, domain);
+	const file = path.join(/*turbopackIgnore: true*/ dir, domain);
 	let stat = null;
 	try {
 		stat = fs.statSync(file);

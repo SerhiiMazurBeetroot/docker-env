@@ -12,7 +12,7 @@ function pad(value) {
 	return String(value).padStart(2, "0");
 }
 
-export function detectLevel(message, json) {
+function detectLevel(message, json) {
 	const fromJson = String(json?.level || json?.severity || json?.loglevel || "").toLowerCase();
 	if (fromJson.startsWith("err") || fromJson === "fatal" || fromJson === "crit") return "error";
 	if (fromJson.startsWith("warn")) return "warn";
@@ -26,7 +26,7 @@ export function detectLevel(message, json) {
 	return "info";
 }
 
-export function parseJsonMessage(message) {
+function parseJsonMessage(message) {
 	const text = String(message || "").trim();
 	if (!text.startsWith("{") || !text.endsWith("}")) return null;
 	try {
@@ -37,7 +37,7 @@ export function parseJsonMessage(message) {
 	}
 }
 
-export function flattenJson(value, prefix = "", acc = []) {
+function flattenJson(value, prefix = "", acc = []) {
 	if (value == null) return acc;
 	if (typeof value !== "object") {
 		acc.push({ key: prefix || "value", value: String(value) });

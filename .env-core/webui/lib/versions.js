@@ -3,7 +3,7 @@ import path from "path";
 import { envDir } from "./cli/shared.js";
 import { versionChoiceError as choiceError } from "./versionChoices.js";
 
-export function versionCatalogPath() {
+function versionCatalogPath() {
 	return path.join(envDir(), ".env-core/data/catalog.json");
 }
 

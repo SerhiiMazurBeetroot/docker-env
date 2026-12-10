@@ -15,11 +15,11 @@ export function siteRow(domain) {
 	return readInstanceSites().find((item) => item.domain === domain) || null;
 }
 
-export function siteRoot(row) {
+function siteRoot(row) {
 	return path.join(/*turbopackIgnore: true*/ envDir(), row.type || "", row.domainFull || row.domain);
 }
 
-export async function siteComposeDir(row) {
+async function siteComposeDir(row) {
 	const catalog = await loadProjectCatalog().catch(() => null);
 	return findComposeDir(siteRoot(row), row.type, composeRelForType(catalog, row.type));
 }

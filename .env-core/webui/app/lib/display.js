@@ -1,4 +1,4 @@
-export const DISPLAY_STORAGE_KEY = "docker-env-card-density";
+const DISPLAY_STORAGE_KEY = "docker-env-card-density";
 export const DISPLAY_OPTIONS = ["comfortable", "compact", "grid"];
 
 export function readCardDensity() {
@@ -20,7 +20,7 @@ export function writeCardDensity(density) {
 }
 
 // "Group by type" on the Sites page. Off by default: with a few sites, one grid is easier to scan.
-export const GROUP_STORAGE_KEY = "docker-env-group-by-type";
+const GROUP_STORAGE_KEY = "docker-env-group-by-type";
 
 export function readGroupByType() {
 	try {

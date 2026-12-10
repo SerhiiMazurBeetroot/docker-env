@@ -39,7 +39,7 @@ export const BUTTON_CANCEL = "rounded-lg px-3 py-1.5 text-sm text-muted hover:te
 const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg", xl: "max-w-xl" };
 
 // The element Tab should move to from `current`, keeping focus inside `items`.
-export function trapFocus(items, current, backwards) {
+function trapFocus(items, current, backwards) {
 	if (!items.length) return null;
 	const index = items.indexOf(current);
 	if (index === -1) return backwards ? items[items.length - 1] : items[0];

@@ -6,7 +6,7 @@ const MEDIA_EXT = new Set([".gif", ".jpg", ".jpeg", ".png", ".webp", ".svg"]);
 
 const ROOT_ORDER = ["README.md", "getting-started.md", "web-ui.md", "system.md", "troubleshooting.md", "telemetry.md"];
 
-export function docsRoot() {
+function docsRoot() {
 	return path.join(envDir(), ".env-core", "docs");
 }
 
@@ -19,7 +19,7 @@ function escapeHtml(value) {
 	return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-export function slugFromRel(relPath) {
+function slugFromRel(relPath) {
 	const normalized = relPath.split(path.sep).join("/");
 	const parts = normalized.replace(/\.md$/i, "").split("/");
 	if (parts[parts.length - 1].toLowerCase() === "readme") {
@@ -28,7 +28,7 @@ export function slugFromRel(relPath) {
 	return parts.filter(Boolean).join("/");
 }
 
-export function relFromSlug(slug) {
+function relFromSlug(slug) {
 	const clean = String(slug || "")
 		.split("/")
 		.filter((part) => part && part !== "." && part !== "..")
@@ -79,13 +79,13 @@ function walkMarkdown(dir, root, out) {
 	}
 }
 
-export function isDeveloperDoc(slug) {
+function isDeveloperDoc(slug) {
 	return slug === "dev" || String(slug || "").startsWith("dev/");
 }
 
 const WIP_PROJECT_SLUGS = new Set(["projects/laravel", "projects/directus-nextjs", "projects/wordpress-nextjs", "projects/nodejs-api"]);
 
-export function isWipProjectDoc(slug) {
+function isWipProjectDoc(slug) {
 	return WIP_PROJECT_SLUGS.has(String(slug || ""));
 }
 
@@ -243,7 +243,7 @@ function splitRow(line) {
 	return value.split("|");
 }
 
-export function renderMarkdown(source, fileDir) {
+function renderMarkdown(source, fileDir) {
 	const root = docsRoot();
 	const ctx = { fileDir, root };
 	const lines = String(source).replace(/\r\n/g, "\n").split("\n");

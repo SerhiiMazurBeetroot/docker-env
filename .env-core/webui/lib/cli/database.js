@@ -9,8 +9,8 @@ import { siteDatabaseRunning, siteDumpDir, siteRow } from "../siteFiles.js";
 // Database tools for the project drawer. The shell owns the rules (where dumps
 // live, which container holds the database); Node lists, serves and receives files.
 
-export const DB_ACTIONS = new Set(["backup", "import", "replace"]);
-export const DB_TERM_MAX = 500;
+const DB_ACTIONS = new Set(["backup", "import", "replace"]);
+const DB_TERM_MAX = 500;
 
 // Dump names and extensions: app/lib/dumps.js (shared with the page).
 export { dumpExtension, isSafeDumpName };

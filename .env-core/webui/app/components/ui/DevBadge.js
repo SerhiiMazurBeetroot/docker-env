@@ -3,7 +3,7 @@
  * (WIP features in sh/core/wip_features.ids, WIP project types, developer docs).
  * Regular users never see these items, so the badge only ever shows to developers.
  */
-export const DEV_ONLY_TITLE = "Developer only: visible because ENV_MODE=development";
+const DEV_ONLY_TITLE = "Developer only: visible because ENV_MODE=development";
 
 export default function DevBadge({ className = "" }) {
 	return (

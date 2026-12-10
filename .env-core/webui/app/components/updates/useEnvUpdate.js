@@ -41,7 +41,7 @@ async function request(method) {
 	}
 }
 
-export function loadEnvUpdate() {
+function loadEnvUpdate() {
 	if (!inflight) inflight = request("GET");
 	return inflight;
 }
