@@ -1,7 +1,8 @@
 "use client";
 
 import { projectHasDatabase } from "../../lib/projects";
-import DatabaseTools, { useDatabaseInfo } from "./DatabaseTools";
+import DatabaseTools from "./database/DatabaseTools";
+import { useDatabaseInfo } from "./database/useDatabaseInfo";
 import { Spinner } from "../ui/Icons";
 import SiteContainers from "./SiteContainers";
 import SiteSettings from "./SiteSettings";

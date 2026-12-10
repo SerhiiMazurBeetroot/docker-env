@@ -2,7 +2,7 @@
 
 import { Metric } from "../dashboard/card/parts";
 import GlowChart from "../ui/GlowChart";
-import { databaseLabel } from "./DatabaseTools";
+import { databaseLabel } from "./database/useDatabaseInfo";
 import { IconDatabase } from "../ui/Icons";
 import { LED, Panel } from "./pageParts";
 
