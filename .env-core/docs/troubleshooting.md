@@ -43,7 +43,7 @@ docker-env port list
 docker-env port kill 3001
 ```
 
-A port held by a container docker-env does not manage also shows in the Web UI under **Status → Not managed**, with a **Stop** button (see [Web UI](web-ui.md#containers-docker-env-does-not-manage)).
+A port held by a container docker-env does not manage also shows in the Web UI under **Status → More → Not managed**, with a **Stop** button (see [Web UI](web-ui.md#containers-docker-env-does-not-manage)).
 
 `docker-env port kill` with no port shows a picker for ports 3000–3999 (dev servers). The same tools are in **4 Helpers → 6 Ports**. Needs `lsof`.
 

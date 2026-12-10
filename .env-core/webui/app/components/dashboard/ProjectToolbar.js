@@ -5,15 +5,16 @@ import BulkMenu from "./BulkMenu";
 import { useDisplay } from "../display/DisplayProvider";
 import { IconCheck, IconChevron, IconClose, IconFilter, IconSearch, IconSliders } from "../ui/Icons";
 import useDismiss from "../ui/useDismiss";
-import { activeFilterChips, statusFilters, typeFilterLabel, typeTone } from "../../lib/projects";
+import { activeFilterChips, splitStatusFilters, statusFilters, typeFilterLabel, typeTone } from "../../lib/projects";
 
 /*
  * Find and narrow down the site list, in one row:
  *   search · status (pick one) · type (pick any) ······ start / stop · view
  * A second line appears only while a filter is on: "Showing 1 of 3 sites" with one
  * removable chip per filter, so it is always clear why a site is missing.
- * Status also has "Not managed" while containers run next to the sites that no site owns;
- * it swaps the cards for that list, so Type does not apply there and is hidden.
+ * Status shows All, Running and Stopped; Building, Unused, Archived and Not managed (only
+ * while they have something) are in its More menu, which takes the name of the one picked.
+ * Not managed lists containers no site owns instead of the cards, so Type is hidden there.
  * On desktop the toolbar sticks to the top while the cards scroll under it; it gets a
  * background and a bottom line only once it is stuck. Phones leave it in place: there the
  * top bar is already sticky and the toolbar wraps onto several lines.
@@ -36,7 +37,7 @@ export default function ProjectToolbar({
 	shown = 0,
 	unmanaged = [],
 }) {
-	const statuses = statusFilters(stats, filter, unmanaged);
+	const statuses = splitStatusFilters(statusFilters(stats, filter, unmanaged), filter);
 	const outside = filter === "unmanaged";
 	const chips = activeFilterChips({ filter, types: outside ? [] : activeTypes, query });
 
@@ -90,31 +91,12 @@ export default function ProjectToolbar({
 					</label>
 
 					<div role="group" aria-label="Status" className="inline-flex h-9 items-center rounded-xl border border-line bg-panel p-0.5">
-						{statuses.map((item) => {
-							const on = filter === item.id;
-							return (
-								<button
-									key={item.id}
-									type="button"
-									aria-pressed={on}
-									title={item.hint || undefined}
-									onClick={() => onFilter(item.id)}
-									className={`inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition ${
-										on ? "bg-fg text-ink" : "text-muted hover:text-fg"
-									}`}
-								>
-									{item.alert ? (
-										<span
-											className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn"
-											title="Some of these containers are running"
-											aria-label="some running"
-										/>
-									) : null}
-									{item.label}
-									<span className={`tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{loading ? "…" : item.count}</span>
-								</button>
-							);
-						})}
+						{statuses.main.map((item) => (
+							<StatusButton key={item.id} item={item} on={filter === item.id} loading={loading} onClick={() => onFilter(item.id)} />
+						))}
+						{statuses.more.length ? (
+							<MoreStatuses items={statuses.more} picked={statuses.picked} loading={loading} onPick={onFilter} />
+						) : null}
 					</div>
 
 					{/* One type means nothing to filter, unless a saved choice still needs switching off. */}
@@ -160,6 +142,87 @@ export default function ProjectToolbar({
 				) : null}
 			</div>
 		</>
+	);
+}
+
+const STATUS_BUTTON = "inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition";
+
+function AlertDot() {
+	return (
+		<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" title="Some of these containers are running" aria-label="some running" />
+	);
+}
+
+function StatusButton({ item, on, loading, onClick }) {
+	return (
+		<button
+			type="button"
+			aria-pressed={on}
+			title={item.hint || undefined}
+			onClick={onClick}
+			className={`${STATUS_BUTTON} ${on ? "bg-fg text-ink" : "text-muted hover:text-fg"}`}
+		>
+			{item.alert ? <AlertDot /> : null}
+			{item.label}
+			<span className={`tabular-nums ${on ? "opacity-70" : "opacity-60"}`}>{loading ? "…" : item.count}</span>
+		</button>
+	);
+}
+
+// Building, Unused, Archived, Not managed. Named after the one picked, and pressed then.
+function MoreStatuses({ items, picked, loading, onPick }) {
+	const [open, setOpen] = useState(false);
+	const root = useRef(null);
+	const close = useCallback(() => setOpen(false), []);
+	useDismiss(open, root, close);
+	const alert = items.some((item) => item.alert);
+
+	return (
+		<div className="relative h-full" ref={root}>
+			<button
+				type="button"
+				aria-haspopup="true"
+				aria-expanded={open}
+				aria-pressed={!!picked}
+				title={picked?.hint || "More statuses"}
+				onClick={() => setOpen((value) => !value)}
+				className={`${STATUS_BUTTON} ${picked ? "bg-fg text-ink" : "text-muted hover:text-fg"}`}
+			>
+				{alert ? <AlertDot /> : null}
+				{picked ? picked.label : "More"}
+				{picked ? <span className="tabular-nums opacity-70">{loading ? "…" : picked.count}</span> : null}
+				<IconChevron className={`h-3 w-3 transition ${open ? "rotate-180" : ""}`} />
+			</button>
+			{open ? (
+				<div className="absolute right-0 top-[calc(100%+0.4rem)] z-30 w-64 rounded-xl border border-line bg-panel p-1.5 shadow-card">
+					<ul className="m-0 grid list-none gap-0.5 p-0" role="group" aria-label="More statuses">
+						{items.map((item) => {
+							const on = picked?.id === item.id;
+							return (
+								<li key={item.id}>
+									<button
+										type="button"
+										aria-pressed={on}
+										onClick={() => {
+											onPick(on ? "all" : item.id);
+											close();
+										}}
+										className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-fg/5 ${on ? "text-accent" : "text-fg"}`}
+									>
+										<span className="mt-1.5 inline-flex w-1.5 shrink-0">{item.alert ? <AlertDot /> : null}</span>
+										<span className="min-w-0 flex-1">
+											<span className="block font-medium">{item.label}</span>
+											{item.hint ? <span className="block text-[11px] text-muted">{item.hint}</span> : null}
+										</span>
+										<span className="shrink-0 tabular-nums text-muted">{loading ? "…" : item.count}</span>
+									</button>
+								</li>
+							);
+						})}
+					</ul>
+				</div>
+			) : null}
+		</div>
 	);
 }
 
@@ -280,7 +343,6 @@ function ViewMenu({ canGroup }) {
 							Group by type
 						</button>
 					) : null}
-
 				</div>
 			) : null}
 		</div>

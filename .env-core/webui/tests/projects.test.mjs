@@ -8,6 +8,7 @@ import {
 	projectHasDatabase,
 	projectTypeCounts,
 	readProjectFilter,
+	splitStatusFilters,
 	statusFilters,
 	typeFilterLabel,
 	writeProjectFilter,
@@ -128,10 +129,22 @@ test("statusFilters adds Not managed only while such containers exist", () => {
 		{ id: "a", running: false },
 		{ id: "b", running: true },
 	];
-	assert.deepEqual(statusFilters(stats, "all", groups).at(-1), { id: "unmanaged", label: "Not managed", count: 2, alert: true });
+	assert.deepEqual(statusFilters(stats, "all", groups).at(-1), {
+		id: "unmanaged",
+		label: "Not managed",
+		count: 2,
+		alert: true,
+		hint: "Containers on docker-env's network or folders that no site owns",
+	});
 	assert.equal(statusFilters(stats, "all", [{ id: "a", running: false }]).at(-1).alert, false);
 	// Still shown while picked, so the empty list can say so.
-	assert.deepEqual(statusFilters(stats, "unmanaged", []).at(-1), { id: "unmanaged", label: "Not managed", count: 0, alert: false });
+	assert.deepEqual(statusFilters(stats, "unmanaged", []).at(-1), {
+		id: "unmanaged",
+		label: "Not managed",
+		count: 0,
+		alert: false,
+		hint: "Containers on docker-env's network or folders that no site owns",
+	});
 });
 
 test("filterUnmanaged searches group, folder, container and image names", () => {
@@ -198,4 +211,23 @@ test("every status filter button is kept when picked", () => {
 	} finally {
 		delete globalThis.localStorage;
 	}
+});
+
+// All, Running and Stopped stay buttons; the rest go in More, which names the one picked.
+test("splitStatusFilters keeps three buttons and moves the rest into More", () => {
+	const stats = { total: 5, running: 1, stopped: 4, building: 1, idle: 2, archived: 1 };
+	const list = statusFilters(stats, "all", [{ running: true }]);
+	const { main, more, picked } = splitStatusFilters(list, "all");
+	assert.deepEqual(
+		main.map((item) => item.id),
+		["all", "running", "stopped"],
+	);
+	assert.deepEqual(
+		more.map((item) => item.id),
+		["building", "idle", "archived", "unmanaged"],
+	);
+	assert.equal(picked, null);
+	assert.equal(splitStatusFilters(list, "idle").picked.label, "Unused");
+	// Nothing rare to show: no More menu at all.
+	assert.deepEqual(splitStatusFilters(statusFilters({ total: 1, stopped: 1 }), "all").more, []);
 });

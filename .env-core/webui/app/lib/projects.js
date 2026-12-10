@@ -266,9 +266,21 @@ export function statusFilters(stats, current = "all", unmanaged = []) {
 			label: STATUS_LABELS.unmanaged,
 			count: groups.length,
 			alert: groups.some((group) => group.running),
+			hint: "Containers on docker-env's network or folders that no site owns",
 		});
 	}
 	return list;
+}
+
+// The toolbar shows the common statuses as buttons and the rest in a More menu, so new
+// ones never push it onto a second line.
+export const MAIN_STATUSES = ["all", "running", "stopped"];
+
+// statusFilters' list split in two: { main, more }. `picked` is the More entry in use, if any.
+export function splitStatusFilters(list, current = "all") {
+	const main = list.filter((item) => MAIN_STATUSES.includes(item.id));
+	const more = list.filter((item) => !MAIN_STATUSES.includes(item.id));
+	return { main, more, picked: more.find((item) => item.id === current) || null };
 }
 
 // Unmanaged groups matching the search box: group, folder, container or image names.
