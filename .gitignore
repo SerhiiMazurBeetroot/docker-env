@@ -31,6 +31,11 @@
 # GitHub Actions. */* above would otherwise hide .github/workflows.
 !/.github/workflows/
 
+# Claude Code: shared rules, skills and settings are tracked; personal settings and worktrees are not.
+!/.claude/*
+/.claude/settings.local.json
+/.claude/worktrees/
+
 #===================================#
 #             env-core              #
 #===================================#

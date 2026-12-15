@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push*--force*)",
+      "Bash(git push*-f *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -f*)",
+      "Bash(docker system prune*)",
+      "Bash(docker volume prune*)",
+      "Bash(docker image prune*)",
+      "Bash(docker volume rm*)",
+      "Bash(*wp user update*--user_pass*)",
+      "Bash(*wp user reset-password*)",
+      "Bash(*wp shell*)"
+    ]
+  }
+}
