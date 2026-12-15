@@ -72,26 +72,29 @@ laravel_force_https() {
 		return 0
 	fi
 
-	python3 - "$file" <<'PY'
-import pathlib, sys
-path = pathlib.Path(sys.argv[1])
-text = path.read_text()
-old_use = "use Illuminate\\Support\\ServiceProvider;"
-new_use = "use Illuminate\\Support\\Facades\\URL;\nuse Illuminate\\Support\\ServiceProvider;"
-old_boot = """    public function boot(): void
-    {
-        //
-    }"""
-new_boot = """    public function boot(): void
-    {
-        if (str_starts_with((string) config('app.url'), 'https://')) {
-            URL::forceScheme('https');
-        }
-    }"""
-if old_use not in text or old_boot not in text:
-    sys.exit("AppServiceProvider layout was not recognized")
-path.write_text(text.replace(old_use, new_use, 1).replace(old_boot, new_boot, 1))
-PY
+	# awk, not python3: the Web UI container runs this too and has no python.
+	local tmp="${file}.tmp"
+	if ! awk -v q="'" '
+		!use_done && $0 == "use Illuminate\\Support\\ServiceProvider;" {
+			print "use Illuminate\\Support\\Facades\\URL;"
+			use_done = 1
+		}
+		$0 == "    public function boot(): void" { in_boot = 1 }
+		in_boot && !boot_done && $0 == "        //" {
+			print "        if (str_starts_with((string) config(" q "app.url" q "), " q "https://" q ")) {"
+			print "            URL::forceScheme(" q "https" q ");"
+			print "        }"
+			boot_done = 1
+			next
+		}
+		{ print }
+		END { exit !(use_done && boot_done) }
+	' "$file" >"$tmp"; then
+		rm -f "$tmp"
+		ECHO_ERROR "AppServiceProvider layout was not recognized: $file"
+		return 1
+	fi
+	mv "$tmp" "$file"
 }
 
 laravel_install_login() {
