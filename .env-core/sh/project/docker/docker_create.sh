@@ -240,12 +240,21 @@ docker_create_project() {
 		docker_nginx_restart || true
 	fi
 
+	# A failed install step fails the create (the Web UI reports it), but the
+	# site is kept: its containers run and the output says what to fix.
+	local after_status=0
 	if [[ -n "$after_up" ]]; then
-		"$after_up"
+		"$after_up" || after_status=$?
 	fi
 
-	notice_project_vars "$notice_mode"
+	if [[ $after_status -eq 0 ]]; then
+		notice_project_vars "$notice_mode"
+	else
+		EMPTY_LINE
+		ECHO_ERROR "The containers of $DOMAIN_FULL run, but installing the ${PROJECT_TYPE:-} site failed (see the errors above). Fix the cause, then delete the site and create it again."
+	fi
 
 	unset CREATE_COMPOSE_CMD CREATE_COMPOSE_DIR CREATE_ENV_FILE
 	unset CREATE_SYNC_PORT_FRONT CREATE_SKIP_PERMISSIONS CREATE_SKIP_DOCKER_RESTART CREATE_SCAFFOLD
+	return "$after_status"
 }

@@ -69,6 +69,48 @@ assert_false "create stops when the local copy fails" docker_create_project
 assert_eq "1" "$rolled_back" "failed local copy removes the half-made site"
 unset CREATE_TEMPLATE_SOURCE
 
+# --- a failed install step fails the create, the site is kept ---------------
+
+docker_create_clone_template() { :; }
+replace_templates_files() { :; }
+replace_variables() { :; }
+env_create() { :; }
+instances_set_versions() { :; }
+docker_images_require() { :; }
+docker_compose_runner() { :; }
+instances_set_status() { :; }
+setup_hosts_file() { :; }
+notice_windows_host() { :; }
+notice_project_vars() { noticed=1; }
+create_after_ok() { :; }
+create_after_fails() { return 3; }
+
+PROJECT_TYPE="demo"
+rolled_back=0
+noticed=0
+CREATE_SKIP_PERMISSIONS=1
+CREATE_SKIP_DOCKER_RESTART=1
+docker_create_project create_after_ok >/dev/null
+assert_eq "0" "$?" "create succeeds when the install step does"
+assert_eq "1" "$noticed" "a good create shows the site info"
+
+rolled_back=0
+noticed=0
+CREATE_SKIP_PERMISSIONS=1
+CREATE_SKIP_DOCKER_RESTART=1
+create_output=$(docker_create_project create_after_fails 2>&1)
+assert_eq "3" "$?" "a failed install step fails the create"
+assert_contains "$create_output" "installing the demo site failed" "the failure is named"
+docker_create_project create_after_fails >/dev/null 2>&1
+assert_eq "0" "$noticed" "a failed create does not show the site as ready"
+assert_eq "0" "$rolled_back" "a failed install step keeps the site"
+assert_eq "" "${CREATE_SKIP_PERMISSIONS:-}" "create flags are cleared after a failed install step"
+
+unset -f replace_templates_files replace_variables env_create instances_set_versions docker_images_require
+unset -f docker_compose_runner instances_set_status setup_hosts_file notice_windows_host notice_project_vars
+unset -f create_after_ok create_after_fails
+unset noticed create_output
+
 unset -f get_all_ports get_project_dir print_to_file_instances docker_create_rollback docker_create_clone_template
 unset TEMPLATES_REPO PROJECT_TYPE DOMAIN_FULL PROJECT_ROOT_DIR
 ENV_DIR="$saved_env_dir"

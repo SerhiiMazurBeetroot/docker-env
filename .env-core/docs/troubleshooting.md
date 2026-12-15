@@ -58,6 +58,16 @@ Image some/tool:1 has no build for this computer (arm64).
 
 Pick another version and create the site again; nothing is left behind. Images already on your machine are not checked. On Apple Silicon, images with only an Intel (amd64) build pass, because Docker Desktop runs them through emulation. When Docker Hub or another registry gives no answer (offline, rate limit, private image), the check only warns and the create goes on.
 
+## Create failed after the containers started
+
+Once the containers run, creating a site installs the app in them (WordPress core, the Laravel app and its login, `npm i` for Next.js …). If that step fails, the create ends with an error, in the Web UI and in the terminal:
+
+```text
+The containers of dev.app.local run, but installing the laravel site failed (see the errors above).
+```
+
+The site is kept so you can read what went wrong: the lines above the message name the failed step. Fix the cause, then delete the site (**3 Sites → pick the site → More → 10 Remove site**, or Delete in the Web UI) and create it again.
+
 ## Browser says the certificate is invalid
 
 The site cert is fine only after the **root CA** is trusted. See [Trust the local CA](system.md#trust-the-local-ca). Restart the browser. After Nginx **Reset SSL**, install the new root.
