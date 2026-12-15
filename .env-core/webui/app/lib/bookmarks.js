@@ -1,18 +1,18 @@
-// The Links page in the browser: sites and links as one kind of "item", favorites,
-// the most used, search, and the palette's "Open …" commands. Links, favorites and
-// open counts are kept on the server (lib/links.js).
+// The Bookmarks page in the browser: sites and bookmarks as one kind of "item", favorites,
+// the most used, search, and the palette's "Open …" commands. Bookmarks, favorites and
+// open counts are kept on the server (lib/bookmarks.js).
 import { projectUrls } from "./projects.js";
 
-export const LINKS_HREF = "/?view=links";
+export const BOOKMARKS_HREF = "/?view=bookmarks";
 export const MOST_USED = 5;
 
 // The id a site's opens are counted under, and its favorite key.
-export function siteLinkId(domain) {
+export function siteKey(domain) {
 	return `site:${domain}`;
 }
 
-export function linkFavoriteKey(id) {
-	return `link:${id}`;
+export function bookmarkKey(id) {
+	return `bookmark:${id}`;
 }
 
 function time(value) {
@@ -32,7 +32,7 @@ export function shortUrl(url) {
 }
 
 /*
- * Sites, most opened first: opens counted here (Links page, site cards, palette), then
+ * Sites, most opened first: opens counted here (Bookmarks page, site cards, palette), then
  * the latest of the last open and the last start or stop. Archived sites and sites
  * without an address are left out.
  */
@@ -40,7 +40,7 @@ export function rankSites(projects, opens = {}, limit = Infinity) {
 	return (projects || [])
 		.filter((project) => project?.domain && project.url && project.status !== "archived")
 		.map((project) => {
-			const open = opens[siteLinkId(project.domain)];
+			const open = opens[siteKey(project.domain)];
 			return { project, count: open?.count || 0, recent: Math.max(time(open?.at), time(project.lastUsed?.at)) };
 		})
 		.sort((a, b) => b.count - a.count || b.recent - a.recent || a.project.domain.localeCompare(b.project.domain))
@@ -57,13 +57,13 @@ export function siteExtraUrls(project) {
 }
 
 /*
- * One row or card of the Links page, the same shape for a site and a link:
- *   key        favorite key ("site:<domain>" / "link:<id>")
+ * One row or card of the Bookmarks page, the same shape for a site and a bookmark:
+ *   key        favorite key ("site:<domain>" / "bookmark:<id>")
  *   openId     what an open is counted under
  *   openable   false for a stopped site (its address would not answer)
  */
 export function siteItem(project, opens = {}, favorites = [], siteGroups = {}) {
-	const key = siteLinkId(project.domain);
+	const key = siteKey(project.domain);
 	return {
 		key,
 		kind: "site",
@@ -85,45 +85,45 @@ export function siteItem(project, opens = {}, favorites = [], siteGroups = {}) {
 }
 
 /*
- * `containers`: { "<link id>": { container, project, app } } for links a running container
- * serves. `docker` is that, or { container } from when the link was added from Docker
+ * `containers`: { "<bookmark id>": { container, project, app } } for bookmarks a running container
+ * serves. `docker` is that, or { container } from when the bookmark was added from Docker
  * (running: false), or null.
  */
-export function linkItem(link, opens = {}, favorites = [], containers = {}) {
-	const key = linkFavoriteKey(link.id);
-	const live = containers[link.id];
-	const docker = live ? { ...live, running: true } : link.container ? { container: link.container, project: "", app: "", running: false } : null;
+export function bookmarkItem(bookmark, opens = {}, favorites = [], containers = {}) {
+	const key = bookmarkKey(bookmark.id);
+	const live = containers[bookmark.id];
+	const docker = live ? { ...live, running: true } : bookmark.container ? { container: bookmark.container, project: "", app: "", running: false } : null;
 	return {
 		key,
-		kind: "link",
-		openId: link.id,
-		name: link.name,
-		url: link.url,
-		address: shortUrl(link.url),
-		group: link.group || "",
+		kind: "bookmark",
+		openId: bookmark.id,
+		name: bookmark.name,
+		url: bookmark.url,
+		address: shortUrl(bookmark.url),
+		group: bookmark.group || "",
 		app: docker?.app || "",
 		docker,
 		openable: true,
-		opens: opens[link.id]?.count || 0,
-		openedAt: opens[link.id]?.at || "",
+		opens: opens[bookmark.id]?.count || 0,
+		openedAt: opens[bookmark.id]?.at || "",
 		favorite: favorites.includes(key),
 		extras: [],
-		link,
+		bookmark,
 	};
 }
 
 /*
- * Everything the page shows, from the site list and the saved links:
- *   favorites  starred sites and links, in your order
+ * Everything the page shows, from the site list and the saved bookmarks:
+ *   favorites  starred sites and bookmarks, in your order
  *   mostUsed   the MOST_USED most opened that are not favorites
  *   sites      every site, most opened first
- *   links      every link, in saved order
+ *   bookmarks      every bookmark, in saved order
  *   groups     [{ name, items }]: your groups in your order, sites first in each
- *   loose      { sites, links } in no group of yours
+ *   loose      { sites, bookmarks } in no group of yours
  */
-export function buildLauncher({ projects = [], links = [], opens = {}, favorites = [], containers = {}, groups = [], siteGroups = {} } = {}) {
+export function buildLauncher({ projects = [], bookmarks = [], opens = {}, favorites = [], containers = {}, groups = [], siteGroups = {} } = {}) {
 	const sites = rankSites(projects, opens).map((project) => siteItem(project, opens, favorites, siteGroups));
-	const linkItems = (links || []).map((link) => linkItem(link, opens, favorites, containers));
+	const linkItems = (bookmarks || []).map((bookmark) => bookmarkItem(bookmark, opens, favorites, containers));
 	const names = [...(groups || [])];
 	for (const item of [...sites, ...linkItems]) if (item.group && !names.includes(item.group)) names.push(item.group);
 	const grouped = names
@@ -138,9 +138,9 @@ export function buildLauncher({ projects = [], links = [], opens = {}, favorites
 		favorites: favorites.map((key) => byKey.get(key)).filter(Boolean),
 		mostUsed,
 		sites,
-		links: linkItems,
+		bookmarks: linkItems,
 		groups: grouped,
-		loose: { sites: sites.filter((item) => !item.group), links: linkItems.filter((item) => !item.group) },
+		loose: { sites: sites.filter((item) => !item.group), bookmarks: linkItems.filter((item) => !item.group) },
 	};
 }
 
@@ -153,16 +153,16 @@ export const ALL = "all";
 
 /*
  * [{ id, label, kind: "all" | "group" | "running" | "docker" | "type", count }].
- * `isUp(item)`: true for a running site or a link that answers.
+ * `isUp(item)`: true for a running site or a bookmark that answers.
  */
 export function buildFilters(page, { isUp = (item) => item.running, typeLabel = (type) => type } = {}) {
-	const items = [...page.sites, ...page.links];
+	const items = [...page.sites, ...page.bookmarks];
 	const filters = [{ id: ALL, label: "All", kind: "all", count: items.length }];
 	for (const group of page.groups) filters.push({ id: `group:${group.name}`, label: group.name, kind: "group", count: group.items.length });
 	const running = items.filter(isUp).length;
 	if (running && running < items.length) filters.push({ id: "running", label: "Running", kind: "running", count: running });
 	const projects = new Map();
-	for (const item of page.links) {
+	for (const item of page.bookmarks) {
 		const project = item.docker?.project;
 		if (project) projects.set(project, (projects.get(project) || 0) + 1);
 	}
@@ -175,22 +175,22 @@ export function buildFilters(page, { isUp = (item) => item.running, typeLabel = 
 	return filters;
 }
 
-// The sites and links a chip shows (sites first); everything for "all" or an unknown chip.
+// The sites and bookmarks a chip shows (sites first); everything for "all" or an unknown chip.
 export function filterItems(page, id, { isUp = (item) => item.running } = {}) {
-	const items = [...page.sites, ...page.links];
+	const items = [...page.sites, ...page.bookmarks];
 	const [kind, ...rest] = String(id || ALL).split(":");
 	const value = rest.join(":");
 	if (kind === "group") return items.filter((item) => item.group === value);
 	if (kind === "running") return items.filter(isUp);
-	if (kind === "docker") return page.links.filter((item) => item.docker?.project === value);
+	if (kind === "docker") return page.bookmarks.filter((item) => item.docker?.project === value);
 	if (kind === "type") return page.sites.filter((item) => item.type === value);
 	return items;
 }
 
-export const UNGROUPED = "Links";
+export const UNGROUPED = "Bookmarks";
 
 /*
- * [{ name, docker, items }]: your groups in the order each first appears, then links with
+ * [{ name, docker, items }]: your groups in the order each first appears, then bookmarks with
  * no group of their own by the Docker Compose project serving them (docker: true), then
  * the rest.
  */
@@ -209,8 +209,8 @@ export function groupItems(items) {
 	return rest ? [...list, { name: list.length ? "Other" : UNGROUPED, docker: false, items: rest.items }] : list;
 }
 
-export function groupNames(links) {
-	return [...new Set((links || []).map((link) => link.group).filter(Boolean))];
+export function groupNames(bookmarks) {
+	return [...new Set((bookmarks || []).map((bookmark) => bookmark.group).filter(Boolean))];
 }
 
 
@@ -234,7 +234,7 @@ export function matchesQuery(query, text) {
 	return words.every((word) => haystack.includes(word));
 }
 
-// Items (sites and links) by name, type, group and address.
+// Items (sites and bookmarks) by name, type, group and address.
 export function searchItems(query, items) {
 	return (items || []).filter((item) =>
 		 matchesQuery(query, `${item.name} ${item.type || ""} ${item.group || ""} ${item.address} ${item.docker?.project || ""} ${item.docker?.container || ""}`),
@@ -261,17 +261,17 @@ export function launcherEnter(items) {
 	return null;
 }
 
-// Palette commands: one "Open …" per link. Favorite ones show with nothing typed.
-export function linkCommands(links, favorites = []) {
-	return (links || []).map((link) => ({
-		id: `link:${link.id}`,
-		title: link.name,
-		hint: shortUrl(link.url),
-		url: link.url,
-		linkId: link.id,
-		keywords: `open link ${link.group || ""} ${shortUrl(link.url)}`,
-		group: "Links",
-		favorite: favorites.includes(linkFavoriteKey(link.id)),
+// Palette commands: one "Open …" per bookmark. Favorite ones show with nothing typed.
+export function bookmarkCommands(bookmarks, favorites = []) {
+	return (bookmarks || []).map((bookmark) => ({
+		id: bookmarkKey(bookmark.id),
+		title: bookmark.name,
+		hint: shortUrl(bookmark.url),
+		url: bookmark.url,
+		bookmarkId: bookmark.id,
+		keywords: `open bookmark bookmark ${bookmark.group || ""} ${shortUrl(bookmark.url)}`,
+		group: "Bookmarks",
+		favorite: favorites.includes(bookmarkKey(bookmark.id)),
 	}));
 }
 
@@ -280,15 +280,15 @@ export function markOpened(id) {
 	if (!id || typeof navigator === "undefined") return;
 	const body = JSON.stringify({ id });
 	try {
-		if (navigator.sendBeacon?.("/api/links/opened", new Blob([body], { type: "text/plain" }))) return;
+		if (navigator.sendBeacon?.("/api/bookmarks/opened", new Blob([body], { type: "text/plain" }))) return;
 	} catch {
 		// fall through to fetch
 	}
-	fetch("/api/links/opened", { method: "POST", body, keepalive: true }).catch(() => {});
+	fetch("/api/bookmarks/opened", { method: "POST", body, keepalive: true }).catch(() => {});
 }
 
-// Two letters for a link's tile: "WF dev" -> "WF", "Pgadmin dev" -> "PD", "Jellyfin" -> "JE".
-export function linkInitials(name) {
+// Two letters for a bookmark's tile: "WF dev" -> "WF", "Pgadmin dev" -> "PD", "Jellyfin" -> "JE".
+export function bookmarkInitials(name) {
 	const words = String(name || "")
 		.replace(/[^\p{L}\p{N}\s]/gu, " ")
 		.split(/\s+/)
@@ -299,7 +299,7 @@ export function linkInitials(name) {
 	return words[0].slice(0, 2).toUpperCase();
 }
 
-// A steady number for a name, so each link keeps the same tile color.
+// A steady number for a name, so each bookmark keeps the same tile color.
 export function nameHash(name) {
 	let hash = 0;
 	for (const char of String(name || "")) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
@@ -308,13 +308,13 @@ export function nameHash(name) {
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]);
 
-// Where a link's own icon comes from: the server asks pages on this machine only, so
+// Where a bookmark's own icon comes from: the server asks pages on this machine only, so
 // other addresses get "" (and keep their letters).
 export function iconSrc(url) {
 	try {
 		const parsed = new URL(url);
 		if (!LOCAL_HOSTS.has(parsed.hostname)) return "";
-		return `/api/links/icon?url=${encodeURIComponent(parsed.toString())}`;
+		return `/api/bookmarks/icon?url=${encodeURIComponent(parsed.toString())}`;
 	} catch {
 		return "";
 	}

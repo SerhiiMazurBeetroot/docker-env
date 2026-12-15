@@ -16,7 +16,8 @@ env_helpers_menu() {
 		ECHO_GREEN "[4] Disk Usage"
 		ECHO_GREEN "[5] Mac cleanup"
 		ECHO_GREEN "[6] Ports"
-		ECHO_GREEN "[7] Links"
+		# Developer-only for now ("bookmarks" in core/wip_features.ids).
+		wip_feature "bookmarks" && ECHO_GREEN "[7] Bookmarks (dev)"
 
 		actions=$(GET_USER_INPUT "select_one_of")
 
@@ -47,7 +48,11 @@ env_helpers_menu() {
 			port_menu
 			;;
 		7)
-			env_helpers_links_menu
+			if wip_feature "bookmarks"; then
+				env_helpers_bookmarks_menu
+			else
+				ECHO_RED "Invalid option. Try again."
+			fi
 			;;
 		*)
 			ECHO_RED "Invalid option. Try again."

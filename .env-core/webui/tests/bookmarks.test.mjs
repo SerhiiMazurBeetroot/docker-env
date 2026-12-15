@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
-	addLink,
+	addBookmark,
 	appTypeFor,
 	cleanUrl,
 	clearIconCache,
@@ -15,22 +15,22 @@ import {
 	setItemGroup,
 	iconHrefsFromHtml,
 	composeProject,
-	linkContainers,
-	linkIcon,
+	bookmarkContainers,
+	bookmarkIcon,
 	sniffImage,
 	dismissSuggestion,
 	dockerSuggestions,
-	linkStatuses,
+	bookmarkStatuses,
 	publishedPorts,
-	readLinksState,
+	readBookmarksState,
 	recordOpen,
-	removeLink,
+	removeBookmark,
 	orderFavorites,
 	restoreSuggestions,
 	setFavorite,
 	titleFromContainer,
-	updateLink,
-} from "../lib/links.js";
+	updateBookmark,
+} from "../lib/bookmarks.js";
 import {
 	ALL,
 	buildFilters,
@@ -39,8 +39,8 @@ import {
 	groupItems,
 	iconSrc,
 	launcherEnter,
-	linkCommands,
-	linkInitials,
+	bookmarkCommands,
+	bookmarkInitials,
 	matchesQuery,
 	moveKey,
 	nameHash,
@@ -49,17 +49,17 @@ import {
 	searchSuggestions,
 	shortUrl,
 	siteExtraUrls,
-} from "../app/lib/links.js";
+} from "../app/lib/bookmarks.js";
 import { buildCommands, matchCommands } from "../app/lib/commands.js";
 
 function useFile(t) {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "docker-env-links-"));
-	process.env.LINKS_FILE = path.join(dir, "links.json");
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "docker-env-bookmarks-"));
+	process.env.BOOKMARKS_FILE = path.join(dir, "bookmarks.json");
 	t.after(() => {
-		delete process.env.LINKS_FILE;
+		delete process.env.BOOKMARKS_FILE;
 		fs.rmSync(dir, { recursive: true, force: true });
 	});
-	return process.env.LINKS_FILE;
+	return process.env.BOOKMARKS_FILE;
 }
 
 test("addresses: http(s) only, a scheme added when typed without one", () => {
@@ -68,76 +68,76 @@ test("addresses: http(s) only, a scheme added when typed without one", () => {
 	assert.equal(cleanUrl("javascript:alert(1)"), "");
 	assert.equal(cleanUrl("file:///etc/passwd"), "");
 	assert.equal(cleanUrl("ftp://host"), "");
-	assert.equal(cleanUrl("http://user:pass@host"), "", "no credentials in a saved link");
+	assert.equal(cleanUrl("http://user:pass@host"), "", "no credentials in a saved bookmark");
 	assert.equal(cleanUrl(""), "");
 });
 
-test("add, change and remove links", (t) => {
+test("add, change and remove bookmarks", (t) => {
 	const file = useFile(t);
-	assert.deepEqual(readLinksState(), { links: [], favorites: [], opens: {}, dismissed: [], groups: [], siteGroups: {} });
+	assert.deepEqual(readBookmarksState(), { bookmarks: [], favorites: [], opens: {}, dismissed: [], groups: [], siteGroups: {} });
 
-	const jelly = addLink({ url: "localhost:8096", name: "Jellyfin", group: "Media", favorite: true, container: "jellyfin" });
+	const jelly = addBookmark({ url: "localhost:8096", name: "Jellyfin", group: "Media", favorite: true, container: "jellyfin" });
 	assert.equal(jelly.status, 200);
-	assert.equal(jelly.body.link.id, "jellyfin");
-	assert.equal(jelly.body.link.url, "http://localhost:8096/");
+	assert.equal(jelly.body.bookmark.id, "jellyfin");
+	assert.equal(jelly.body.bookmark.url, "http://localhost:8096/");
 
-	const named = addLink({ url: "http://localhost:8055" });
-	assert.equal(named.body.link.name, "localhost:8055", "no name: the host and port");
-	const again = addLink({ url: "http://other:1", name: "Jellyfin" });
-	assert.match(again.body.link.id, /^jellyfin-[0-9a-f]{4}$/, "ids stay unique");
-	assert.match(addLink({ url: "http://x", name: "Site one" }).body.link.id, /^site-one-/, "never looks like a site's id");
-	assert.equal(addLink({ url: "nope://x" }).status, 400);
+	const named = addBookmark({ url: "http://localhost:8055" });
+	assert.equal(named.body.bookmark.name, "localhost:8055", "no name: the host and port");
+	const again = addBookmark({ url: "http://other:1", name: "Jellyfin" });
+	assert.match(again.body.bookmark.id, /^jellyfin-[0-9a-f]{4}$/, "ids stay unique");
+	assert.match(addBookmark({ url: "http://x", name: "Site one" }).body.bookmark.id, /^site-one-/, "never looks like a site's id");
+	assert.equal(addBookmark({ url: "nope://x" }).status, 400);
 
-	assert.deepEqual(readLinksState().favorites, ["link:jellyfin"], "added as a favorite");
-	assert.equal(updateLink("jellyfin", { favorite: false, group: "  Media  ", name: "" }).body.link.name, "localhost:8096");
-	assert.deepEqual(readLinksState().favorites, []);
-	assert.equal(readLinksState().links[0].group, "Media");
-	updateLink("jellyfin", { favorite: true });
-	assert.equal(updateLink("jellyfin", { url: "javascript:x" }).status, 400);
-	assert.equal(updateLink("missing", {}).status, 404);
+	assert.deepEqual(readBookmarksState().favorites, ["bookmark:jellyfin"], "added as a favorite");
+	assert.equal(updateBookmark("jellyfin", { favorite: false, group: "  Media  ", name: "" }).body.bookmark.name, "localhost:8096");
+	assert.deepEqual(readBookmarksState().favorites, []);
+	assert.equal(readBookmarksState().bookmarks[0].group, "Media");
+	updateBookmark("jellyfin", { favorite: true });
+	assert.equal(updateBookmark("jellyfin", { url: "javascript:x" }).status, 400);
+	assert.equal(updateBookmark("missing", {}).status, 404);
 
 	recordOpen("jellyfin");
-	assert.equal(removeLink("jellyfin").status, 200);
-	assert.equal(readLinksState().opens.jellyfin, undefined, "its count goes with it");
-	assert.deepEqual(readLinksState().favorites, [], "and its star");
-	assert.equal(removeLink("jellyfin").status, 404);
+	assert.equal(removeBookmark("jellyfin").status, 200);
+	assert.equal(readBookmarksState().opens.jellyfin, undefined, "its count goes with it");
+	assert.deepEqual(readBookmarksState().favorites, [], "and its star");
+	assert.equal(removeBookmark("jellyfin").status, 404);
 	assert.ok(fs.readFileSync(file, "utf8").endsWith("\n"));
 });
 
-test("favorites: sites and links, starred, unstarred and ordered", (t) => {
+test("favorites: sites and bookmarks, starred, unstarred and ordered", (t) => {
 	useFile(t);
-	addLink({ url: "http://localhost:8055", name: "Directus" });
+	addBookmark({ url: "http://localhost:8055", name: "Directus" });
 	assert.equal(setFavorite("site:blog", true).status, 200);
-	assert.equal(setFavorite("link:directus", true).status, 200);
+	assert.equal(setFavorite("bookmark:directus", true).status, 200);
 	setFavorite("site:blog", true);
-	assert.deepEqual(readLinksState().favorites, ["site:blog", "link:directus"], "a new star goes last, never twice");
-	assert.equal(setFavorite("link:missing", true).status, 404);
+	assert.deepEqual(readBookmarksState().favorites, ["site:blog", "bookmark:directus"], "a new star goes last, never twice");
+	assert.equal(setFavorite("bookmark:missing", true).status, 404);
 	assert.equal(setFavorite("../x", true).status, 400);
 	assert.equal(setFavorite("site:../x", true).status, 400);
-	orderFavorites(["link:directus", "site:unknown"]);
-	assert.deepEqual(readLinksState().favorites, ["link:directus", "site:blog"], "named first, the rest keep their place");
+	orderFavorites(["bookmark:directus", "site:unknown"]);
+	assert.deepEqual(readBookmarksState().favorites, ["bookmark:directus", "site:blog"], "named first, the rest keep their place");
 	setFavorite("site:blog", false);
-	assert.deepEqual(readLinksState().favorites, ["link:directus"]);
+	assert.deepEqual(readBookmarksState().favorites, ["bookmark:directus"]);
 });
 
-test("a file from before favorites: pinned links become favorites", (t) => {
+test("a file from before favorites: pinned bookmarks become favorites", (t) => {
 	const file = useFile(t);
 	fs.writeFileSync(
 		file,
-		JSON.stringify({ links: [{ id: "wf", url: "http://localhost:8055", pinned: true }, { id: "pg", url: "http://localhost:8096" }] }),
+		JSON.stringify({ bookmarks: [{ id: "wf", url: "http://localhost:8055", pinned: true }, { id: "pg", url: "http://localhost:8096" }] }),
 	);
-	assert.deepEqual(readLinksState().favorites, ["link:wf"]);
-	fs.writeFileSync(file, JSON.stringify({ links: [{ id: "wf", url: "http://localhost:8055", pinned: true }], favorites: ["link:gone", "site:blog"] }));
-	assert.deepEqual(readLinksState().favorites, ["site:blog"], "a saved list wins; stars of removed links drop out");
+	assert.deepEqual(readBookmarksState().favorites, ["bookmark:wf"]);
+	fs.writeFileSync(file, JSON.stringify({ bookmarks: [{ id: "wf", url: "http://localhost:8055", pinned: true }], favorites: ["bookmark:gone", "site:blog"] }));
+	assert.deepEqual(readBookmarksState().favorites, ["site:blog"], "a saved list wins; stars of removed bookmarks drop out");
 });
 
-test("opens are counted for links and sites only", (t) => {
+test("opens are counted for bookmarks and sites only", (t) => {
 	useFile(t);
-	addLink({ url: "http://localhost:8055", name: "Directus" });
+	addBookmark({ url: "http://localhost:8055", name: "Directus" });
 	recordOpen("directus", new Date("2026-12-01T10:00:00Z"));
 	recordOpen("directus", new Date("2026-12-02T10:00:00Z"));
 	recordOpen("site:blog");
-	const { opens } = readLinksState();
+	const { opens } = readBookmarksState();
 	assert.deepEqual(opens.directus, { count: 2, at: "2026-12-02T10:00:00.000Z" });
 	assert.equal(opens["site:blog"].count, 1);
 	assert.equal(recordOpen("nothing").status, 404);
@@ -147,11 +147,11 @@ test("opens are counted for links and sites only", (t) => {
 test("a broken or hand-edited file is read safely", (t) => {
 	const file = useFile(t);
 	fs.writeFileSync(file, "{not json");
-	assert.deepEqual(readLinksState().links, []);
+	assert.deepEqual(readBookmarksState().bookmarks, []);
 	fs.writeFileSync(
 		file,
 		JSON.stringify({
-			links: [
+			bookmarks: [
 				{ id: "ok", url: "http://localhost:1", name: "A" },
 				{ id: "ok", url: "http://localhost:2" },
 				{ id: "bad url", url: "http://x" },
@@ -162,9 +162,9 @@ test("a broken or hand-edited file is read safely", (t) => {
 			dismissed: ["web:80", "../x"],
 		}),
 	);
-	const state = readLinksState();
+	const state = readBookmarksState();
 	assert.deepEqual(
-		state.links.map((link) => link.id),
+		state.bookmarks.map((bookmark) => bookmark.id),
 		["ok"],
 	);
 	assert.equal(state.opens.ok.count, 3);
@@ -193,7 +193,7 @@ test("Docker suggestions leave out sites, system, linked, hidden and non-web por
 		{ Names: "app-postgres", State: "running", Image: "postgres:16-alpine", Ports: "127.0.0.1:3332->5432/tcp" },
 		{ Names: "cache", State: "running", Image: "bitnami/redis", Ports: "0.0.0.0:7000->6379/tcp" },
 	];
-	const state = { links: [{ id: "d", url: "http://127.0.0.1:8055/" }], opens: {}, dismissed: ["portainer:9000"] };
+	const state = { bookmarks: [{ id: "d", url: "http://127.0.0.1:8055/" }], opens: {}, dismissed: ["portainer:9000"] };
 	const list = dockerSuggestions(rows, state, ["blog"]);
 	assert.deepEqual(
 		list.map((item) => item.key),
@@ -207,12 +207,12 @@ test("hiding a suggestion and bringing them back", (t) => {
 	useFile(t);
 	assert.equal(dismissSuggestion("jellyfin:8096").status, 200);
 	assert.equal(dismissSuggestion("bad key").status, 400);
-	assert.deepEqual(readLinksState().dismissed, ["jellyfin:8096"]);
+	assert.deepEqual(readBookmarksState().dismissed, ["jellyfin:8096"]);
 	restoreSuggestions();
-	assert.deepEqual(readLinksState().dismissed, []);
+	assert.deepEqual(readBookmarksState().dismissed, []);
 });
 
-test("status: only links on this machine are checked", async (t) => {
+test("status: only bookmarks on this machine are checked", async (t) => {
 	const server = net.createServer((socket) => socket.end());
 	await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 	t.after(() => server.close());
@@ -223,7 +223,7 @@ test("status: only links on this machine are checked", async (t) => {
 	const closed = spare.address().port;
 	await new Promise((resolve) => spare.close(resolve));
 
-	const status = await linkStatuses(
+	const status = await bookmarkStatuses(
 		[
 			{ id: "up", url: `http://localhost:${port}/` },
 			{ id: "down", url: `http://127.0.0.1:${closed}/` },
@@ -257,29 +257,29 @@ const PROJECTS = [
 	{ domain: "wp-test", type: "wordpress", url: "https://dev.wp-test.local", running: false, urls: [{ key: "DOMAIN_ADMIN", url: "https://dev.wp-test.local/wp-admin" }] },
 	{ domain: "shop", type: "bedrock", url: "https://dev.shop.local", running: true },
 ];
-const LINKS = [
+const BOOKMARKS = [
 	{ id: "pg", name: "Pgadmin", url: "http://localhost:8096/", group: "Tools" },
 	{ id: "jelly", name: "Jellyfin", url: "http://localhost:8097/", group: "Media" },
 	{ id: "docs", name: "Team docs", url: "https://docs.example.com/", group: "" },
 ];
 
-test("the page: favorites in your order, most used without them, every site and link", () => {
+test("the page: favorites in your order, most used without them, every site and bookmark", () => {
 	const opens = {
 		"site:shop": { count: 9, at: "2026-12-01T00:00:00Z" },
 		pg: { count: 3, at: "2026-12-05T00:00:00Z" },
 		jelly: { count: 3, at: "2026-12-06T00:00:00Z" },
 	};
-	const page = buildLauncher({ projects: PROJECTS, links: LINKS, opens, favorites: ["link:docs", "site:shop", "site:gone"] });
-	assert.deepEqual(page.favorites.map((item) => item.key), ["link:docs", "site:shop"], "unknown keys are left out");
-	assert.deepEqual(page.mostUsed.map((item) => item.key), ["link:jelly", "link:pg"], "favorites are not repeated; ties by last open");
+	const page = buildLauncher({ projects: PROJECTS, bookmarks: BOOKMARKS, opens, favorites: ["bookmark:docs", "site:shop", "site:gone"] });
+	assert.deepEqual(page.favorites.map((item) => item.key), ["bookmark:docs", "site:shop"], "unknown keys are left out");
+	assert.deepEqual(page.mostUsed.map((item) => item.key), ["bookmark:jelly", "bookmark:pg"], "favorites are not repeated; ties by last open");
 	assert.deepEqual(page.sites.map((item) => item.name), ["shop", "wp-test"]);
 	const shop = page.sites[0];
 	assert.equal(shop.favorite, true);
 	assert.equal(shop.openable, true);
 	assert.equal(page.sites[1].openable, false, "a stopped site can not be opened");
 	assert.deepEqual(page.sites[1].extras, [{ label: "Admin", url: "https://dev.wp-test.local/wp-admin" }]);
-	assert.equal(page.links[0].opens, 3);
-	assert.equal(page.links[0].openId, "pg");
+	assert.equal(page.bookmarks[0].opens, 3);
+	assert.equal(page.bookmarks[0].openId, "pg");
 	assert.equal(shop.openId, "site:shop");
 });
 
@@ -298,7 +298,7 @@ test("groups, moving favorites, short addresses", () => {
 			["Other", ["b"]],
 		],
 	);
-	assert.equal(groupItems([{ key: "x", group: "" }])[0].name, "Links");
+	assert.equal(groupItems([{ key: "x", group: "" }])[0].name, "Bookmarks");
 	assert.deepEqual(moveKey(["a", "b", "c"], "c", -1), ["a", "c", "b"]);
 	assert.deepEqual(moveKey(["a", "b", "c"], "a", -1), ["a", "b", "c"], "already first");
 	assert.deepEqual(moveKey(["a", "b"], "zz", 1), ["a", "b"]);
@@ -310,24 +310,26 @@ test("groups, moving favorites, short addresses", () => {
 	);
 });
 
-test("palette: links open in a new tab, favorite ones show with nothing typed", () => {
-	assert.equal(linkCommands(LINKS)[0].url, "http://localhost:8096/");
-	const commands = buildCommands({ projects: [], features: {}, links: LINKS, favorites: ["link:jelly"] });
+test("palette: bookmarks open in a new tab, favorite ones show with nothing typed", () => {
+	assert.equal(bookmarkCommands(BOOKMARKS)[0].url, "http://localhost:8096/");
+	const commands = buildCommands({ projects: [], features: { bookmarks: true }, bookmarks: BOOKMARKS, favorites: ["bookmark:jelly"] });
 	const empty = matchCommands(commands, "").map((command) => command.id);
-	assert.ok(empty.includes("link:jelly"));
-	assert.ok(!empty.includes("link:docs"));
-	assert.equal(matchCommands(commands, "team")[0].id, "link:docs");
-	assert.equal(matchCommands(commands, "media")[0].id, "link:jelly", "found by group");
-	assert.ok(commands.some((command) => command.id === "page:links"));
+	assert.ok(empty.includes("bookmark:jelly"));
+	assert.ok(!empty.includes("bookmark:docs"));
+	assert.equal(matchCommands(commands, "team")[0].id, "bookmark:docs");
+	assert.equal(matchCommands(commands, "media")[0].id, "bookmark:jelly", "found by group");
+	assert.ok(commands.some((command) => command.id === "page:bookmarks"));
+	const off = buildCommands({ projects: [], features: {}, bookmarks: BOOKMARKS, favorites: ["bookmark:jelly"] });
+	assert.ok(!off.some((command) => command.id === "page:bookmarks" || command.url), "developer only: no page and no bookmarks");
 });
 
-test("search narrows sites, links and suggestions", () => {
-	const page = buildLauncher({ projects: PROJECTS, links: LINKS });
-	const all = [...page.sites, ...page.links];
+test("search narrows sites, bookmarks and suggestions", () => {
+	const page = buildLauncher({ projects: PROJECTS, bookmarks: BOOKMARKS });
+	const all = [...page.sites, ...page.bookmarks];
 	assert.ok(matchesQuery("TEST wp", "wp-test wordpress"), "any order, any case");
 	assert.ok(!matchesQuery("wp shop", "wp-test"));
-	assert.deepEqual(searchItems("tools", all).map((item) => item.key), ["link:pg"], "by group");
-	assert.deepEqual(searchItems("8096", all).map((item) => item.key), ["link:pg"], "by port");
+	assert.deepEqual(searchItems("tools", all).map((item) => item.key), ["bookmark:pg"], "by group");
+	assert.deepEqual(searchItems("8096", all).map((item) => item.key), ["bookmark:pg"], "by port");
 	assert.deepEqual(searchItems("wordpress", all).map((item) => item.key), ["site:wp-test"], "by type");
 	const suggestions = [{ key: "es:9200", name: "Elasticsearch dev", container: "elasticsearch-dev", image: "elasticsearch:9", url: "http://localhost:9200/" }];
 	assert.equal(searchSuggestions("elastic", suggestions).length, 1, "by container");
@@ -335,21 +337,21 @@ test("search narrows sites, links and suggestions", () => {
 });
 
 test("Enter opens the first item that can open, or starts the only stopped site", () => {
-	const page = buildLauncher({ projects: PROJECTS, links: LINKS });
+	const page = buildLauncher({ projects: PROJECTS, bookmarks: BOOKMARKS });
 	const [shop, wp] = page.sites;
-	assert.equal(launcherEnter([wp, shop, page.links[0]]).open.key, "site:shop", "a stopped site is skipped");
-	assert.equal(launcherEnter([wp, page.links[0]]).open.key, "link:pg");
+	assert.equal(launcherEnter([wp, shop, page.bookmarks[0]]).open.key, "site:shop", "a stopped site is skipped");
+	assert.equal(launcherEnter([wp, page.bookmarks[0]]).open.key, "bookmark:pg");
 	assert.deepEqual(launcherEnter([wp]), { start: "wp-test" });
 	assert.equal(launcherEnter([wp, { ...wp, key: "site:b", name: "b" }]), null, "two stopped sites: nothing is guessed");
 	assert.equal(launcherEnter([]), null);
 });
 
-test("link tiles: two letters and a steady color", () => {
-	assert.equal(linkInitials("WF dev"), "WF");
-	assert.equal(linkInitials("Pgadmin dev"), "PD");
-	assert.equal(linkInitials("jellyfin"), "JE");
-	assert.equal(linkInitials("  "), "?");
-	assert.equal(linkInitials("Élan — docs"), "ÉD");
+test("bookmark tiles: two letters and a steady color", () => {
+	assert.equal(bookmarkInitials("WF dev"), "WF");
+	assert.equal(bookmarkInitials("Pgadmin dev"), "PD");
+	assert.equal(bookmarkInitials("jellyfin"), "JE");
+	assert.equal(bookmarkInitials("  "), "?");
+	assert.equal(bookmarkInitials("Élan — docs"), "ÉD");
 	assert.equal(nameHash("Jellyfin"), nameHash("Jellyfin"));
 	assert.notEqual(nameHash("Jellyfin"), nameHash("Pgadmin"));
 });
@@ -366,7 +368,7 @@ test("icons: only real images pass", () => {
 	assert.equal(sniffImage(Buffer.alloc(0)), "");
 });
 
-test("icons: the page's icon links, best first", () => {
+test("icons: the page's icon bookmarks, best first", () => {
 	const html = `<link rel="stylesheet" href="/a.css">
 		<link rel="icon" href="/favicon-16.png" sizes="16x16">
 		<link rel='shortcut icon' href='fav.ico'>
@@ -378,7 +380,7 @@ test("icons: the page's icon links, best first", () => {
 		"http://localhost:8055/favicon-16.png",
 		"http://localhost:8055/admin/fav.ico",
 	]);
-	assert.deepEqual(iconHrefsFromHtml("<p>no links</p>", "http://localhost/"), []);
+	assert.deepEqual(iconHrefsFromHtml("<p>no bookmarks</p>", "http://localhost/"), []);
 });
 
 function fakeFetch(routes, seen = []) {
@@ -397,14 +399,14 @@ test("icons: follow a redirect on this machine, then favicon.ico next to the pag
 	const fetchImpl = fakeFetch(
 		{
 			"http://localhost:8055/": { redirect: "./admin" },
-			"http://localhost:8055/admin": { body: "<html>no icon link</html>" },
+			"http://localhost:8055/admin": { body: "<html>no icon bookmark</html>" },
 			"http://localhost:8055/admin/favicon.ico": { body: ICO },
 		},
 		seen,
 	);
-	const icon = await linkIcon("http://localhost:8055/", { inContainer: false, fetchImpl, now: 1 });
+	const icon = await bookmarkIcon("http://localhost:8055/", { inContainer: false, fetchImpl, now: 1 });
 	assert.equal(icon.type, "image/x-icon");
-	assert.equal((await linkIcon("http://localhost:8055/", { inContainer: false, fetchImpl, now: 2 })).type, "image/x-icon");
+	assert.equal((await bookmarkIcon("http://localhost:8055/", { inContainer: false, fetchImpl, now: 2 })).type, "image/x-icon");
 	assert.equal(seen.length, 3, "the second ask comes from the cache");
 });
 
@@ -420,18 +422,18 @@ test("icons: never another host, never a page that is not an image", async () =>
 		},
 		seen,
 	);
-	assert.equal(await linkIcon("https://docs.example.com/", { inContainer: false, fetchImpl, now: 1 }), null);
-	assert.equal(await linkIcon("http://localhost:9000/", { inContainer: false, fetchImpl, now: 1 }), null);
-	assert.equal(await linkIcon("http://localhost:9100/", { inContainer: false, fetchImpl, now: 1 }), null);
+	assert.equal(await bookmarkIcon("https://docs.example.com/", { inContainer: false, fetchImpl, now: 1 }), null);
+	assert.equal(await bookmarkIcon("http://localhost:9000/", { inContainer: false, fetchImpl, now: 1 }), null);
+	assert.equal(await bookmarkIcon("http://localhost:9100/", { inContainer: false, fetchImpl, now: 1 }), null);
 	assert.ok(seen.every((url) => new URL(url).hostname === "localhost"), seen.join(" "));
 	const inside = [];
-	await linkIcon("http://localhost:9200/", { inContainer: true, fetchImpl: fakeFetch({}, inside), now: 1 });
+	await bookmarkIcon("http://localhost:9200/", { inContainer: true, fetchImpl: fakeFetch({}, inside), now: 1 });
 	assert.ok(inside.every((url) => new URL(url).hostname === "host.docker.internal"));
 	assert.equal(iconSrc("https://docs.example.com/"), "", "the page does not ask for remote icons");
-	assert.equal(iconSrc("http://localhost:8096/"), "/api/links/icon?url=http%3A%2F%2Flocalhost%3A8096%2F");
+	assert.equal(iconSrc("http://localhost:8096/"), "/api/bookmarks/icon?url=http%3A%2F%2Flocalhost%3A8096%2F");
 });
 
-test("a link served by a known app in Docker gets its logo", () => {
+test("a bookmark served by a known app in Docker gets its logo", () => {
 	assert.equal(appTypeFor("directus/directus:11.7.2"), "directus");
 	assert.equal(appTypeFor("docker.elastic.co/elasticsearch/elasticsearch:9"), "elasticsearch");
 	assert.equal(appTypeFor("dpage/pgadmin4", "pgadmin"), "");
@@ -446,24 +448,24 @@ test("a link served by a known app in Docker gets its logo", () => {
 		},
 		{ Names: "old-directus", Image: "directus/directus:10", State: "exited", Ports: "0.0.0.0:8056->8055/tcp" },
 	];
-	const links = [
+	const bookmarks = [
 		{ id: "wf", url: "http://localhost:8055/" },
 		{ id: "old", url: "http://localhost:8056/" },
 		{ id: "docs", url: "https://docs.example.com/" },
 	];
-	assert.deepEqual(linkContainers(links, rows), { wf: { container: "wf_dev-directus-dev", project: "wf_dev", app: "directus" } });
-	const [suggestion] = dockerSuggestions(rows, { links: [], dismissed: [] }, []);
+	assert.deepEqual(bookmarkContainers(bookmarks, rows), { wf: { container: "wf_dev-directus-dev", project: "wf_dev", app: "directus" } });
+	const [suggestion] = dockerSuggestions(rows, { bookmarks: [], dismissed: [] }, []);
 	assert.equal(suggestion.app, "directus", "suggestions show the logo too");
 	assert.equal(suggestion.project, "wf_dev");
-	const page = buildLauncher({ links, containers: linkContainers(links, rows) });
-	assert.equal(page.links.find((item) => item.key === "link:wf").app, "directus");
+	const page = buildLauncher({ bookmarks, containers: bookmarkContainers(bookmarks, rows) });
+	assert.equal(page.bookmarks.find((item) => item.key === "bookmark:wf").app, "directus");
 });
 
-test("links show which Docker project serves them, and group by it", () => {
+test("bookmarks show which Docker project serves them, and group by it", () => {
 	assert.equal(composeProject({ Labels: "a=1,com.docker.compose.project=wf_dev,b=2" }), "wf_dev");
 	assert.equal(composeProject({ Labels: { "com.docker.compose.project": "x" } }), "x");
 	assert.equal(composeProject({ Labels: "" }), "");
-	const links = [
+	const bookmarks = [
 		{ id: "es", name: "Elasticsearch dev", url: "http://localhost:9200/" },
 		{ id: "media", name: "Jellyfin", url: "http://localhost:8097/", group: "Media" },
 		{ id: "old", name: "Old", url: "http://localhost:9999/", container: "old-app" },
@@ -474,13 +476,13 @@ test("links show which Docker project serves them, and group by it", () => {
 		es: { container: "elasticsearch-dev", project: "wf_dev", app: "elasticsearch" },
 		pg: { container: "pgadmin-dev", project: "wf_dev", app: "" },
 	};
-	const page = buildLauncher({ links, containers });
-	const byId = (id) => page.links.find((item) => item.openId === id);
+	const page = buildLauncher({ bookmarks, containers });
+	const byId = (id) => page.bookmarks.find((item) => item.openId === id);
 	assert.deepEqual(byId("es").docker, { container: "elasticsearch-dev", project: "wf_dev", app: "elasticsearch", running: true });
 	assert.deepEqual(byId("old").docker, { container: "old-app", project: "", app: "", running: false }, "added from Docker, not running now");
 	assert.equal(byId("docs").docker, null);
 	assert.deepEqual(
-		groupItems(page.links).map((group) => [group.name, group.docker, group.items.map((item) => item.openId)]),
+		groupItems(page.bookmarks).map((group) => [group.name, group.docker, group.items.map((item) => item.openId)]),
 		[
 			["Media", false, ["media"]],
 			["Tools", false, ["pg"]],
@@ -489,46 +491,46 @@ test("links show which Docker project serves them, and group by it", () => {
 		],
 		"your own group wins over the Docker project",
 	);
-	assert.deepEqual(searchItems("wf_dev", page.links).map((item) => item.openId), ["es", "pg"], "found by project");
-	assert.deepEqual(searchItems("elasticsearch-dev", page.links).map((item) => item.openId), ["es"], "and by container");
+	assert.deepEqual(searchItems("wf_dev", page.bookmarks).map((item) => item.openId), ["es", "pg"], "found by project");
+	assert.deepEqual(searchItems("elasticsearch-dev", page.bookmarks).map((item) => item.openId), ["es"], "and by container");
 });
 
-test("groups: made by naming them, for sites and links, gone when empty", (t) => {
+test("groups: made by naming them, for sites and bookmarks, gone when empty", (t) => {
 	useFile(t);
-	addLink({ url: "http://localhost:8055", name: "Directus" });
-	addLink({ url: "https://tradingview.com", name: "TradingView", group: "Trade" });
-	assert.deepEqual(readLinksState().groups, ["Trade"]);
+	addBookmark({ url: "http://localhost:8055", name: "Directus" });
+	addBookmark({ url: "https://tradingview.com", name: "TradingView", group: "Trade" });
+	assert.deepEqual(readBookmarksState().groups, ["Trade"]);
 	assert.equal(setItemGroup("site:blog", "Work").status, 200);
-	assert.equal(setItemGroup("link:directus", "work").body.group, "Work", "another spelling is the same group");
-	let state = readLinksState();
+	assert.equal(setItemGroup("bookmark:directus", "work").body.group, "Work", "another spelling is the same group");
+	let state = readBookmarksState();
 	assert.deepEqual(state.groups, ["Trade", "Work"]);
 	assert.deepEqual(state.siteGroups, { blog: "Work" });
-	assert.equal(state.links.find((link) => link.id === "directus").group, "Work");
-	assert.equal(setItemGroup("link:missing", "Work").status, 404);
+	assert.equal(state.bookmarks.find((bookmark) => bookmark.id === "directus").group, "Work");
+	assert.equal(setItemGroup("bookmark:missing", "Work").status, 404);
 	assert.equal(setItemGroup("site:../x", "Work").status, 400);
 
 	orderGroups(["Work"]);
-	assert.deepEqual(readLinksState().groups, ["Work", "Trade"]);
+	assert.deepEqual(readBookmarksState().groups, ["Work", "Trade"]);
 
 	assert.equal(renameGroup("Work", "Job").status, 200);
-	state = readLinksState();
+	state = readBookmarksState();
 	assert.deepEqual(state.groups, ["Job", "Trade"], "keeps its place");
 	assert.deepEqual(state.siteGroups, { blog: "Job" });
 	assert.equal(renameGroup("Job", "trade").body.merged, true, "to an existing name: one group");
-	state = readLinksState();
+	state = readBookmarksState();
 	assert.deepEqual(state.groups, ["Trade"]);
-	assert.equal(state.links.find((link) => link.id === "directus").group, "Trade");
+	assert.equal(state.bookmarks.find((bookmark) => bookmark.id === "directus").group, "Trade");
 	assert.equal(renameGroup("Trade", "  ").status, 400);
 
 	assert.equal(deleteGroup("Trade").status, 200);
-	state = readLinksState();
+	state = readBookmarksState();
 	assert.deepEqual(state.groups, []);
 	assert.deepEqual(state.siteGroups, {});
-	assert.equal(state.links.length, 2, "the links stay");
+	assert.equal(state.bookmarks.length, 2, "the bookmarks stay");
 
 	setItemGroup("site:blog", "Funny");
 	setItemGroup("site:blog", "");
-	assert.deepEqual(readLinksState().groups, [], "the last one out takes the group away");
+	assert.deepEqual(readBookmarksState().groups, [], "the last one out takes the group away");
 	assert.equal(deleteGroup("Nope").status, 404);
 });
 
@@ -537,23 +539,23 @@ test("the page: your groups as sections, chips for groups, running, Docker proje
 		{ domain: "blog", type: "wordpress", url: "https://dev.blog.local", running: true },
 		{ domain: "shop", type: "nextjs", url: "https://dev.shop.local", running: false },
 	];
-	const links = [
+	const bookmarks = [
 		{ id: "tv", name: "TradingView", url: "https://tradingview.com/", group: "Trade" },
 		{ id: "es", name: "Elasticsearch", url: "http://localhost:9200/" },
 		{ id: "memes", name: "Memes", url: "https://memes.example.com/", group: "Funny" },
 	];
 	const containers = { es: { container: "elasticsearch-dev", project: "wf_dev", app: "elasticsearch" } };
-	const page = buildLauncher({ projects, links, containers, groups: ["Funny", "Work"], siteGroups: { blog: "Trade" } });
+	const page = buildLauncher({ projects, bookmarks, containers, groups: ["Funny", "Work"], siteGroups: { blog: "Trade" } });
 	assert.deepEqual(
 		page.groups.map((group) => [group.name, group.items.map((item) => item.key)]),
 		[
-			["Funny", ["link:memes"]],
-			["Trade", ["site:blog", "link:tv"]],
+			["Funny", ["bookmark:memes"]],
+			["Trade", ["site:blog", "bookmark:tv"]],
 		],
 		"saved order first, empty groups left out, sites first",
 	);
 	assert.deepEqual(page.loose.sites.map((item) => item.key), ["site:shop"]);
-	assert.deepEqual(page.loose.links.map((item) => item.key), ["link:es"]);
+	assert.deepEqual(page.loose.bookmarks.map((item) => item.key), ["bookmark:es"]);
 
 	const isUp = (item) => item.running || item.openId === "es";
 	const filters = buildFilters(page, { isUp });
@@ -569,12 +571,12 @@ test("the page: your groups as sections, chips for groups, running, Docker proje
 			["type:nextjs", 1],
 		],
 	);
-	assert.deepEqual(filterItems(page, "group:Trade").map((item) => item.key), ["site:blog", "link:tv"]);
-	assert.deepEqual(filterItems(page, "running", { isUp }).map((item) => item.key), ["site:blog", "link:es"]);
-	assert.deepEqual(filterItems(page, "docker:wf_dev").map((item) => item.key), ["link:es"]);
+	assert.deepEqual(filterItems(page, "group:Trade").map((item) => item.key), ["site:blog", "bookmark:tv"]);
+	assert.deepEqual(filterItems(page, "running", { isUp }).map((item) => item.key), ["site:blog", "bookmark:es"]);
+	assert.deepEqual(filterItems(page, "docker:wf_dev").map((item) => item.key), ["bookmark:es"]);
 	assert.deepEqual(filterItems(page, "type:nextjs").map((item) => item.key), ["site:shop"]);
 	assert.equal(filterItems(page, ALL).length, 5);
-	const one = buildLauncher({ projects: [projects[0]], links: [] });
+	const one = buildLauncher({ projects: [projects[0]], bookmarks: [] });
 	assert.ok(!buildFilters(one).some((filter) => filter.kind === "type"), "one type only: no type chips");
 	assert.ok(!buildFilters(one).some((filter) => filter.id === "running"), "all running: no Running chip");
 });

@@ -2,26 +2,26 @@
 
 import { useId, useState } from "react";
 import Dialog, { BUTTON_CANCEL, BUTTON_PRIMARY, DialogFooter } from "../ui/Dialog";
-import { refreshLinkStatus, saveLink } from "./useLinks";
+import { refreshBookmarkStatus, saveBookmark } from "./useBookmarks";
 
 const FIELD = "h-9 w-full rounded-xl border border-line bg-raised px-3 text-sm outline-none focus:border-accent/50";
 const LABEL = "mb-1 block text-[10px] font-bold uppercase tracking-wider text-muted";
 
 /*
- * Add a link, or change one. `link` is the link to change, or the starting values of a
+ * Add a bookmark, or change one. `bookmark` is the bookmark to change, or the starting values of a
  * new one (a Docker suggestion: name, url, container). `groups`: names to pick from.
  */
-export default function LinkDialog({ open, link = null, groups = [], onClose }) {
+export default function BookmarkDialog({ open, bookmark = null, groups = [], onClose }) {
 	if (!open) return null;
-	return <LinkForm key={link?.id || link?.url || "new"} link={link} groups={groups} onClose={onClose} />;
+	return <BookmarkForm key={bookmark?.id || bookmark?.url || "new"} bookmark={bookmark} groups={groups} onClose={onClose} />;
 }
 
-function LinkForm({ link, groups, onClose }) {
-	const editing = Boolean(link?.id);
-	const [name, setName] = useState(link?.name || "");
-	const [url, setUrl] = useState(link?.url || "");
-	const [group, setGroup] = useState(link?.group || "");
-	const [favorite, setFavorite] = useState(Boolean(link?.favorite));
+function BookmarkForm({ bookmark, groups, onClose }) {
+	const editing = Boolean(bookmark?.id);
+	const [name, setName] = useState(bookmark?.name || "");
+	const [url, setUrl] = useState(bookmark?.url || "");
+	const [group, setGroup] = useState(bookmark?.group || "");
+	const [favorite, setFavorite] = useState(Boolean(bookmark?.favorite));
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 	const listId = useId();
@@ -35,8 +35,8 @@ function LinkForm({ link, groups, onClose }) {
 		setSaving(true);
 		setError("");
 		try {
-			await saveLink({ id: link?.id, name, url, group, favorite, ...(editing ? {} : { container: link?.container || "" }) });
-			refreshLinkStatus();
+			await saveBookmark({ id: bookmark?.id, name, url, group, favorite, ...(editing ? {} : { container: bookmark?.container || "" }) });
+			refreshBookmarkStatus();
 			onClose();
 		} catch (err) {
 			setError(err.message);
@@ -50,14 +50,14 @@ function LinkForm({ link, groups, onClose }) {
 			onClose={onClose}
 			as="form"
 			onSubmit={submit}
-			title={editing ? `Edit ${link.name}` : "Add a link"}
+			title={editing ? `Edit ${bookmark.name}` : "Add a bookmark"}
 			subtitle={editing ? null : "Any page you open often: a local tool, staging, docs."}
 		>
 			<div className="grid gap-3.5">
 				<label className="block text-sm">
 					<span className={LABEL}>Address</span>
 					<input
-						autoFocus={!link?.url}
+						autoFocus={!bookmark?.url}
 						value={url}
 						onChange={(event) => setUrl(event.target.value)}
 						placeholder="http://localhost:8096"
@@ -71,7 +71,7 @@ function LinkForm({ link, groups, onClose }) {
 				<label className="block text-sm">
 					<span className={LABEL}>Name</span>
 					<input
-						autoFocus={Boolean(link?.url)}
+						autoFocus={Boolean(bookmark?.url)}
 						value={name}
 						onChange={(event) => setName(event.target.value)}
 						placeholder="Jellyfin"
@@ -104,7 +104,7 @@ function LinkForm({ link, groups, onClose }) {
 					/>
 					<span>
 						Add to favorites
-						<span className="block text-[11px] text-muted">Favorites are at the top of the Links page and first in ⌘K.</span>
+						<span className="block text-[11px] text-muted">Favorites are at the top of Bookmarks and first in ⌘K.</span>
 					</span>
 				</label>
 				{error ? <p className="m-0 text-[12px] text-danger">{error}</p> : null}
@@ -114,7 +114,7 @@ function LinkForm({ link, groups, onClose }) {
 					Cancel
 				</button>
 				<button type="submit" disabled={saving} className={BUTTON_PRIMARY}>
-					{editing ? "Save" : "Add link"}
+					{editing ? "Save" : "Add bookmark"}
 				</button>
 			</DialogFooter>
 		</Dialog>

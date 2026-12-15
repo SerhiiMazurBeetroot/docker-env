@@ -10,14 +10,14 @@ import {
 	groupItems,
 	iconSrc,
 	launcherEnter,
-	linkInitials,
+	bookmarkInitials,
 	markOpened,
 	moveKey,
 	nameHash,
 	searchItems,
 	searchSuggestions,
 	shortUrl,
-} from "../../lib/links";
+} from "../../lib/bookmarks";
 import { typeWash } from "../../lib/projects";
 import { typeLogo } from "../../lib/typeLogos";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
@@ -27,22 +27,22 @@ import { useConfirm } from "../ui/Dialog";
 import { IconExternal, IconPlay, IconPlus, IconTrash, Spinner } from "../ui/Icons";
 import Skeleton from "../ui/Skeleton";
 import { FilterChips, GroupPicker, IconFolder } from "./GroupMenus";
-import LinkDialog from "./LinkDialog";
-import useLinks, {
+import BookmarkDialog from "./BookmarkDialog";
+import useBookmarks, {
 	deleteGroup,
 	hideSuggestion,
 	orderFavorites,
 	orderGroups,
-	removeLink,
+	removeBookmark,
 	renameGroup,
 	setFavorite,
 	setItemGroup,
 	showHiddenSuggestions,
-	useLinkStatus,
-} from "./useLinks";
+	useBookmarkStatus,
+} from "./useBookmarks";
 
 // The chip you picked, kept in this browser.
-const FILTER_KEY = "docker-env.links.filter";
+const FILTER_KEY = "docker-env.bookmarks.filter";
 const filterListeners = new Set();
 function subscribeFilter(listener) {
 	filterListeners.add(listener);
@@ -65,21 +65,22 @@ function saveFilter(id) {
 }
 
 /*
- * Links page (/?view=links): everything you open, sites and links alike.
+ * Bookmarks page (/?view=bookmarks, or the old ?view=links): everything you open, sites
+ * and bookmarks alike (kept in data/bookmarks.json).
  *   Chips       All, your groups, Running, Docker projects, site types: one shows only those
  *   Favorites   what you starred (★ on any row), as cards, in your order
  *   Most used   the few you open most that are not favorites, counted for you
- *   Your groups one section each (Work, Trade …), sites and links together
+ *   Your groups one section each (Work, Trade …), sites and bookmarks together
  *   All sites   every site in no group, most opened first; a stopped one offers Start
- *   All links   every link in no group, by Docker project
- *   Found on Docker   running containers with a web port and no link yet
+ *   Bookmarks   every bookmark in no group, by Docker project
+ *   Found on Docker   running containers with a web port and no bookmark yet
  * Typing in the search box swaps all of it for one list of matches; Enter opens the first.
  * Managing sites (stop, rebuild, delete …) stays on the Sites page.
- * `adding` / `onAdding`: the Add link dialog, opened from the page header too.
+ * `adding` / `onAdding`: the Add bookmark dialog, opened from the page header too.
  */
-export default function LinksView({ projects, adding, onAdding }) {
-	const { links, favorites, groups, siteGroups, containers, opens, suggestions, dismissed, docker, loaded, error } = useLinks();
-	const linkStatus = useLinkStatus();
+export default function BookmarksView({ projects, adding, onAdding }) {
+	const { bookmarks, favorites, groups, siteGroups, containers, opens, suggestions, dismissed, docker, loaded, error } = useBookmarks();
+	const bookmarkStatus = useBookmarkStatus();
 	const { busy, pending, run } = useSiteActions();
 	const [query, setQuery] = useState("");
 	const [editing, setEditing] = useState(null);
@@ -87,10 +88,10 @@ export default function LinksView({ projects, adding, onAdding }) {
 	const [confirm, confirmDialog] = useConfirm();
 
 	const page = useMemo(
-		() => buildLauncher({ projects, links, opens, favorites, containers, groups, siteGroups }),
-		[projects, links, opens, favorites, containers, groups, siteGroups],
+		() => buildLauncher({ projects, bookmarks, opens, favorites, containers, groups, siteGroups }),
+		[projects, bookmarks, opens, favorites, containers, groups, siteGroups],
 	);
-	const isUp = (item) => (item.kind === "site" ? item.running : linkStatus[item.openId] === "up");
+	const isUp = (item) => (item.kind === "site" ? item.running : bookmarkStatus[item.openId] === "up");
 	const filters = buildFilters(page, { isUp, typeLabel: (type) => typeLogo(type)?.name || type });
 	const saved = useSyncExternalStore(subscribeFilter, readFilter, () => ALL);
 	const filter = loaded && filters.some((item) => item.id === saved) ? saved : ALL;
@@ -98,9 +99,8 @@ export default function LinksView({ projects, adding, onAdding }) {
 	const shown = filter === ALL ? null : filterItems(page, filter, { isUp });
 	const groupList = page.groups.map((group) => group.name);
 	const searching = Boolean(query.trim());
-	const results = searching ? searchItems(query, shown || [...page.sites, ...page.links]) : [];
+	const results = searching ? searchItems(query, shown || [...page.sites, ...page.bookmarks]) : [];
 	const foundSuggestions = useMemo(() => (searching ? searchSuggestions(query, suggestions) : suggestions), [searching, query, suggestions]);
-	const linkGroups = useMemo(() => groupItems(page.loose.links), [page.loose.links]);
 	const hasGroups = page.groups.length > 0;
 
 	async function act(work) {
@@ -115,11 +115,11 @@ export default function LinksView({ projects, adding, onAdding }) {
 	async function remove(item) {
 		const ok = await confirm({
 			title: `Remove ${item.name}?`,
-			message: `${item.address} leaves your links${item.favorite ? " and your favorites" : ""}. The page itself is not touched.`,
+			message: `${item.address} leaves your bookmarks${item.favorite ? " and your favorites" : ""}. The page itself is not touched.`,
 			confirmLabel: "Remove",
 			danger: true,
 		});
-		if (ok) act(() => removeLink(item.link.id));
+		if (ok) act(() => removeBookmark(item.bookmark.id));
 	}
 
 	function onSearchKey(event) {
@@ -141,10 +141,10 @@ export default function LinksView({ projects, adding, onAdding }) {
 
 	// What every row and card needs to draw an item.
 	const shared = {
-		statusOf: (item) => itemStatus(item, { busy, pending, linkStatus }),
+		statusOf: (item) => itemStatus(item, { busy, pending, bookmarkStatus }),
 		onStar: (item) => act(() => setFavorite(item.key, !item.favorite)),
 		onStart: (item) => run.site("start", item.name),
-		onEdit: (item) => setEditing({ ...item.link, favorite: item.favorite }),
+		onEdit: (item) => setEditing({ ...item.bookmark, favorite: item.favorite }),
 		onRemove: remove,
 		groups: groupList,
 		onGroup: (item, name) => act(() => setItemGroup(item.key, name)),
@@ -156,7 +156,7 @@ export default function LinksView({ projects, adding, onAdding }) {
 			const n = items.filter((item) => item.kind === kind).length;
 			return n ? `${n} ${word}${n === 1 ? "" : "s"}` : "";
 		};
-		const what = [count("site", "site"), count("link", "link")].filter(Boolean).join(" and ") || "Nothing";
+		const what = [count("site", "site"), count("bookmark", "bookmark")].filter(Boolean).join(" and ") || "Nothing";
 		const ok = await confirm({
 			title: `Delete the group ${name}?`,
 			message: `${what} in it stay${items.length === 1 ? "s" : ""}, in no group. Nothing else is removed.`,
@@ -168,19 +168,19 @@ export default function LinksView({ projects, adding, onAdding }) {
 		act(() => deleteGroup(name));
 	}
 	const favoriteKeys = page.favorites.map((item) => item.key);
-	const dialogLink = editing || (adding && typeof adding === "object" ? adding : null);
+	const dialogBookmark = editing || (adding && typeof adding === "object" ? adding : null);
 
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)] gap-7">
 			<label className="relative block">
-				<span className="sr-only">Search sites and links</span>
+				<span className="sr-only">Search sites and bookmarks</span>
 				<IconSearch />
 				<input
 					type="search"
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
 					onKeyDown={onSearchKey}
-					placeholder="Search sites and links · Enter opens the first"
+					placeholder="Search sites and bookmarks · Enter opens the first"
 					className="h-10 w-full rounded-xl border border-line bg-panel/80 pl-9 pr-3 text-sm outline-none placeholder:text-muted focus:border-accent/50"
 				/>
 			</label>
@@ -213,20 +213,13 @@ export default function LinksView({ projects, adding, onAdding }) {
 					</Section>
 				) : (
 					<p className="m-0 px-1 text-[13px] text-muted">
-						No site or link {shown ? `in ${chip?.label} ` : ""}matches “{query.trim()}”. Esc clears the search.
+						No site or bookmark {shown ? `in ${chip?.label} ` : ""}matches “{query.trim()}”. Esc clears the search.
 					</p>
 				)
+			) : shown && chip?.kind === "group" ? (
+				<MixedSection title={chip.label} icon={FOLDER} items={shown} hint="Your group · ⋯ on its chip renames or deletes it" shared={shared} />
 			) : shown ? (
-				<Section
-					title={chip?.label || "Group"}
-					icon={chip?.kind === "group" ? <IconFolder filled className="h-3.5 w-3.5 text-accent/80" /> : null}
-					count={shown.length}
-					hint={chip?.kind === "group" ? "Your group · ⋯ on its chip renames or deletes it" : "Filled in for you"}
-				>
-					{shown.map((item) => (
-						<ItemRow key={item.key} item={item} {...shared} showKind />
-					))}
-				</Section>
+				<MixedSection title={chip?.label || "Group"} items={shown} hint="Filled in for you" shared={shared} showKind />
 			) : (
 				<>
 					<section aria-label="Favorites">
@@ -234,7 +227,7 @@ export default function LinksView({ projects, adding, onAdding }) {
 						{page.favorites.length ? (
 							<ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3 p-0">
 								{page.favorites.map((item, index) => (
-									<FavoriteCard
+									<ItemCard
 										key={item.key}
 										item={item}
 										{...shared}
@@ -247,7 +240,7 @@ export default function LinksView({ projects, adding, onAdding }) {
 						) : (
 							<p className="m-0 flex items-center gap-2 rounded-2xl border border-dashed border-line px-4 py-5 text-[13px] text-muted">
 								<IconStar className="h-4 w-4 shrink-0" />
-								Star a site or link below to keep it here, one click away.
+								Star a site or bookmark below to keep it here, one click away.
 							</p>
 						)}
 					</section>
@@ -261,51 +254,50 @@ export default function LinksView({ projects, adding, onAdding }) {
 					) : null}
 
 					{page.groups.map((group) => (
-						<Section key={group.name} title={group.name} icon={<IconFolder filled className="h-3.5 w-3.5 text-accent/80" />} count={group.items.length}>
-							{group.items.map((item) => (
-								<ItemRow key={item.key} item={item} {...shared} />
-							))}
-						</Section>
+						<MixedSection key={group.name} title={group.name} icon={FOLDER} items={group.items} shared={shared} />
 					))}
 
 					{page.loose.sites.length ? (
-						<Section
+						<MixedSection
 							title={hasGroups ? "Other sites" : "All sites"}
-							count={page.loose.sites.length}
+							items={page.loose.sites}
 							hint="Stop, rebuild and the rest are on the Sites page"
-						>
-							{page.loose.sites.map((item) => (
-								<ItemRow key={item.key} item={item} {...shared} />
-							))}
-						</Section>
+							shared={shared}
+						/>
 					) : null}
 
 					{!loaded ? (
-						<Section title="All links">
+						<Section title="Bookmarks">
 							<li className="px-3.5 py-3">
 								<Skeleton className="h-8 rounded-lg" />
 							</li>
 						</Section>
-					) : page.loose.links.length ? (
-						<Section title={hasGroups ? "Other links" : "All links"} count={page.loose.links.length}>
-							{linkGroups.map((group) => (
-								<GroupRows
-									key={`${group.docker ? "d" : "g"}:${group.name}`}
-									name={linkGroups.length > 1 || group.docker ? group.name : ""}
-									docker={group.docker}
-								>
-									{group.items.map((item) => (
-										<ItemRow key={item.key} item={item} inGroup={group.docker} {...shared} />
-									))}
-								</GroupRows>
-							))}
-						</Section>
-					) : page.links.length ? null : (
-						<Section title="All links">
+					) : page.loose.bookmarks.length ? (
+						<MixedSection
+							title={hasGroups ? "Other bookmarks" : "Bookmarks"}
+							items={page.loose.bookmarks}
+							shared={shared}
+							rows={(rest) => {
+								const byProject = groupItems(rest);
+								return byProject.map((group) => (
+									<GroupRows
+										key={`${group.docker ? "d" : "g"}:${group.name}`}
+										name={byProject.length > 1 || group.docker ? group.name : ""}
+										docker={group.docker}
+									>
+										{group.items.map((item) => (
+											<ItemRow key={item.key} item={item} inGroup={group.docker} {...shared} />
+										))}
+									</GroupRows>
+								));
+							}}
+						/>
+					) : page.bookmarks.length ? null : (
+						<Section title="Bookmarks">
 							<li className="px-3.5 py-4 text-[13px] text-muted">
 								Pages you open often that docker-env does not run: a local tool on its port, staging, docs.{" "}
 								<button type="button" onClick={() => onAdding(true)} className="font-semibold text-accent hover:opacity-90">
-									Add a link
+									Add a bookmark
 								</button>
 							</li>
 						</Section>
@@ -314,7 +306,7 @@ export default function LinksView({ projects, adding, onAdding }) {
 			)}
 
 			{!shown && (foundSuggestions.length || (!searching && (dismissed || !docker))) ? (
-				<Section title="Found on Docker" hint="Running containers with a web port and no link yet" dashed>
+				<Section title="Found on Docker" hint="Running containers with a web port and no bookmark yet" dashed>
 					{!docker ? <li className="px-3.5 py-3 text-[13px] text-muted">Docker did not answer, so nothing could be looked up.</li> : null}
 					{foundSuggestions.map((item) => (
 						<SuggestionRow
@@ -325,7 +317,7 @@ export default function LinksView({ projects, adding, onAdding }) {
 						/>
 					))}
 					{docker && !foundSuggestions.length ? (
-						<li className="px-3.5 py-3 text-[13px] text-muted">Nothing new: every running container with a web port has a link or is hidden.</li>
+						<li className="px-3.5 py-3 text-[13px] text-muted">Nothing new: every running container with a web port has a bookmark or is hidden.</li>
 					) : null}
 					{dismissed && !searching ? (
 						<li className="px-3.5 py-2">
@@ -337,9 +329,9 @@ export default function LinksView({ projects, adding, onAdding }) {
 				</Section>
 			) : null}
 
-			<LinkDialog
-				open={Boolean(dialogLink) || adding === true}
-				link={dialogLink}
+			<BookmarkDialog
+				open={Boolean(dialogBookmark) || adding === true}
+				bookmark={dialogBookmark}
 				groups={groupList}
 				onClose={() => {
 					setEditing(null);
@@ -353,9 +345,9 @@ export default function LinksView({ projects, adding, onAdding }) {
 
 /*
  * What a row says about an item: its dot, a short line, and whether it is busy.
- * Sites: starting… / running / stopped · used 3 h ago. Links on this machine: up or not.
+ * Sites: starting… / running / stopped · used 3 h ago. Bookmarks on this machine: up or not.
  */
-function itemStatus(item, { busy, pending, linkStatus }) {
+function itemStatus(item, { busy, pending, bookmarkStatus }) {
 	if (item.kind === "site") {
 		const action = busy[item.name];
 		const expect = pending[item.name];
@@ -366,7 +358,7 @@ function itemStatus(item, { busy, pending, linkStatus }) {
 		// `short`: for cards, where the grey dot already says "stopped".
 		return { dot: "bg-muted/60", text: used ? `stopped · ${used}` : "stopped", short: used || "stopped", tone: "text-muted" };
 	}
-	const state = linkStatus[item.openId];
+	const state = bookmarkStatus[item.openId];
 	if (state === "up") return { dot: "bg-ok", text: "", tone: "text-muted" };
 	if (state === "down") return { dot: "bg-danger", text: "not answering", tone: "text-danger" };
 	return { dot: "", text: "", tone: "text-muted" };
@@ -401,7 +393,7 @@ function Section({ title, icon = null, hint = "", count = 0, dashed = false, chi
 	);
 }
 
-// A group's rows inside "All links", under a small label when there are several groups.
+// A group's rows inside "Bookmarks", under a small label when there are several groups.
 // A Docker Compose project's label says so, with the whale.
 function GroupRows({ name, docker = false, children }) {
 	return (
@@ -428,8 +420,8 @@ function GroupRows({ name, docker = false, children }) {
 	);
 }
 
-// Colors for link tiles, picked by name (literal classes, so Tailwind keeps them).
-const LINK_TONES = [
+// Colors for bookmark tiles, picked by name (literal classes, so Tailwind keeps them).
+const BOOKMARK_TONES = [
 	"bg-blue-400/15 text-blue-300 light:bg-blue-500/15 light:text-blue-800",
 	"bg-violet-400/15 text-violet-300 light:bg-violet-500/15 light:text-violet-800",
 	"bg-emerald-400/15 text-emerald-300 light:bg-emerald-500/15 light:text-emerald-800",
@@ -438,8 +430,8 @@ const LINK_TONES = [
 	"bg-cyan-400/15 text-cyan-300 light:bg-cyan-500/15 light:text-cyan-800",
 ];
 
-// The same hues as a soft gradient start for a favorite card (index matches LINK_TONES).
-const LINK_WASHES = [
+// The same hues as a soft gradient start for a favorite card (index matches BOOKMARK_TONES).
+const BOOKMARK_WASHES = [
 	"from-blue-400/[0.14] light:from-blue-500/[0.12]",
 	"from-violet-400/[0.14] light:from-violet-500/[0.12]",
 	"from-emerald-400/[0.14] light:from-emerald-500/[0.12]",
@@ -448,18 +440,18 @@ const LINK_WASHES = [
 	"from-cyan-400/[0.14] light:from-cyan-500/[0.12]",
 ];
 
-// A favorite card's wash: its site type's color, or its link tile's.
+// A favorite card's wash: its site type's color, or its bookmark tile's.
 function itemWash(item) {
 	if (item.kind === "site") return typeWash(item.type);
-	return item.app ? typeWash(item.app) : LINK_WASHES[nameHash(item.name) % LINK_WASHES.length];
+	return item.app ? typeWash(item.app) : BOOKMARK_WASHES[nameHash(item.name) % BOOKMARK_WASHES.length];
 }
 
 /*
- * A link's tile, best first: the logo of the app Docker runs behind it (Directus …), the
+ * A bookmark's tile, best first: the logo of the app Docker runs behind it (Directus …), the
  * page's own icon (favicon) when it is on this machine, else two letters in a color of
  * its own. The letters show until the icon has loaded.
  */
-function LinkTile({ name, url, app = "", dashed = false, large = false }) {
+function BookmarkTile({ name, url, app = "", dashed = false, large = false }) {
 	if (app && typeLogo(app)) {
 		return (
 			<span className={`inline-flex ${dashed ? "rounded-lg outline-dashed outline-1 outline-offset-2 outline-line" : ""}`}>
@@ -479,11 +471,11 @@ function IconTile({ name, url, dashed, large }) {
 	return (
 		<span
 			className={`relative inline-flex items-center justify-center overflow-hidden font-display font-semibold tracking-tight ${box} ${outline} ${
-				state === "ok" ? "border border-line bg-fg/[0.06] light:bg-white" : LINK_TONES[nameHash(name) % LINK_TONES.length]
+				state === "ok" ? "border border-line bg-fg/[0.06] light:bg-white" : BOOKMARK_TONES[nameHash(name) % BOOKMARK_TONES.length]
 			}`}
 			aria-hidden
 		>
-			{state === "ok" ? null : linkInitials(name)}
+			{state === "ok" ? null : bookmarkInitials(name)}
 			{src && state !== "failed" ? (
 				// eslint-disable-next-line @next/next/no-img-element -- a tiny same-origin icon; next/image would only add a hop
 				<img
@@ -500,14 +492,14 @@ function IconTile({ name, url, dashed, large }) {
 	);
 }
 
-// The item's picture (site type logo, or a link's letters) with its status dot on the corner.
+// The item's picture (site type logo, or a bookmark's letters) with its status dot on the corner.
 function ItemTile({ item, status, large = false }) {
 	return (
 		<span className="relative shrink-0">
 			{item.kind === "site" ? (
 				<TypeTile type={item.type} status={status.text || "site"} size={large ? "md" : "sm"} />
 			) : (
-				<LinkTile name={item.name} url={item.url} app={item.app} large={large} />
+				<BookmarkTile name={item.name} url={item.url} app={item.app} large={large} />
 			)}
 			{status.dot ? (
 				<span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-panel ${status.dot}`} aria-hidden />
@@ -517,7 +509,7 @@ function ItemTile({ item, status, large = false }) {
 }
 
 /*
- * Which container serves a link: "Docker wf_dev › elasticsearch-dev". `inGroup`: under its
+ * Which container serves a bookmark: "Docker wf_dev › elasticsearch-dev". `inGroup`: under its
  * project's label already, so only the container. Not running: the saved container name.
  */
 function DockerTag({ docker, inGroup = false }) {
@@ -544,7 +536,7 @@ function DockerTag({ docker, inGroup = false }) {
 	);
 }
 
-// The name and address; for an item that can be opened, a link covering the whole row or card.
+// The name and address; for an item that can be opened, a bookmark covering the whole row or card.
 function ItemName({ item, children = null, inGroup = false, tag = true }) {
 	const content = (
 		<>
@@ -578,7 +570,7 @@ function ItemName({ item, children = null, inGroup = false, tag = true }) {
 	);
 }
 
-// Site / Admin / DB for a running site, Start for a stopped one, Open for a link.
+// Site / Admin / DB for a running site, Start for a stopped one, Open for a bookmark.
 function ItemActions({ item, status, onStart }) {
 	if (item.kind === "site" && !item.openable) {
 		return (
@@ -656,7 +648,7 @@ function ItemRow({ item, statusOf, onStar, onStart, onEdit, onRemove, groups, on
 				</span>
 			</span>
 			<span className="relative z-10 flex w-[11rem] shrink-0 items-center justify-end gap-1">
-				{item.kind === "link" ? (
+				{item.kind === "bookmark" ? (
 					<span className={`flex items-center ${ON_HOVER}`}>
 						<RowButton label="Edit" onClick={() => onEdit(item)}>
 							<IconPencil />
@@ -674,7 +666,39 @@ function ItemRow({ item, statusOf, onStar, onStart, onEdit, onRemove, groups, on
 	);
 }
 
-function FavoriteCard({ item, statusOf, onStar, onStart, onEdit, groups, onGroup, first, last, onMove }) {
+const FOLDER = <IconFolder filled className="h-3.5 w-3.5 text-accent/80" />;
+
+/*
+ * A section of sites and bookmarks: favorites (★) as cards, the rest as rows under them.
+ * `rows(rest)`: how the rows are drawn (plain by default).
+ */
+function MixedSection({ title, icon = null, items, hint = "", shared, showKind = false, rows = null }) {
+	const starred = items.filter((item) => item.favorite);
+	const rest = items.filter((item) => !item.favorite);
+	return (
+		<section aria-label={title}>
+			<SectionTitle title={title} icon={icon} hint={hint} count={items.length} />
+			{starred.length ? (
+				<ul className={`m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3 p-0 ${rest.length ? "mb-3" : ""}`}>
+					{starred.map((item) => (
+						<ItemCard key={item.key} item={item} {...shared} />
+					))}
+				</ul>
+			) : null}
+			{rest.length ? (
+				<ul className="m-0 list-none divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel/90 p-0">
+					{rows ? rows(rest) : rest.map((item) => <ItemRow key={item.key} item={item} {...shared} showKind={showKind} />)}
+				</ul>
+			) : null}
+		</section>
+	);
+}
+
+/*
+ * A site or bookmark as a card (Favorites, your groups). `onMove`: favorites only, to move
+ * it earlier or later; bookmarks can be edited and removed from the card.
+ */
+function ItemCard({ item, statusOf, onStar, onStart, onEdit, onRemove, groups, onGroup, first = false, last = false, onMove = null }) {
 	const status = statusOf(item);
 	return (
 		<li
@@ -704,16 +728,27 @@ function FavoriteCard({ item, statusOf, onStar, onStart, onEdit, groups, onGroup
 					</span>
 				)}
 				<span className={`relative z-10 flex items-center ${ON_HOVER}`}>
-					<RowButton label="Move earlier" onClick={() => onMove(-1)} disabled={first}>
-						<IconArrow left />
-					</RowButton>
-					<RowButton label="Move later" onClick={() => onMove(1)} disabled={last}>
-						<IconArrow />
-					</RowButton>
-					{item.kind === "link" ? (
-						<RowButton label="Edit" onClick={() => onEdit(item)}>
-							<IconPencil />
-						</RowButton>
+					{onMove ? (
+						<>
+							<RowButton label="Move earlier" onClick={() => onMove(-1)} disabled={first}>
+								<IconArrow left />
+							</RowButton>
+							<RowButton label="Move later" onClick={() => onMove(1)} disabled={last}>
+								<IconArrow />
+							</RowButton>
+						</>
+					) : null}
+					{item.kind === "bookmark" ? (
+						<>
+							<RowButton label="Edit" onClick={() => onEdit(item)}>
+								<IconPencil />
+							</RowButton>
+							{onMove ? null : (
+								<RowButton label="Remove" onClick={() => onRemove(item)} danger>
+									<IconTrash className="h-3.5 w-3.5" />
+								</RowButton>
+							)}
+						</>
 					) : null}
 				</span>
 				{item.kind === "site" ? (
@@ -730,7 +765,7 @@ function SuggestionRow({ item, onAdd, onHide }) {
 	return (
 		<li className="group relative flex min-w-0 items-center gap-3 px-3 py-2.5 transition hover:bg-fg/[0.035]">
 			<span className="relative shrink-0">
-				<LinkTile name={item.name} url={item.url} app={item.app} dashed />
+				<BookmarkTile name={item.name} url={item.url} app={item.app} dashed />
 				<span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-ok ring-2 ring-panel" aria-hidden />
 			</span>
 			<a

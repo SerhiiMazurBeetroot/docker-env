@@ -30,7 +30,7 @@ import ProjectToolbar from "./ProjectToolbar";
 import SystemView from "./SystemView";
 import SetupChecklist from "./SetupChecklist";
 import UnmanagedList from "./UnmanagedList";
-import LinksView from "../links/LinksView";
+import BookmarksView from "../bookmarks/BookmarksView";
 import { sitePath } from "../../lib/commands";
 import { IconPlus } from "../ui/Icons";
 import PageHeader from "../ui/PageHeader";
@@ -39,7 +39,7 @@ const VIEWS = {
 	sites: { eyebrow: "Local containers", title: "Sites" },
 	system: { eyebrow: "Shared services", title: "System" },
 	activity: { eyebrow: "Tasks and logs", title: "Activity" },
-	links: { eyebrow: "Pages you open often", title: "Links" },
+	bookmarks: { eyebrow: "Pages you open often", title: "Bookmarks" },
 };
 
 // The grid's filters, kept between visits.
@@ -58,10 +58,15 @@ export default function Dashboard() {
 }
 
 function DashboardView() {
-	const { projects, system, unmanaged, error, setup, history } = useSnapshot();
+	const { projects, system, unmanaged, error, setup, history, features } = useSnapshot();
 	const { busy, tasks, run, console: dock } = useSiteActions();
 	const searchParams = useSearchParams();
-	const view = VIEWS[searchParams.get("view")] ? searchParams.get("view") : "sites";
+	// ?view=links is the page's old address: Bookmarks. Bookmarks is a developer page for
+	// now: without the feature it falls back to Sites once the snapshot says so.
+	const bookmarksOn = Boolean(features?.bookmarks);
+	const askedView = searchParams.get("view") === "links" ? "bookmarks" : searchParams.get("view");
+	const allowed = askedView !== "bookmarks" || bookmarksOn || projects === null;
+	const view = VIEWS[askedView] && allowed ? askedView : "sites";
 	// /?site=<name>: one site's own page.
 	const site = view === "sites" ? searchParams.get("site") || "" : "";
 	const siteTab = searchParams.get("tab") || "";
@@ -81,8 +86,8 @@ function DashboardView() {
 	// ?new=site and ?new=import (the command palette) open New site or Import as well.
 	const [createChosen, setCreateOpen] = useState(false);
 	const [importChosen, setImportOpen] = useState(false);
-	// Links: true for an empty Add link dialog, or the starting values (a Docker suggestion).
-	const [addingLink, setAddingLink] = useState(false);
+	// Bookmarks: true for an empty Add bookmark dialog, or the starting values (a Docker suggestion).
+	const [addingBookmark, setAddingBookmark] = useState(false);
 	const asked = searchParams.get("new");
 	const createOpen = createChosen || asked === "site";
 	const importOpen = importChosen || asked === "import";
@@ -112,8 +117,8 @@ function DashboardView() {
 
 	return (
 		<AppShell active={view} badges={{ activity: runningTasks || null }}>
-			{/* Links is a list: rows stay readable at a set width instead of spanning a wide screen. */}
-			<main className={`w-full px-4 pb-8 pt-6 sm:px-8 ${view === "links" ? "max-w-5xl" : ""}`}>
+			{/* Bookmarks is a list: rows stay readable at a set width instead of spanning a wide screen. */}
+			<main className={`w-full px-4 pb-8 pt-6 sm:px-8 ${view === "bookmarks" ? "max-w-5xl" : ""}`}>
 				{site ? (
 					<SitePage
 						project={(projects || []).find(item => item.domain === site)}
@@ -146,14 +151,14 @@ function DashboardView() {
 								New site
 							</button>
 						) : null}
-						{view === "links" ? (
+						{view === "bookmarks" && bookmarksOn ? (
 							<button
 								type="button"
-								onClick={() => setAddingLink(true)}
+								onClick={() => setAddingBookmark(true)}
 								className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-sm font-semibold text-ink shadow-[0_0_18px_-2px_rgb(var(--accent)/0.6)] transition hover:brightness-110"
 							>
 								<IconPlus />
-								Add link
+								Add bookmark
 							</button>
 						) : null}
 					</PageHeader>
@@ -202,8 +207,8 @@ function DashboardView() {
 
 				{view === "system" ? <SystemView services={system} loading={loading} setup={setup} /> : null}
 
-				{view === "links" ? (
-					<LinksView projects={projects} adding={addingLink} onAdding={setAddingLink} />
+				{view === "bookmarks" && bookmarksOn ? (
+					<BookmarksView projects={projects} adding={addingBookmark} onAdding={setAddingBookmark} />
 				) : null}
 
 				{view === "activity" ? <ActivityView tasks={tasks} consoleProps={dock.props} /> : null}

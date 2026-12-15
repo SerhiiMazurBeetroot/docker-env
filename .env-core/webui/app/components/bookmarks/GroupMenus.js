@@ -2,10 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ALL } from "../../lib/links";
+import { ALL } from "../../lib/bookmarks";
 
 /*
- * Groups on the Links page:
+ * Groups on the Bookmarks page:
  *   GroupPicker   the folder button on a row or card: pick a group, "No group", or type a
  *                 new one (groups are made by naming them)
  *   FilterChips   All, your groups, then Running, Docker projects and site types; the
@@ -229,7 +229,7 @@ function Chip({ filter, active, onPick, menu = null }) {
 					onPick(filter.id);
 				}}
 				className={`inline-flex h-full items-center gap-1.5 ${menu ? "pl-3 pr-1" : "px-3"}`}
-				title={filter.kind === "docker" ? `Links served by the Docker Compose project ${filter.label}` : undefined}
+				title={filter.kind === "docker" ? `Bookmarks served by the Docker Compose project ${filter.label}` : undefined}
 			>
 				{filter.kind === "group" ? <IconFolder filled={active} className="h-3.5 w-3.5 text-accent/80" /> : null}
 				{filter.kind === "running" ? <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden /> : null}

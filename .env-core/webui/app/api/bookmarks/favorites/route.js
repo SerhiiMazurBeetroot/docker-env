@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { orderFavorites, setFavorite } from "../../../../lib/links";
+import { orderFavorites, setFavorite } from "../../../../lib/bookmarks";
+import { wipFeatureDenied } from "../../../../lib/features";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -12,8 +13,10 @@ async function readBody(request) {
 	}
 }
 
-// { key: "site:<domain>" | "link:<id>", on: true | false }: star or unstar it.
+// { key: "site:<domain>" | "bookmark:<id>", on: true | false }: star or unstar it.
 export async function POST(request) {
+	const denied = wipFeatureDenied("bookmarks");
+	if (denied) return Response.json(denied.body, { status: denied.status });
 	const body = await readBody(request);
 	if (!body) return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
 	try {
@@ -26,6 +29,8 @@ export async function POST(request) {
 
 // { keys: [...] }: the favorites in their new order.
 export async function PUT(request) {
+	const denied = wipFeatureDenied("bookmarks");
+	if (denied) return Response.json(denied.body, { status: denied.status });
 	const body = await readBody(request);
 	if (!body) return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
 	try {

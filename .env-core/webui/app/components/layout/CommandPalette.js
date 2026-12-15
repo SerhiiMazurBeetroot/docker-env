@@ -13,8 +13,8 @@ import {
 	writeRecentCommands,
 } from "../../lib/commands";
 import { createStoredValue } from "../../lib/storedValue";
-import { markOpened } from "../../lib/links";
-import useLinks from "../links/useLinks";
+import { markOpened } from "../../lib/bookmarks";
+import useBookmarks from "../bookmarks/useBookmarks";
 import Dialog from "../ui/Dialog";
 
 const recentSetting = createStoredValue({ read: readRecentCommands, write: writeRecentCommands, fallback: [] });
@@ -70,10 +70,10 @@ function Palette({ onClose }) {
 	const listId = useId();
 	const list = useRef(null);
 
-	const { links, favorites } = useLinks();
+	const { bookmarks, favorites } = useBookmarks(Boolean(features?.bookmarks));
 	const commands = useMemo(
-		() => buildCommands({ projects: projects || [], features, links, favorites }),
-		[projects, features, links, favorites],
+		() => buildCommands({ projects: projects || [], features, bookmarks, favorites }),
+		[projects, features, bookmarks, favorites],
 	);
 	const results = useMemo(() => matchCommands(commands, query, recent), [commands, query, recent]);
 	const current = Math.min(active, Math.max(results.length - 1, 0));
@@ -87,7 +87,7 @@ function Palette({ onClose }) {
 		recentSetting.set(withRecent(recent, command.id));
 		onClose();
 		if (command.url) {
-			markOpened(command.linkId);
+			markOpened(command.bookmarkId);
 			window.open(command.url, "_blank", "noopener,noreferrer");
 			return;
 		}

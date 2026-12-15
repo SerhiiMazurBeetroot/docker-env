@@ -10,7 +10,8 @@ import ReleaseNotice from "../updates/ReleaseNotice";
 import { CrashToasts } from "../alerts/CrashAlert";
 
 const NAV = [
-	{ id: "links", label: "Links", href: "/?view=links", icon: IconLink },
+	// Developer page for now ("bookmarks" in sh/core/wip_features.ids).
+	{ id: "bookmarks", label: "Bookmarks", href: "/?view=bookmarks", icon: IconLink, feature: "bookmarks" },
 	{ id: "sites", label: "Sites", href: "/", icon: IconGlobe },
 	{ id: "system", label: "System", href: "/?view=system", icon: IconServer },
 	{ id: "activity", label: "Activity", href: "/?view=activity", icon: IconPulse },
