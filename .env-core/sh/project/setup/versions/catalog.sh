@@ -14,6 +14,17 @@ version_catalog_file() {
 	printf '%s' "${ENV_DIR}/.env-core/data/catalog.json"
 }
 
+# Versions of one family, one per line, in catalog order (newest first).
+# Prints nothing when the file or the family is missing.
+version_catalog_list() {
+	local family="$1"
+	local file
+
+	file=$(version_catalog_file)
+	[[ -f "$file" ]] || return 0
+	jq -r --arg family "$family" '(.[$family] // [])[] | strings' "$file" 2>/dev/null || true
+}
+
 version_catalog_has() {
 	local family="$1"
 	local value="$2"
