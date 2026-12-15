@@ -9,6 +9,7 @@ docker-env runs local sites in Docker behind one Nginx proxy. The CLI and the We
 | [System services](system.md) | Proxy, certificates, hosts, logs, mail |
 | [Troubleshooting](troubleshooting.md) | Ports, certs, hosts, login |
 | [Usage statistics](telemetry.md) | What the daily anonymous report contains, and how to turn it off |
+| [PRO](pro.md) | Developer only for now: add a license, install the PRO plugin, write one |
 | [Projects](#projects) | How a stack is created |
 
 [Back to the project README](../../README.MD)
@@ -28,10 +29,11 @@ Each type has its own page:
 
 ```
 docker-env
-├── 1 System     Nginx, Web UI, settings
+├── 1 System     Nginx, Web UI, settings, license (developers)
 ├── 2 New site   create a site
 ├── 3 Sites      start, shell, database, archive
-└── 4 Helpers    Docker prune, permissions, Git, disk usage, Mac cleanup, ports, links
+├── 4 Helpers    Docker prune, permissions, Git, disk usage, Mac cleanup, ports, links
+└── 5 PRO        developers only, with a PRO license and the PRO plugin (see PRO)
 ```
 
 **4 Helpers → 5 Mac cleanup** deletes cache folders (browser, Homebrew, npm, Yarn and similar) in your home folder. It is not limited to docker-env.

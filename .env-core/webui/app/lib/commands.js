@@ -60,6 +60,7 @@ export function buildCommands({ projects = [], features = {}, links = [], favori
 	}
 	commands.push(...linkCommands(links, favorites));
 	for (const section of SETTINGS_SECTIONS) {
+		if (section.feature && !features?.[section.feature]) continue;
 		commands.push({
 			id: `settings:${section.id}`,
 			title: `Settings · ${section.label}`,

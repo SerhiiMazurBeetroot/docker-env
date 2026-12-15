@@ -61,6 +61,9 @@ system_menu() {
 		labels+=("Nginx proxy") keys+=("nginx") hints+=("$nginx_hint") colors+=("$GREEN")
 		labels+=("Web UI") keys+=("webui") hints+=("$webui_hint") colors+=("$GREEN")
 		labels+=("Settings") keys+=("settings") hints+=("$(system_updates_hint)") colors+=("$GREEN")
+		if pro_enabled; then
+			labels+=("License") keys+=("license") hints+=("dev only · $(license_summary)") colors+=("$RED")
+		fi
 		if [[ ${ENV_MODE:-} == 'development' ]]; then
 			labels+=("Run tests") keys+=("tests") hints+=("dev only") colors+=("$RED")
 		fi
@@ -87,6 +90,9 @@ system_menu() {
 			;;
 		settings)
 			env_settings
+			;;
+		license)
+			pro_enabled && license_menu
 			;;
 		tests)
 			TEST_MODE=true

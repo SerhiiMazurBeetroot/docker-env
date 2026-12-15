@@ -18,6 +18,9 @@ import { BackLink } from "./pageParts";
 import SiteHeader from "./SiteHeader";
 import SiteOverview from "./SiteOverview";
 import SiteSidebar from "./SiteSidebar";
+import { useLicense } from "../../lib/license";
+import { useSnapshot } from "../snapshot/SnapshotProvider";
+import { proSiteTabs } from "../../lib/pro";
 
 /*
  * One site on its own page (/?site=<name>&tab=<tab>): the header with its status and main
@@ -45,6 +48,9 @@ const TABS = [
 	{ id: "containers", label: "Containers" },
 	{ id: "settings", label: "Settings" },
 ];
+
+// Sections the PRO plugin adds (app/lib/pro.js), before Settings, with an active license.
+const PRO_TABS = proSiteTabs(TABS.map((item) => item.id));
 
 export default function SitePage(props) {
 	const { project, loading } = props;
@@ -79,8 +85,13 @@ function SiteView({ project, tab, onTab, history, taken }) {
 	// Read once here for the Overview and the sidebar.
 	// Read again once the site starts or stops: Stop makes a database backup.
 	const { info: databaseInfo } = useDatabaseInfo(project.domain, project.running);
-	const tabs = TABS.filter((item) => !item.when || item.when(project));
+	const { features } = useSnapshot();
+	// PRO is developer-only for now (the "pro" WIP feature).
+	const license = useLicense(Boolean(features?.pro));
+	const allTabs = license.status === "active" && PRO_TABS.length ? [...TABS.slice(0, -1), ...PRO_TABS, TABS[TABS.length - 1]] : TABS;
+	const tabs = allTabs.filter((item) => !item.when || item.when(project));
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
+	const ProTab = tabs.find((item) => item.pro && item.id === current)?.Component;
 
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)] gap-5">
@@ -105,7 +116,7 @@ function SiteView({ project, tab, onTab, history, taken }) {
 						current={current}
 						items={tabs.map((item) => ({
 							id: item.id,
-							label: item.label,
+							label: item.pro ? `${item.label} · PRO` : item.label,
 							onClick: () => onTab(item.id),
 							count:
 								item.id === "containers" && project.services?.length
@@ -151,6 +162,7 @@ function SiteView({ project, tab, onTab, history, taken }) {
 								onServiceAction={run.service}
 							/>
 						) : null}
+						{ProTab ? <ProTab project={project} busy={busy} /> : null}
 						{current === "settings" ? (
 							<SiteSettings
 								project={project}

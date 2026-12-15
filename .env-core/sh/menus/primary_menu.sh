@@ -14,6 +14,10 @@ primary_menu() {
 		ECHO_GREEN "[2] New site"
 		ECHO_GREEN "[3] Sites"
 		ECHO_CYAN "[4] Helpers"
+		# The PRO plugin's menu (sh/core/pro.sh), when it is loaded.
+		if pro_menu_available; then
+			menu_row 5 "PRO" "$(declare -F pro_menu_hint >/dev/null && pro_menu_hint)" "$GREEN"
+		fi
 
 		# The picture is already on screen. Ping only if today's check is missing.
 		if [[ "$updates_checked" -eq 0 ]]; then
@@ -41,6 +45,13 @@ primary_menu() {
 			;;
 		4)
 			env_helpers_menu
+			;;
+		5)
+			if pro_menu_available; then
+				pro_menu
+			else
+				ECHO_WARN_RED "Invalid selection. Please try again."
+			fi
 			;;
 		*)
 			ECHO_WARN_RED "Invalid selection. Please try again."

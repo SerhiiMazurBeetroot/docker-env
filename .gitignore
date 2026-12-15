@@ -45,6 +45,13 @@
 /.env-core/system/*
 !/.env-core/system/.env.example
 /.env-core/dev/*
+
+# PRO plugin, installed by PRO users (docs/pro.md); its code lives in a private repository.
+/.env-core/pro/
+/.env-core/webui/pro/
+# License signing keys stay with the maintainer, never here (license/README.md).
+/.env-core/license/*private*
+/.env-core/license/*.key
 .env-core/sh/dev/*
 !.env-core/sh/dev/README.md
 

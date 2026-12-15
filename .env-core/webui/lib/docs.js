@@ -4,7 +4,7 @@ import { envDir } from "./paths.js";
 
 const MEDIA_EXT = new Set([".gif", ".jpg", ".jpeg", ".png", ".webp", ".svg"]);
 
-const ROOT_ORDER = ["README.md", "getting-started.md", "web-ui.md", "system.md", "troubleshooting.md", "telemetry.md"];
+const ROOT_ORDER = ["README.md", "getting-started.md", "web-ui.md", "system.md", "troubleshooting.md", "telemetry.md", "pro.md"];
 
 function docsRoot() {
 	return path.join(envDir(), ".env-core", "docs");

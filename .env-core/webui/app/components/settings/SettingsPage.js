@@ -16,6 +16,10 @@ import AlertsCard from "./AlertsCard";
 import ShareCard from "./ShareCard";
 import GitAccessCard from "./GitAccessCard";
 import TelemetryCard from "./TelemetryCard";
+import LicenseCard, { ProLocked } from "./LicenseCard";
+import { useLicense } from "../../lib/license";
+import { proSettingsSections } from "../../lib/pro";
+import { useSnapshot } from "../snapshot/SnapshotProvider";
 
 const CARDS = {
 	appearance: AppearanceCard,
@@ -26,6 +30,7 @@ const CARDS = {
 	sharing: ShareCard,
 	git: GitAccessCard,
 	usage: TelemetryCard,
+	license: LicenseCard,
 	updates: EnvUpdateCard,
 	access: AccessCard,
 };
@@ -34,8 +39,18 @@ const CARDS = {
  * Settings: a menu of sections (left on wide screens, tabs on phones) and the chosen
  * section's card. Each section is its own page, /settings/<id>, so docs can link to one.
  */
+// Sections the PRO plugin adds (app/lib/pro.js): in the menu with an active license.
+const PRO_SECTIONS = proSettingsSections(SETTINGS_SECTIONS.map((item) => item.id));
+
 export default function SettingsPage({ section }) {
-	const Card = CARDS[section.id];
+	const { features } = useSnapshot();
+	// PRO is developer-only for now (the "pro" WIP feature).
+	const license = useLicense(Boolean(features?.pro));
+	const proActive = license.status === "active";
+	const proSection = section.pro ? PRO_SECTIONS.find((item) => item.id === section.id) : null;
+	const Card = proSection ? (proActive ? proSection.Card : ProLocked) : CARDS[section.id];
+	const core = SETTINGS_SECTIONS.filter((item) => !item.feature || features?.[item.feature] || item.id === section.id);
+	const sections = proActive ? [...core, ...PRO_SECTIONS] : core;
 
 	return (
 		<AppShell active="settings">
@@ -48,7 +63,12 @@ export default function SettingsPage({ section }) {
 							<SectionMenu
 								label="Settings"
 								current={section.id}
-								items={SETTINGS_SECTIONS.map((item) => ({ id: item.id, label: item.label, href: settingsHref(item.id) }))}
+								items={sections.map((item) => ({
+									id: item.id,
+									label: item.pro ? `${item.label} · PRO` : item.label,
+									href: settingsHref(item.id),
+									dev: Boolean(item.feature || item.pro),
+								}))}
 							/>
 						}
 					>
@@ -56,7 +76,7 @@ export default function SettingsPage({ section }) {
 							<h3 className="m-0 text-lg font-semibold">{section.label}</h3>
 							<p className="m-0 mt-1 text-sm text-muted">{section.hint}</p>
 							<div className="mt-5">
-								<Card />
+								{Card ? <Card /> : null}
 							</div>
 						</div>
 					</SectionLayout>

@@ -73,3 +73,9 @@ test("the recent list keeps the newest few, without repeats", () => {
 	assert.equal(list[0], "c9");
 	assert.deepEqual(withRecent(["a", "b", "c"], "c"), ["c", "a", "b"]);
 });
+
+test("Settings → License is in the palette only for developers (the pro feature)", () => {
+	assert.ok(!ids(buildCommands({ projects: [], features: {} })).includes("settings:license"));
+	assert.ok(ids(buildCommands({ projects: [], features: { pro: true } })).includes("settings:license"));
+	assert.ok(ids(buildCommands({ projects: [], features: {} })).includes("settings:git"));
+});
