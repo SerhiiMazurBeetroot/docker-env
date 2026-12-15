@@ -55,10 +55,6 @@ services:
       WEBUI_PORT: "7777"
       PORT: "7777"
       HOSTNAME: 0.0.0.0
-    # Links checks pages on this machine (localhost:8096 …) from inside the container.
-    # Docker Desktop knows this name already; on Linux it needs host-gateway.
-    extra_hosts:
-      - host.docker.internal:host-gateway
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${ENV_DIR}:${ENV_DIR}

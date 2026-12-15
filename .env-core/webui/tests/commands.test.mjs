@@ -39,8 +39,6 @@ test("actions follow each site's state and type", () => {
 test("pages switched off are not listed", () => {
 	assert.ok(!ids(commands).includes("page:updates"));
 	assert.ok(ids(buildCommands({ projects: [], features: { updates: true } })).includes("page:updates"));
-	assert.ok(!ids(commands).includes("page:bookmarks"));
-	assert.ok(ids(buildCommands({ projects: [], features: { bookmarks: true } })).includes("page:bookmarks"));
 });
 
 test("typed words find the command", () => {

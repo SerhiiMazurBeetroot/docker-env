@@ -10,8 +10,6 @@ import ReleaseNotice from "../updates/ReleaseNotice";
 import { CrashToasts } from "../alerts/CrashAlert";
 
 const NAV = [
-	// Developer page for now ("bookmarks" in sh/core/wip_features.ids).
-	{ id: "bookmarks", label: "Bookmarks", href: "/?view=bookmarks", icon: IconLink, feature: "bookmarks" },
 	{ id: "sites", label: "Sites", href: "/", icon: IconGlobe },
 	{ id: "system", label: "System", href: "/?view=system", icon: IconServer },
 	{ id: "activity", label: "Activity", href: "/?view=activity", icon: IconPulse },
@@ -28,8 +26,8 @@ const NAV = [
  */
 export default function AppShell({ active = "sites", badges = {}, children }) {
 	const { projects, system, features } = useSnapshot();
-	const nav = NAV.filter(item => !item.feature || features?.[item.feature]);
-	const running = projects ? projects.filter(item => item.running).length : null;
+	const nav = NAV.filter((item) => !item.feature || features?.[item.feature]);
+	const running = projects ? projects.filter((item) => item.running).length : null;
 	const counts = { sites: running, ...badges };
 
 	return (
@@ -38,7 +36,7 @@ export default function AppShell({ active = "sites", badges = {}, children }) {
 				<Brand projects={projects} system={system} />
 				<SearchButton />
 				<nav className="mt-3 flex flex-col gap-1" aria-label="Main">
-					{nav.map(item => (
+					{nav.map((item) => (
 						<NavItem key={item.id} item={item} active={active === item.id} count={counts[item.id]} />
 					))}
 				</nav>
@@ -59,14 +57,8 @@ export default function AppShell({ active = "sites", badges = {}, children }) {
 					</span>
 				</div>
 				<nav className="-mx-1 mt-2 flex gap-1 overflow-x-auto pb-1" aria-label="Main">
-					{nav.map(item => (
-						<NavItem
-							key={item.id}
-							item={item}
-							active={active === item.id}
-							count={counts[item.id]}
-							compact
-						/>
+					{nav.map((item) => (
+						<NavItem key={item.id} item={item} active={active === item.id} count={counts[item.id]} compact />
 					))}
 				</nav>
 			</header>
@@ -111,14 +103,7 @@ function SearchButton({ compact = false }) {
 
 function IconSearch({ className }) {
 	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
 			<circle cx="11" cy="11" r="7" />
 			<path d="m20 20-3.5-3.5" />
 		</svg>
@@ -167,7 +152,7 @@ function SystemLights({ system = [] }) {
 			className="grid gap-2 border-t border-line px-2.5 pt-4 text-xs text-muted hover:text-fg"
 			title="System services"
 		>
-			{system.map(service => (
+			{system.map((service) => (
 				<span key={service.id || service.container} className="flex items-center gap-2">
 					<span className={`led ${service.running ? "led-on bg-ok" : "bg-danger"}`} />
 					{service.name}
@@ -179,14 +164,7 @@ function SystemLights({ system = [] }) {
 
 function IconGlobe({ className }) {
 	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
 			<circle cx="12" cy="12" r="9" />
 			<path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
 		</svg>
@@ -195,14 +173,7 @@ function IconGlobe({ className }) {
 
 function IconServer({ className }) {
 	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
 			<rect x="3" y="4" width="18" height="7" rx="2" />
 			<rect x="3" y="13" width="18" height="7" rx="2" />
 			<path d="M7 7.5h.01M7 16.5h.01" />
@@ -212,45 +183,15 @@ function IconServer({ className }) {
 
 function IconPulse({ className }) {
 	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
 			<path d="M3 12h4l3 8 4-16 3 8h4" />
-		</svg>
-	);
-}
-
-function IconLink({ className }) {
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
-			<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
-			<path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
 		</svg>
 	);
 }
 
 function IconBook({ className }) {
 	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
 			<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z" />
 			<path d="M4 19V5" />
 		</svg>
@@ -259,14 +200,7 @@ function IconBook({ className }) {
 
 function IconUpdates({ className }) {
 	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
 			<path d="M20 12a8 8 0 1 1-2.3-5.6" />
 			<path d="M20 4v4h-4" />
 			<path d="M12 8v5l3 2" />
@@ -276,14 +210,7 @@ function IconUpdates({ className }) {
 
 function IconGear({ className }) {
 	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			className={className}
-			aria-hidden="true"
-		>
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
 			<circle cx="12" cy="12" r="3" />
 			<path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" />
 		</svg>

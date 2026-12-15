@@ -13,8 +13,6 @@ import {
 	writeRecentCommands,
 } from "../../lib/commands";
 import { createStoredValue } from "../../lib/storedValue";
-import { markOpened } from "../../lib/bookmarks";
-import useBookmarks from "../bookmarks/useBookmarks";
 import Dialog from "../ui/Dialog";
 
 const recentSetting = createStoredValue({ read: readRecentCommands, write: writeRecentCommands, fallback: [] });
@@ -70,11 +68,7 @@ function Palette({ onClose }) {
 	const listId = useId();
 	const list = useRef(null);
 
-	const { bookmarks, favorites } = useBookmarks(Boolean(features?.bookmarks));
-	const commands = useMemo(
-		() => buildCommands({ projects: projects || [], features, bookmarks, favorites }),
-		[projects, features, bookmarks, favorites],
-	);
+	const commands = useMemo(() => buildCommands({ projects: projects || [], features }), [projects, features]);
 	const results = useMemo(() => matchCommands(commands, query, recent), [commands, query, recent]);
 	const current = Math.min(active, Math.max(results.length - 1, 0));
 
@@ -86,11 +80,6 @@ function Palette({ onClose }) {
 		if (!command) return;
 		recentSetting.set(withRecent(recent, command.id));
 		onClose();
-		if (command.url) {
-			markOpened(command.bookmarkId);
-			window.open(command.url, "_blank", "noopener,noreferrer");
-			return;
-		}
 		if (command.run) {
 			// From another page, open the site; the Dashboard runs the action when it opens.
 			if (!runCommand(command.run)) router.push(sitePath(command.run.domain));
@@ -155,7 +144,6 @@ function Palette({ onClose }) {
 							>
 								<span className="min-w-0 flex-1 truncate">{command.title}</span>
 								{command.hint ? <span className="hidden shrink-0 text-[12px] text-muted sm:inline">{command.hint}</span> : null}
-								{command.url ? <span className="shrink-0 text-[12px] text-muted" aria-label="opens in a new tab">↗</span> : null}
 								{command.run ? (
 									<span className="shrink-0 rounded border border-line px-1.5 font-mono text-[10px] uppercase text-muted">run</span>
 								) : null}

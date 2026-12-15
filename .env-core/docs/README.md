@@ -32,7 +32,7 @@ docker-env
 ├── 1 System     Nginx, Web UI, settings, license (developers)
 ├── 2 New site   create a site
 ├── 3 Sites      start, shell, database, archive
-├── 4 Helpers    Docker prune, permissions, Git, disk usage, Mac cleanup, ports, bookmarks (dev)
+├── 4 Helpers    Docker prune, permissions, Git, disk usage, Mac cleanup, ports
 └── 5 PRO        developers only, with a PRO license and the PRO plugin (see PRO)
 ```
 
