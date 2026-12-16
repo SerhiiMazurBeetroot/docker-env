@@ -20,13 +20,18 @@ export default function SectionMenu({ label, items, current }) {
 	const grouped = items.some((item) => item.group);
 
 	// On phones the menu is one row that scrolls: bring the current section into view.
-	// scrollLeft, not scrollIntoView, so the page itself never moves.
+	// scrollLeft, not scrollIntoView, so the page itself never moves. The position comes
+	// from the rects, not offsetLeft: below `lg` the row is not positioned, so offsetLeft
+	// would count from an outer element. Runs again when labels or counts change, since
+	// counts that arrive later make the tabs wider.
+	const widths = items.map((item) => `${item.label}:${item.count || ""}`).join("|");
 	useEffect(() => {
 		const row = nav.current;
 		const active = row?.querySelector('[aria-current="page"]');
 		if (!row || !active || row.scrollWidth <= row.clientWidth) return;
-		row.scrollLeft = Math.max(0, active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2);
-	}, [current]);
+		const offset = active.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+		row.scrollLeft = Math.max(0, offset - (row.clientWidth - active.offsetWidth) / 2);
+	}, [current, widths]);
 
 	return (
 		<nav
