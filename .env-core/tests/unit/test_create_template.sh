@@ -82,6 +82,9 @@ instances_set_status() { :; }
 setup_hosts_file() { :; }
 notice_windows_host() { :; }
 notice_project_vars() { noticed=1; }
+site_check_result=0
+site_check_calls=0
+site_check() { site_check_calls=$((site_check_calls + 1)); return "$site_check_result"; }
 create_after_ok() { :; }
 create_after_fails() { return 3; }
 
@@ -105,11 +108,26 @@ docker_create_project create_after_fails >/dev/null 2>&1
 assert_eq "0" "$noticed" "a failed create does not show the site as ready"
 assert_eq "0" "$rolled_back" "a failed install step keeps the site"
 assert_eq "" "${CREATE_SKIP_PERMISSIONS:-}" "create flags are cleared after a failed install step"
+assert_eq "1" "$site_check_calls" "the site is not checked after a failed install step"
+
+# --- the site answers with an error: the create fails the same way -------------
+
+noticed=0
+site_check_result=1
+CREATE_SKIP_PERMISSIONS=1
+CREATE_SKIP_DOCKER_RESTART=1
+create_output=$(docker_create_project create_after_ok 2>&1)
+assert_eq "1" "$?" "a site that answers with an error fails the create"
+assert_contains "$create_output" "was installed, but it answers with an error" "the failure names the check, not the install"
+docker_create_project create_after_ok >/dev/null 2>&1
+assert_eq "0" "$noticed" "a site that answers with an error is not shown as ready"
+assert_eq "0" "$rolled_back" "a site that answers with an error is kept"
+site_check_result=0
 
 unset -f replace_templates_files replace_variables env_create instances_set_versions docker_images_require
-unset -f docker_compose_runner instances_set_status setup_hosts_file notice_windows_host notice_project_vars
+unset -f docker_compose_runner instances_set_status setup_hosts_file notice_windows_host notice_project_vars site_check
 unset -f create_after_ok create_after_fails
-unset noticed create_output
+unset noticed create_output site_check_result site_check_calls
 
 unset -f get_all_ports get_project_dir print_to_file_instances docker_create_rollback docker_create_clone_template
 unset TEMPLATES_REPO PROJECT_TYPE DOMAIN_FULL PROJECT_ROOT_DIR

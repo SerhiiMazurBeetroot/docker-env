@@ -66,7 +66,13 @@ Once the containers run, creating a site installs the app in them (WordPress cor
 The containers of dev.app.local run, but installing the laravel site failed (see the errors above).
 ```
 
-The site is kept so you can read what went wrong: the lines above the message name the failed step. Fix the cause, then delete the site (**3 Sites → pick the site → More → 10 Remove site**, or Delete in the Web UI) and create it again.
+Then the create opens the site's address, the way a browser would, and says what it got: `https://dev.app.local/ answers (HTTP 200)`. It goes to the Nginx proxy directly, so a missing hosts entry does not matter. A site that is still starting (no answer yet, or 502/503 from the proxy) is asked again every 2 seconds for about 90 seconds; if it is still not up, the create ends with a warning and you can open it a minute later. A site that keeps answering with a server error (500) for about 20 seconds fails the create, with the page's title, which for Laravel names the exception:
+
+```text
+https://dev.app.local/ answers with an error (HTTP 500: Base table or view not found: 1146 Table 'db.sessions' doesn't exist …)
+```
+
+Either way the site is kept so you can read what went wrong: the lines above the message name the failed step. Fix the cause, then delete the site (**3 Sites → pick the site → More → 10 Remove site**, or Delete in the Web UI) and create it again.
 
 ## Browser says the certificate is invalid
 

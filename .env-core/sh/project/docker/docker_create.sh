@@ -247,8 +247,19 @@ docker_create_project() {
 		"$after_up" || after_status=$?
 	fi
 
+	# Then the site itself must answer: an error page fails the create the same way
+	# (docker_site_check.sh).
+	local check_failed=0
+	if [[ $after_status -eq 0 ]] && ! site_check "$DOMAIN_FULL"; then
+		check_failed=1
+		after_status=1
+	fi
+
 	if [[ $after_status -eq 0 ]]; then
 		notice_project_vars "$notice_mode"
+	elif [[ $check_failed -eq 1 ]]; then
+		EMPTY_LINE
+		ECHO_ERROR "The ${PROJECT_TYPE:-} site $DOMAIN_FULL was installed, but it answers with an error (see above). Fix the cause, then delete the site and create it again."
 	else
 		EMPTY_LINE
 		ECHO_ERROR "The containers of $DOMAIN_FULL run, but installing the ${PROJECT_TYPE:-} site failed (see the errors above). Fix the cause, then delete the site and create it again."
