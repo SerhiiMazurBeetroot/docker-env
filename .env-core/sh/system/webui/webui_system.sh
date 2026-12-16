@@ -65,6 +65,13 @@ webui_system_action() {
 			fi
 			docker_nginx_restart
 			;;
+		rebuild)
+			docker_nginx_rebuild
+			;;
+		clear-logs)
+			clear_nginx_logs 0
+			ECHO_SUCCESS "Nginx logs cleared"
+			;;
 		*)
 			ECHO_ERROR "Unknown Nginx action: ${action}"
 			return 1

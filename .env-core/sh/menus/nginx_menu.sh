@@ -44,10 +44,12 @@ nginx_menu() {
 			labels+=("Restart") keys+=("restart") hints+=("") colors+=("$GREEN")
 			labels+=("Stop") keys+=("stop") hints+=("") colors+=("$GREEN")
 			labels+=("Rebuild") keys+=("rebuild") hints+=("recreate the containers") colors+=("$GREEN")
+			labels+=("Clear logs") keys+=("logs") hints+=("empties access.log and error.log") colors+=("$GREEN")
 			labels+=("Reset SSL") keys+=("reset") hints+=("deletes certificates, then sets up again") colors+=("$RED")
 		else
 			labels+=("Start") keys+=("start") hints+=("") colors+=("$GREEN")
 			labels+=("Rebuild") keys+=("rebuild") hints+=("recreate the containers") colors+=("$GREEN")
+			labels+=("Clear logs") keys+=("logs") hints+=("empties access.log and error.log") colors+=("$GREEN")
 		fi
 
 		EMPTY_LINE
@@ -76,6 +78,10 @@ nginx_menu() {
 			;;
 		rebuild)
 			docker_nginx_rebuild
+			;;
+		logs)
+			clear_nginx_logs 0
+			ECHO_SUCCESS "Nginx logs cleared"
 			;;
 		reset)
 			nginx_menu_reset_ssl

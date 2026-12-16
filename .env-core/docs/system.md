@@ -32,9 +32,12 @@ CLI: **System → Nginx proxy**. The header shows whether the proxy and Dozzle r
 | Restart | running | Restart `nginx-proxy` only |
 | Stop | running | `docker compose down` on the Nginx stack |
 | Rebuild | always | Recreate nginx, mkcert, dozzle |
+| Clear logs | always | Empty `access.log` and `error.log` in `.env-core/system/nginx/logs/` (each docker-env start already empties one over 1 MB) |
 | Reset SSL | running | Asks first, then stops, deletes `ssl-certs` and `certs-root`, and sets up again |
 
 After Reset SSL, [trust the CA](#trust-the-local-ca) again.
+
+In the Web UI, **System** has the same actions on the Nginx row, apart from Reset SSL, which asks for `sudo` and stops the Web UI's own containers, so it stays in the terminal. See [System page](web-ui.md#system-page).
 
 ## Trust the local CA
 
