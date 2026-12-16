@@ -4,10 +4,11 @@ docker-env is free and stays free. PRO is an optional plugin with extra features
 by a license. Without a license, nothing changes.
 
 > **Developer only for now.** PRO is a WIP feature (`pro` in `.env-core/sh/core/wip_features.ids`):
-> everything on this page exists only while `ENV_MODE=development`. Otherwise there is no
-> License menu or Settings section, `/api/license` and `/api/pro/…` answer 403, and an
-> installed plugin is not loaded, even with a license. Remove `pro` from that file to open
-> it to everyone.
+> everything on this page exists only in development mode (`ENV_MODE=development` and a
+> license with the `dev` feature, see [Getting started](getting-started.md#development-mode)).
+> Otherwise there is no PRO menu, `/api/pro/…` answers 403, and an installed plugin is not
+> loaded, even with a license. Remove `pro` from that file to open it to everyone: the
+> license alone then decides whether the plugin runs.
 
 ## Add a license
 

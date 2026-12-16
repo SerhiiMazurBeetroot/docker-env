@@ -4,9 +4,9 @@ import { readLicense, removeLicense, saveLicense } from "../../../lib/license";
 import { proState } from "../../../lib/pro";
 import { wipFeatureDenied } from "../../../lib/features";
 
-// PRO is developer-only for now ("pro" in sh/core/wip_features.ids, ENV_MODE=development).
+// Open with PRO, or while developer mode waits for its license (lib/features.js).
 function denied() {
-	const result = wipFeatureDenied("pro");
+	const result = wipFeatureDenied("license");
 	return result ? NextResponse.json(result.body, { status: result.status }) : null;
 }
 

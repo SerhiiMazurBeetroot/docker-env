@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 import SettingsPage from "../../components/settings/SettingsPage";
 import { SETTINGS_SECTIONS, settingsSection } from "../../lib/settingsSections";
 import { proSettingsSections } from "../../lib/pro";
-import { wipFeatureEnabled } from "../../../lib/features";
+import { featureEnabled } from "../../../lib/features";
 
 // A core section, or one the PRO plugin adds (only id, label and hint: SettingsPage picks its card).
 function findSection(id) {
 	const core = settingsSection([id]);
-	if (core) return !core.feature || wipFeatureEnabled(core.feature) ? core : null;
-	if (!wipFeatureEnabled("pro")) return null;
+	if (core) return !core.feature || featureEnabled(core.feature) ? core : null;
+	if (!featureEnabled("pro")) return null;
 	const pro = proSettingsSections(SETTINGS_SECTIONS.map((item) => item.id)).find((item) => item.id === id);
 	return pro ? { id: pro.id, label: pro.label, hint: pro.hint, pro: true } : null;
 }

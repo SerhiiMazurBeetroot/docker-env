@@ -34,9 +34,20 @@ Making a new key pair later invalidates every license made with the old one.
 | `--expires` | a year from today | `YYYY-MM-DD` (valid through that day, UTC) or `never` |
 | `--features` | `*` (everything) | Feature ids separated by commas, for a plan that unlocks only some |
 | `--key` | `~/.docker-env-license/private.pem` | |
-| `--out` | `docker-env-license-<name>-<id>.json` | |
+| `--out` | `~/.docker-env-license/issued/docker-env-license-<name>-<id>.json` | the folder is made readable by you only |
 
 Send the file to the customer. They add it in **Settings → License** or **System → License**.
+
+## A developer license
+
+Development mode (`ENV_MODE=development`) turns on only with a license that lists `dev` by
+name; `*` does not include it, so no customer license turns it on. Make one for yourself:
+
+```bash
+.env-core/license/issue.sh --email you@example.com --features 'dev,*' --expires never
+```
+
+`dev,*` also unlocks every PRO feature; use `--features dev` for development mode alone.
 
 ## The file
 

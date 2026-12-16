@@ -154,10 +154,15 @@ assert_false "all lookups failing returns an error" updates_check_refresh force
 assert_eq "$before" "$(jq -r '.checked' "$UPDATES_FILE")" "previous file is kept"
 
 # Dev-only daily run.
+# ENV_DEV_LICENSE is license_allows_dev's answer (test_license.sh checks real licenses).
 printf '%s\n' 'ENV_MODE=development' >"$FILE_SETTINGS"
+ENV_DEV_LICENSE=0
+assert_false "the settings line alone is not enough" updates_check_enabled
+ENV_DEV_LICENSE=1
 assert_true "enabled in development" updates_check_enabled
 printf '%s\n' 'ENV_MODE=production' >"$FILE_SETTINGS"
 assert_false "disabled outside development" updates_check_enabled
+unset ENV_DEV_LICENSE
 : >"$FILE_SETTINGS"
 
 ENV_DIR="$saved_env_dir"

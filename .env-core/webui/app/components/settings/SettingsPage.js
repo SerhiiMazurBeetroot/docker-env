@@ -73,9 +73,9 @@ const PRO_SECTIONS = proSettingsSections(SETTINGS_SECTIONS.map((item) => item.id
 
 export default function SettingsPage({ section }) {
 	const { features } = useSnapshot();
-	// PRO is developer-only for now (the "pro" WIP feature).
-	const license = useLicense(Boolean(features?.pro));
-	const proActive = license.status === "active";
+	// The License section can be open without PRO: developer mode waiting for its license.
+	const license = useLicense(Boolean(features?.license));
+	const proActive = Boolean(features?.pro) && license.status === "active";
 	const proSection = section.pro ? PRO_SECTIONS.find((item) => item.id === section.id) : null;
 	const Card = proSection ? (proActive ? proSection.Card : ProLocked) : CARDS[section.id];
 	const core = SETTINGS_SECTIONS.filter((item) => !item.feature || features?.[item.feature] || item.id === section.id);

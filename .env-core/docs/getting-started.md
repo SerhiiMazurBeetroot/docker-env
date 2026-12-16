@@ -111,12 +111,19 @@ flowchart LR
 
 Some things stay hidden until you turn on development mode: work-in-progress project types, the Web UI **Rebuild image** / **Develop mode** items, the **Updates** page, and **System → Run tests**. In the Web UI they carry a **dev** badge.
 
-There is no menu switch. Add this line to `.env-core/data/settings.log`, then restart `docker-env`:
+Development mode is for docker-env's maintainers. It needs two things:
 
-```text
-ENV_MODE=development
-```
+1. This line in `.env-core/data/settings.log`:
 
-The only accepted values are `development` and empty. Remove the line to go back.
+   ```text
+   ENV_MODE=development
+   ```
+
+2. A license that lists the `dev` feature, signed with the maintainer's key (see
+   `.env-core/license/README.md`). A PRO license (`"features": ["*"]`) does not count.
+
+With the line but no such license, development mode stays off. **System → License** (terminal)
+and **Settings → License** (Web UI) are still there, to add the license. Restart `docker-env`
+after adding it. Remove the line to go back.
 
 Next: [system services](system.md) or a [project type](README.md#projects).

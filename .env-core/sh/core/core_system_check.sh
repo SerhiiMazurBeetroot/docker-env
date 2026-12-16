@@ -88,12 +88,26 @@ env_mode_accepted() {
 	esac
 }
 
+# ENV_MODE=development is in settings.log, whether or not a developer license allows it.
+env_mode_requested() {
+	local mode
+	mode=$(settings_get ENV_MODE)
+	mode="${mode#[\"\']}"
+	mode="${mode%[\"\']}"
+	[[ "$mode" == "development" ]]
+}
+
+# ENV_MODE from settings.log. "development" stays only with a developer license
+# (env_dev_allowed); without one developer mode is off, as if the line were not there.
 env_mode() {
 	ENV_MODE=$(settings_get ENV_MODE)
 	ENV_MODE="${ENV_MODE#\"}"
 	ENV_MODE="${ENV_MODE%\"}"
 	ENV_MODE="${ENV_MODE#\'}"
 	ENV_MODE="${ENV_MODE%\'}"
+	if [[ "$ENV_MODE" == "development" ]] && ! env_dev_allowed; then
+		ENV_MODE=""
+	fi
 	export ENV_MODE
 
 	if [[ ${TEST_RUNNING:-0} -eq 1 ]]; then

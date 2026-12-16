@@ -40,7 +40,7 @@ export default function SectionMenu({ label, items, current }) {
 				const active = item.id === current;
 				const heading = item.group && item.group !== items[index - 1]?.group ? item.group : "";
 				// Same look as the sidebar's own items: the current one is outlined in the accent.
-				const className = `flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-left text-sm no-underline transition md:py-2 ${
+				const className = `flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-left text-sm no-underline transition md:py-2 lg:mx-5 ${
 					active
 						? "border-accent/40 bg-accent/[0.07] font-semibold text-fg"
 						: "border-transparent text-muted hover:bg-fg/5 hover:text-fg"

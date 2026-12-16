@@ -3,6 +3,7 @@
 # PRO license (core/license.sh) and the PRO plugin hook (core/pro.sh), with a throwaway key.
 
 unit_source "core/core_loader.sh"
+unit_source "core/core_system_check.sh"
 unit_source "core/license.sh"
 unit_source "core/wip_features.sh"
 unit_source "core/pro.sh"
@@ -70,6 +71,34 @@ if command -v openssl >/dev/null 2>&1; then
 	# GNU stat first: on Linux `stat -f` is filesystem status, not a format, and succeeds.
 	assert_eq "600" "$(stat -c %a "$FILE_LICENSE" 2>/dev/null || stat -f %Lp "$FILE_LICENSE")" "readable by the owner only"
 
+	# Developer mode: ENV_MODE=development and a license that lists "dev" by name.
+	lic_saved_settings="${FILE_SETTINGS-}"
+	FILE_SETTINGS="$lic_dir/settings.log"
+	printf 'ENV_MODE=development\n' >"$FILE_SETTINGS"
+	ENV_MODE=""
+	unset ENV_DEV_LICENSE
+	assert_true "developer mode is asked for" env_mode_requested
+	assert_false "a * license is not a developer license" license_allows_dev
+	assert_eq "" "$(_env_boot_mode)" "the settings line alone turns nothing on"
+	env_mode
+	assert_eq "" "$ENV_MODE" "env_mode drops development without a developer license"
+	lic_make "$lic_dir/dev.json" '"2999-12-31"' '["dev","*"]'
+	assert_true "a developer license is saved" license_install "$lic_dir/dev.json" >/dev/null 2>&1
+	assert_true "a license that lists dev" license_allows_dev
+	assert_eq "development" "$(_env_boot_mode)" "settings line and developer license"
+	ENV_MODE=""
+	env_mode
+	assert_eq "development" "$ENV_MODE" "env_mode keeps development with a developer license"
+	ENV_MODE=""
+	printf 'ENV_MODE=\n' >"$FILE_SETTINGS"
+	assert_eq "" "$(_env_boot_mode)" "a developer license alone turns nothing on"
+	lic_make "$FILE_LICENSE" '"2020-01-01"' '["dev"]'
+	unset ENV_DEV_LICENSE
+	assert_false "an expired developer license" license_allows_dev
+	unset ENV_DEV_LICENSE
+	FILE_SETTINGS="$lic_saved_settings"
+	license_install "$lic_dir/good.json" >/dev/null 2>&1
+
 	# The plugin hook: developer-only for now ("pro" in wip_features.ids).
 	assert_true "pro is a WIP feature" wip_feature_registered "pro"
 	ENV_MODE="production"
@@ -99,7 +128,7 @@ if command -v openssl >/dev/null 2>&1; then
 	assert_false "not loaded for users, even with a license" pro_menu_available
 
 	unset -f pro_menu
-	unset ENV_PRO_LOADED
+	unset ENV_PRO_LOADED ENV_DEV_LICENSE
 	rm -f "$lic_dir/payload" "$lic_dir/signature" "$FILE_LICENSE.bak"
 else
 	echo "  (openssl not installed: license not tested)"

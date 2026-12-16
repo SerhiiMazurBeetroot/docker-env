@@ -52,6 +52,8 @@
 # License signing keys stay with the maintainer, never here (license/README.md).
 /.env-core/license/*private*
 /.env-core/license/*.key
+# Licenses issue.sh wrote with --out into the repository root (the default is ~/.docker-env-license/issued/).
+/docker-env-license-*.json
 .env-core/sh/dev/*
 !.env-core/sh/dev/README.md
 

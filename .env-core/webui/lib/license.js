@@ -95,6 +95,12 @@ export function licenseActive(state = readLicense()) {
 	return state.status === "active";
 }
 
+// Developer mode needs an active license that lists "dev" by name: "*" does not count, so a
+// customer's PRO license never turns it on (sh/core/license.sh: license_allows_dev).
+export function licenseAllowsDev(state = readLicense()) {
+	return licenseActive(state) && state.license.features.includes("dev");
+}
+
 export function licenseHasFeature(id, state = readLicense()) {
 	if (!licenseActive(state) || !FEATURE_RE.test(String(id || ""))) return false;
 	return state.license.features.includes("*") || state.license.features.includes(id);

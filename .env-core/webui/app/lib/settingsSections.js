@@ -19,8 +19,8 @@ export const SETTINGS_SECTIONS = [
 	{ id: "usage", group: "data", label: "Usage statistics", hint: "The anonymous daily report." },
 	{ id: "diagnostics", group: "data", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
 	{ id: "updates", group: "docker-env", label: "Updates", hint: "This copy's docker-env version, and updating it." },
-	// Developer-only for now: listed only while the "pro" WIP feature is on (ENV_MODE=development).
-	{ id: "license", group: "docker-env", label: "License", hint: "Your PRO license, and the PRO plugin.", feature: "pro" },
+	// Listed with PRO, or while ENV_MODE=development waits for a developer license (lib/features.js).
+	{ id: "license", group: "docker-env", label: "License", hint: "Your PRO license, and the PRO plugin.", feature: "license" },
 ];
 
 // Old section ids that now open another section: Logs joined Console.

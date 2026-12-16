@@ -41,6 +41,9 @@ license_menu_add() {
 	[[ -n "$file" ]] || return 0
 	if license_install "$file"; then
 		ECHO_SUCCESS "License saved: $(license_summary)"
+		if [[ ${ENV_MODE:-} != "development" ]] && env_mode_requested && license_allows_dev; then
+			ECHO_TEXT "Developer mode turns on the next time docker-env starts."
+		fi
 		# Loads the PRO plugin now, when it is installed; the Web UI picks the license up by itself.
 		pro_load
 	fi

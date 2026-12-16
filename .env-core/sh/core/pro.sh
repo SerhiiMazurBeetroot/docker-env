@@ -12,18 +12,20 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 #   pro_menu            main menu item "[5] PRO" opens it
 #   pro_menu_hint       optional one line shown next to that item
 #
-# For now PRO is a developer-only feature ("pro" in wip_features.ids): with ENV_MODE other
-# than development there is no License menu, no license check and no plugin.
+# While "pro" is listed in wip_features.ids, PRO is developer-only: outside developer mode
+# there is no PRO menu, no license check and no plugin. Take "pro" out of that file to ship
+# PRO to every user; the license alone then decides whether the plugin loads.
 #
 # A plugin whose "api" is not ENV_PRO_API is not loaded: the core changed in a way it does
 # not know. The Web UI side is webui/lib/pro.js, with the same version number.
 
 export ENV_PRO_API=1
 
-# PRO is on: "pro" is a WIP feature and ENV_MODE=development. Read from settings.log when
-# ENV_MODE is not loaded yet (the autoloader runs before it is).
+# PRO is on: for everyone once "pro" is not a WIP feature, else only in developer mode.
+# Read from settings.log when ENV_MODE is not loaded yet (the autoloader runs before it is).
 pro_enabled() {
-	wip_feature_registered "pro" && [[ "$(_env_boot_mode)" == "development" ]]
+	wip_feature_registered "pro" || return 0
+	[[ "$(_env_boot_mode)" == "development" ]]
 }
 
 pro_dir() {

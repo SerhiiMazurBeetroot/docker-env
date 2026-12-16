@@ -63,6 +63,9 @@ system_menu() {
 		labels+=("Settings") keys+=("settings") hints+=("$(system_updates_hint)") colors+=("$GREEN")
 		if pro_enabled; then
 			labels+=("License") keys+=("license") hints+=("dev only · $(license_summary)") colors+=("$RED")
+		elif env_mode_requested; then
+			# ENV_MODE=development without a developer license: the way to add one.
+			labels+=("License") keys+=("license") hints+=("developer mode needs a license with the dev feature") colors+=("$RED")
 		fi
 		if [[ ${ENV_MODE:-} == 'development' ]]; then
 			labels+=("Run tests") keys+=("tests") hints+=("dev only") colors+=("$RED")
@@ -92,7 +95,9 @@ system_menu() {
 			env_settings
 			;;
 		license)
-			pro_enabled && license_menu
+			if pro_enabled || env_mode_requested; then
+				license_menu
+			fi
 			;;
 		tests)
 			TEST_MODE=true

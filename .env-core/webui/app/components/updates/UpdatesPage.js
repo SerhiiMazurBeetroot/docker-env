@@ -137,7 +137,8 @@ export default function UpdatesPage({ enabled }) {
 				{!enabled ? (
 					<Notice>
 						This page is a developer tool. Set <code className="font-mono">ENV_MODE=development</code> in{" "}
-						<code className="font-mono">.env-core/data/settings.log</code> to use it.
+						<code className="font-mono">.env-core/data/settings.log</code> and add a license with the{" "}
+						<code className="font-mono">dev</code> feature (Settings → License) to use it.
 					</Notice>
 				) : (
 					<>

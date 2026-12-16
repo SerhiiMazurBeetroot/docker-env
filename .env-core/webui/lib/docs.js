@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { licenseAllowsDev } from "./license.js";
 import { envDir } from "./paths.js";
 
 const MEDIA_EXT = new Set([".gif", ".jpg", ".jpeg", ".png", ".webp", ".svg"]);
@@ -93,7 +94,14 @@ export function isDeveloperSection(slug) {
 	return isDeveloperDoc(slug) || isWipProjectDoc(slug);
 }
 
+// Developer mode: ENV_MODE=development in settings.log and a license with the "dev" feature.
+// The settings line alone turns nothing on (the shell does the same: env_mode, _env_boot_mode).
 export function isDevelopmentMode() {
+	return developmentModeRequested() && licenseAllowsDev();
+}
+
+// ENV_MODE=development is in settings.log, whether or not a developer license allows it.
+export function developmentModeRequested() {
 	try {
 		const file = path.join(envDir(), ".env-core", "data", "settings.log");
 		const text = fs.readFileSync(file, "utf8");

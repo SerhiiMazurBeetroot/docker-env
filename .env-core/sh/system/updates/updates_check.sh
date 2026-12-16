@@ -623,11 +623,16 @@ updates_check_refresh() {
 	return "$rc"
 }
 
-# Daily runs are for developers only.
+# Daily runs are for developers only: the settings line and a developer license.
 updates_check_enabled() {
 	local settings="${FILE_SETTINGS:-${ENV_DIR}/.env-core/data/settings.log}"
 	[[ -f "$settings" ]] || return 1
-	grep -qE '^ENV_MODE=["'"'"']?development' "$settings"
+	grep -qE '^ENV_MODE=["'"'"']?development' "$settings" || return 1
+	if ! declare -F license_allows_dev >/dev/null; then
+		# shellcheck disable=SC1091
+		source "${ENV_DIR}/.env-core/sh/core/license.sh"
+	fi
+	license_allows_dev
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

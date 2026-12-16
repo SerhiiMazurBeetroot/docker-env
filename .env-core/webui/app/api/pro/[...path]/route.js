@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 // /api/pro/<path…>: the PRO plugin's own API (lib/pro.js), only with an active license.
 // Signing in is checked first by proxy.js, as for every /api route.
-// Developer-only for now, as /api/license.
+// Only while PRO is on (lib/features.js: proEnabled).
 async function handle(request, context) {
 	const refused = wipFeatureDenied("pro");
 	if (refused) return Response.json(refused.body, { status: refused.status });

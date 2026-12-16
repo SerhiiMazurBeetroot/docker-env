@@ -27,15 +27,31 @@ source_files_in() {
 	fi
 }
 
+# ENV_MODE before env_mode() has run: the settings line, kept only when a developer license
+# allows it (env_dev_allowed). Once env_mode() has set ENV_MODE, that value.
 _env_boot_mode() {
+	local mode=""
+
 	if [[ -n "${ENV_MODE:-}" ]]; then
 		printf '%s' "$ENV_MODE"
 		return 0
 	fi
 
-	if [[ -f "$FILE_SETTINGS" ]]; then
-		awk -F= '/^ENV_MODE=/{print $2; exit}' "$FILE_SETTINGS"
+	if [[ -f "${FILE_SETTINGS:-}" ]]; then
+		mode=$(awk -F= '/^ENV_MODE=/{print $2; exit}' "$FILE_SETTINGS")
 	fi
+	if [[ "$mode" == "development" ]] && ! env_dev_allowed; then
+		mode=""
+	fi
+	printf '%s' "$mode"
+}
+
+# Developer mode is asked for (ENV_MODE=development in settings.log) and a license with the
+# "dev" feature is installed (license_allows_dev, core/license.sh). The settings line alone
+# turns nothing on.
+env_dev_allowed() {
+	declare -F license_allows_dev >/dev/null || return 1
+	license_allows_dev
 }
 
 load_project_modules() {

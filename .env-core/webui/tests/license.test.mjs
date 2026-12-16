@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { makeEnvDir, withEnv } from "./helpers.mjs";
-import { checkLicense, licenseHasFeature, readLicense, removeLicense, saveLicense } from "../lib/license.js";
+import { checkLicense, licenseAllowsDev, licenseHasFeature, readLicense, removeLicense, saveLicense } from "../lib/license.js";
+import { developmentModeRequested, isDevelopmentMode } from "../lib/docs.js";
+import { featureEnabled, proEnabled, wipFeatureDenied, wipFeatureMap } from "../lib/features.js";
 import { proPluginInfo, proRoute, proState } from "../lib/pro.js";
 
 const keys = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
@@ -112,4 +114,36 @@ test("/api/pro runs the plugin only with an active license", async () => {
 
 	const failing = await proRoute({ api: 1, route: async () => { throw new Error("boom"); } }, request, [], active);
 	assert.equal(failing.status, 500);
+});
+
+test("developer mode needs the settings line and a license that lists dev", (t) => {
+	const dev = makeLicense({ features: ["dev", "*"] });
+	assert.equal(licenseAllowsDev(checkLicense(dev, PUBLIC)), true);
+	assert.equal(licenseAllowsDev(checkLicense(makeLicense(), PUBLIC)), false, "* is not a developer license");
+	assert.equal(licenseAllowsDev(checkLicense(makeLicense({ features: ["dev"], expires: "2020-01-01" }), PUBLIC)), false, "expired");
+
+	const ids = { ".env-core/sh/core/wip_features.ids": "updates\npro\n" };
+	const file = setup(t, { ...ids, ".env-core/data/settings.log": "ENV_MODE=development\n" });
+	fs.writeFileSync(file, makeLicense());
+	assert.equal(developmentModeRequested(), true);
+	assert.equal(isDevelopmentMode(), false, "the settings line alone turns nothing on");
+	assert.deepEqual(wipFeatureMap(), { updates: false, pro: false, license: true }, "License stays open to add the developer license");
+	assert.equal(wipFeatureDenied("updates").status, 403);
+	assert.equal(wipFeatureDenied("license"), null);
+
+	fs.writeFileSync(file, dev);
+	assert.equal(isDevelopmentMode(), true);
+	assert.deepEqual(wipFeatureMap(), { updates: true, pro: true, license: true });
+});
+
+test("a developer license without the settings line, and PRO once it is not WIP", (t) => {
+	const file = setup(t, { ".env-core/sh/core/wip_features.ids": "updates\npro\n" });
+	fs.writeFileSync(file, makeLicense({ features: ["dev"] }));
+	assert.equal(isDevelopmentMode(), false);
+	assert.deepEqual(wipFeatureMap(), { updates: false, pro: false, license: false });
+
+	fs.writeFileSync(path.join(path.dirname(file), "../sh/core/wip_features.ids"), "updates\n");
+	assert.equal(proEnabled(), true, "PRO is for everyone once it is not a WIP feature");
+	assert.equal(featureEnabled("license"), true);
+	assert.equal(featureEnabled("updates"), false);
 });

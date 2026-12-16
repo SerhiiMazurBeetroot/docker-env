@@ -22,7 +22,7 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 #   active        a good license
 
 license_file() {
-	printf '%s' "${FILE_LICENSE:-$DIR_DATA/license.json}"
+	printf '%s' "${FILE_LICENSE:-${DIR_DATA:-$ENV_DIR/.env-core/data}/license.json}"
 }
 
 license_public_key_file() {
@@ -158,6 +158,21 @@ license_has_feature() {
 	grep -Eq "\"(\\*|$id)\"" <<<"$features"
 }
 
+# Developer mode needs an active license that lists "dev" by name: "*" does not count, so a
+# customer's PRO license never turns it on. The answer is kept for this shell (checking the
+# signature starts openssl); adding or removing a license forgets it.
+license_allows_dev() {
+	local features
+	if [[ -z "${ENV_DEV_LICENSE:-}" ]]; then
+		ENV_DEV_LICENSE=0
+		if license_active; then
+			features=$(license_payload 2>/dev/null | tr -d '\n' | sed -n 's/.*"features"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p')
+			[[ "$features" == *'"dev"'* ]] && ENV_DEV_LICENSE=1
+		fi
+	fi
+	[[ "$ENV_DEV_LICENSE" == "1" ]]
+}
+
 # One line for menus: "PRO · until 2027-12-12", "free", "expired 2026-01-01" …
 license_summary() {
 	local status expires
@@ -213,8 +228,10 @@ license_install() {
 
 	mkdir -p "$(dirname "$target")"
 	(umask 077 && cp "$source" "$target.tmp.$$") && mv "$target.tmp.$$" "$target"
+	unset ENV_DEV_LICENSE
 }
 
 license_remove() {
 	rm -f "$(license_file)"
+	unset ENV_DEV_LICENSE
 }
