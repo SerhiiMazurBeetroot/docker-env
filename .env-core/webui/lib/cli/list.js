@@ -146,6 +146,7 @@ export async function listProjectsLite() {
 			urls,
 			services: [],
 			hosts: hostsStatusFor(row.type, row.domainFull, tokens, hosts.ok),
+			installFailed: Boolean(row.installFailed),
 			partial: true,
 		};
 	});

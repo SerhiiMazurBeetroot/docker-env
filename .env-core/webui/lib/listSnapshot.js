@@ -88,6 +88,8 @@ function parseInstances(text) {
 					dbName: site.db_name || "",
 					dbType: site.db_type && site.db_type !== "0" ? site.db_type : "",
 					versions: site.versions && typeof site.versions === "object" ? site.versions : null,
+					// A create whose install failed: Retry install (sh/project/docker/docker_retry_install.sh).
+					installFailed: site.install === "failed",
 				}))
 				.filter((row) => row.domain && row.domain !== "DOMAIN_NAME");
 		} catch (err) {
@@ -671,6 +673,7 @@ export async function listProjectsFast() {
 			hosts: hostsStatusFor(row.type, row.domainFull, tokens, hosts.ok),
 			share: shareFor(row.domain, psRows),
 			crash: crashFor(row.domain, services),
+			installFailed: Boolean(row.installFailed),
 			partial: false,
 		};
 	});

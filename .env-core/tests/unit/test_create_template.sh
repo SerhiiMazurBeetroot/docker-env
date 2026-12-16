@@ -53,6 +53,9 @@ rolled_back=0
 get_all_ports() { PORT=3000; }
 get_project_dir() { :; }
 print_to_file_instances() { :; }
+instances_set_create_choices() { :; }
+install_state=""
+instances_set_install() { install_state="$1"; }
 docker_create_rollback() { rolled_back=1; }
 docker_create_clone_template() { return 128; }
 
@@ -96,6 +99,7 @@ CREATE_SKIP_DOCKER_RESTART=1
 docker_create_project create_after_ok >/dev/null
 assert_eq "0" "$?" "create succeeds when the install step does"
 assert_eq "1" "$noticed" "a good create shows the site info"
+assert_eq "ok" "$install_state" "a good create clears the install state"
 
 rolled_back=0
 noticed=0
@@ -107,6 +111,7 @@ assert_contains "$create_output" "installing the demo site failed" "the failure 
 docker_create_project create_after_fails >/dev/null 2>&1
 assert_eq "0" "$noticed" "a failed create does not show the site as ready"
 assert_eq "0" "$rolled_back" "a failed install step keeps the site"
+assert_eq "failed" "$install_state" "a failed install step marks the install failed (Retry install)"
 assert_eq "" "${CREATE_SKIP_PERMISSIONS:-}" "create flags are cleared after a failed install step"
 assert_eq "1" "$site_check_calls" "the site is not checked after a failed install step"
 
@@ -122,6 +127,7 @@ assert_contains "$create_output" "was installed, but it answers with an error" "
 docker_create_project create_after_ok >/dev/null 2>&1
 assert_eq "0" "$noticed" "a site that answers with an error is not shown as ready"
 assert_eq "0" "$rolled_back" "a site that answers with an error is kept"
+assert_eq "failed" "$install_state" "a site that answers with an error can retry its install"
 site_check_result=0
 
 unset -f replace_templates_files replace_variables env_create instances_set_versions docker_images_require
@@ -130,5 +136,7 @@ unset -f create_after_ok create_after_fails
 unset noticed create_output site_check_result site_check_calls
 
 unset -f get_all_ports get_project_dir print_to_file_instances docker_create_rollback docker_create_clone_template
+unset -f instances_set_create_choices instances_set_install
+unset install_state
 unset TEMPLATES_REPO PROJECT_TYPE DOMAIN_FULL PROJECT_ROOT_DIR
 ENV_DIR="$saved_env_dir"

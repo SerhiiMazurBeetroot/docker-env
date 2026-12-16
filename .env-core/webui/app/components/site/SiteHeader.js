@@ -137,8 +137,16 @@ export default function SiteHeader({ project, busy, pending, onAction, onClone, 
 
 						<ShareButton project={project} disabled={waiting} loading={action === "share"} onShare={onShare} />
 						<PageMenu
-							busy={action === "clone" || action === "delete"}
+							busy={action === "clone" || action === "delete" || action === "install"}
 							items={[
+								// Only while a create's install failed: runs the missing steps again.
+								project.installFailed && {
+									label: "Retry install",
+									icon: <IconRestart />,
+									onClick: () => onAction("install", project.domain),
+									disabled: waiting || !running,
+									title: running ? "" : "Start the site first",
+								},
 								canClone && {
 									label: "Clone…",
 									icon: <IconCopy className="h-4 w-4" />,

@@ -123,6 +123,15 @@ webui_rebuild_project() {
 	webui_emit_urls
 }
 
+# Retry install (docker_retry_install.sh): the same steps as the terminal's More → Retry install.
+webui_install_project() {
+	webui_cli_boot
+	webui_select_project "${1:-}" || return 1
+	TEST_RUNNING=1
+	docker_retry_install || return 1
+	webui_emit_urls
+}
+
 webui_compose_service() {
 	local domain="${1:-}"
 	local action="${2:-}"

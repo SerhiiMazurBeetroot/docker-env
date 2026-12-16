@@ -36,6 +36,14 @@ test("actions follow each site's state and type", () => {
 	assert.ok(!all.some((id) => id.startsWith("run:delete")), "no delete from the palette");
 });
 
+test("Retry install is offered only while a running site's install failed", () => {
+	const site = (fields) => ({ domain: "shop", type: "laravel", running: true, ...fields });
+	const offered = (project) => ids(buildCommands({ projects: [project] })).includes("run:install:shop");
+	assert.ok(offered(site({ installFailed: true })));
+	assert.ok(!offered(site({ installFailed: false })), "an install that did not fail");
+	assert.ok(!offered(site({ installFailed: true, running: false })), "a stopped site has to start first");
+});
+
 test("pages switched off are not listed", () => {
 	assert.ok(!ids(commands).includes("page:updates"));
 	assert.ok(ids(buildCommands({ projects: [], features: { updates: true } })).includes("page:updates"));

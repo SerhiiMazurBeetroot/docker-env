@@ -7,11 +7,15 @@ import useMinuteClock from "../ui/useMinuteClock";
 import useSiteSnapshots from "./useSiteSnapshots";
 import { snapshotTitle } from "./SiteSnapshots";
 import { Panel, Row } from "./pageParts";
+import CardButton from "../ui/CardButton";
+import { IconRestart } from "../ui/Icons";
+import { useSiteActions } from "../actions/SiteActionsProvider";
 
 /*
  * Overview → At a glance: what helps decide what to do with a site, most of all a stopped
  * one. When it was last used (amber after a month), its size on disk, its latest snapshot
  * and database backup, and the last command if it failed. Each links to its section.
+ * A create whose install failed shows first, with Retry install.
  */
 export default function SiteGlance({ project, detail, database, onTab }) {
 	const now = useMinuteClock();
@@ -21,6 +25,7 @@ export default function SiteGlance({ project, detail, database, onTab }) {
 
 	return (
 		<Panel title="At a glance">
+			{project.installFailed ? <InstallRow project={project} /> : null}
 			<LastUsed project={project} now={now} />
 			<Row label="Size on disk">
 				{detail?.disk?.project ? (
@@ -47,6 +52,36 @@ export default function SiteGlance({ project, detail, database, onTab }) {
 				</Row>
 			) : null}
 		</Panel>
+	);
+}
+
+// A create whose install (or the check after it) failed: Retry install runs only the
+// steps that did not finish (sh/project/docker/docker_retry_install.sh). Needs the site running.
+function InstallRow({ project }) {
+	const { busy, run } = useSiteActions();
+	const action = busy[project.domain];
+	const running = !!project.running;
+	return (
+		<Row
+			label="Install"
+			warn
+			note={
+				running
+					? "The create did not finish. Fix what its log names, then retry: only the missing steps run."
+					: "The create did not finish. Start the site, then retry the install."
+			}
+			action={
+				<CardButton
+					label="Retry install"
+					icon={<IconRestart />}
+					disabled={!running || !!action}
+					loading={action === "install"}
+					onClick={() => run.site("install", project.domain)}
+				/>
+			}
+		>
+			<span className="text-danger">Did not finish</span>
+		</Row>
 	);
 }
 

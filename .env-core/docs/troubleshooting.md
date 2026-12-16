@@ -72,7 +72,7 @@ Then the create opens the site's address, the way a browser would, and says what
 https://dev.app.local/ answers with an error (HTTP 500: Base table or view not found: 1146 Table 'db.sessions' doesn't exist …)
 ```
 
-Either way the site is kept so you can read what went wrong: the lines above the message name the failed step. Fix the cause, then delete the site (**3 Sites → pick the site → More → 10 Remove site**, or Delete in the Web UI) and create it again.
+Either way the site is kept so you can read what went wrong: the lines above the message name the failed step. Fix the cause, then run **Retry install**: **3 Sites → pick the site → More → 11 Retry install**, or on the site page in the Web UI, **At a glance → Retry install** (also in the ⋯ menu and ⌘K). The site must be running. Retry install backs up the database first, runs the type's install step again with the choices the create was given, and skips what is done already: an installed WordPress is not installed again or emptied, an existing Laravel app is kept and only the steps after it run (configuration, Breeze if it is missing, the front-end build if there is none, migrations). Then it checks the address the way a create does. Retry install shows only while the create's install has failed; it goes away once a retry works. If it keeps failing, delete the site (**3 Sites → pick the site → More → 10 Remove site**, or Delete in the Web UI) and create it again.
 
 ## Browser says the certificate is invalid
 

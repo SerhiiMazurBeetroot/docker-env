@@ -82,6 +82,8 @@ edit_file_env_setup_beetroot() {
 edit_file_compose_setup_beetroot() {
 	#Replace Volumes from 'wp-content' to 'wp-core' files SETUP_TYPE=beetroot
 	if [[ "$SETUP_TYPE" == 3 ]]; then
+		# Done already (Retry install): nothing to rebuild.
+		grep -q "wp-content/" "$PROJECT_DOCKER_DIR/docker-compose.yml" || return 0
 		sed_inplace 's/wp-content\///g' "$PROJECT_DOCKER_DIR/docker-compose.yml"
 
 		docker_rebuild

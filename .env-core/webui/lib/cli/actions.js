@@ -42,6 +42,11 @@ function serviceGuard(domain, action, service) {
 	return null;
 }
 
+// Actions that take longer than the default: Delete removes images and volumes; Stop backs
+// up the database first (as database tasks, 30 min); Retry install runs a create's install
+// step (composer, npm build).
+const ACTION_TIMEOUTS_MS = { delete: 10 * 60 * 1000, stop: 30 * 60 * 1000, install: 20 * 60 * 1000 };
+
 export function streamProjectAction(action, domain, signal) {
 	const guard = actionGuard(action, domain);
 	if (guard) return { error: guard };
@@ -51,8 +56,7 @@ export function streamProjectAction(action, domain, signal) {
 		domain,
 		action,
 		target: domain,
-		// Delete and Stop can take a while: Stop backs up the database first (as database tasks, 30 min).
-		timeoutMs: action === "delete" ? 10 * 60 * 1000 : action === "stop" ? 30 * 60 * 1000 : undefined,
+		timeoutMs: ACTION_TIMEOUTS_MS[action],
 	});
 }
 

@@ -1,6 +1,6 @@
 import { writeSiteNotice } from "../diagnostics.js";
 
-export const ACTIONS = new Set(["start", "stop", "restart", "rebuild", "delete"]);
+export const ACTIONS = new Set(["start", "stop", "restart", "rebuild", "delete", "install"]);
 export const CREATE_OPTION_KEYS = new Set([
 	"PHP_VERSION",
 	"WP_VERSION",

@@ -165,6 +165,8 @@ docker_create_project() {
 
 	get_project_dir "skip_question"
 	print_to_file_instances "building"
+	# Retry install repeats them (instances.sh).
+	instances_set_create_choices || true
 	mkdir -p "$PROJECT_ROOT_DIR"
 
 	# github | local. Export CREATE_TEMPLATE_SOURCE=local to skip the clone.
@@ -256,13 +258,17 @@ docker_create_project() {
 	fi
 
 	if [[ $after_status -eq 0 ]]; then
+		instances_set_install ok || true
 		notice_project_vars "$notice_mode"
-	elif [[ $check_failed -eq 1 ]]; then
-		EMPTY_LINE
-		ECHO_ERROR "The ${PROJECT_TYPE:-} site $DOMAIN_FULL was installed, but it answers with an error (see above). Fix the cause, then delete the site and create it again."
 	else
+		instances_set_install failed || true
 		EMPTY_LINE
-		ECHO_ERROR "The containers of $DOMAIN_FULL run, but installing the ${PROJECT_TYPE:-} site failed (see the errors above). Fix the cause, then delete the site and create it again."
+		if [[ $check_failed -eq 1 ]]; then
+			ECHO_ERROR "The ${PROJECT_TYPE:-} site $DOMAIN_FULL was installed, but it answers with an error (see above)."
+		else
+			ECHO_ERROR "The containers of $DOMAIN_FULL run, but installing the ${PROJECT_TYPE:-} site failed (see the errors above)."
+		fi
+		ECHO_INFO "Fix the cause, then run Retry install (3 Sites → the site → More, or the site page in the Web UI). It runs only the steps that did not finish."
 	fi
 
 	unset CREATE_COMPOSE_CMD CREATE_COMPOSE_DIR CREATE_ENV_FILE

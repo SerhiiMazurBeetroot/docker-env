@@ -69,6 +69,7 @@ function nextSnapshot(current, data) {
 						urls: hit.urls?.length ? hit.urls : item.urls,
 						guide: hit.guide || item.guide || "",
 						notice: hit.notice !== undefined ? hit.notice : item.notice,
+						installFailed: hit.installFailed !== undefined ? hit.installFailed : item.installFailed,
 						lastUsed: hit.lastUsed || item.lastUsed,
 					}
 				: item;

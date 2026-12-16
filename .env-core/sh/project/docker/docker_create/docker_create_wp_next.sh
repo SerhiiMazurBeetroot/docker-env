@@ -9,6 +9,5 @@ docker_create_wp_next_after() {
 		"$PROJECT_ROOT_DIR/wp-content/themes" \
 		"$PROJECT_ROOT_DIR/wp-content/plugins" \
 		"$PROJECT_ROOT_DIR/logs/wordpress"
-	wp_core_install
-	wp_site_empty
+	wp_install_once || return 1
 }

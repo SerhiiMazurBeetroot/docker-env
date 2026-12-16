@@ -40,6 +40,7 @@ function siteActions(project) {
 		add("start", `Start ${domain}`, "start run up", { action: "start" });
 	}
 	add("rebuild", `Rebuild ${domain}`, "rebuild build image", { action: "rebuild" });
+	if (project.installFailed && running) add("install", `Retry install of ${domain}`, "retry install finish create failed", { action: "install" });
 	if (running && !project.share?.url) add("share", `Share ${domain}`, "share link public tunnel", { action: "share" });
 	if (project.share?.url) add("unshare", `Stop sharing ${domain}`, "share unshare stop link", { action: "stop sharing" });
 	if (SNAPSHOT_TYPES.has(project.type) && (running || !projectHasDatabase(project))) {

@@ -1,7 +1,10 @@
-import assert from "node:assert/strict";
+	assert.equal(streamProjectAction("install", "a;rm -rf /").error.status, 400, "install is known; a hostile domain is refused");
+	assert.equal(streamProjectAction("explode", "shop").error.status, 404, "an unknown action is refused");import assert from "node:assert/strict";
 import test from "node:test";
 import { readDatabaseInfo } from "../lib/cli/database.js";
 import { readSiteVersions } from "../lib/cli/versions.js";
+import { streamProjectAction } from "../lib/cli/actions.js";
+import { readInstanceSites } from "../lib/listSnapshot.js";
 import { parseEnvValues, siteDumpDir } from "../lib/siteFiles.js";
 import { makeEnvDir, withEnv } from "./helpers.mjs";
 
@@ -9,6 +12,7 @@ const instances = JSON.stringify({
 	sites: [
 		{ domain_name: "blog", domain_full: "dev.blog.local", project_type: "wordpress", db_type: "MYSQL", db_name: "db", versions: { PHP_VERSION: "8.3", WP_VERSION: "7.0.4" } },
 		{ domain_name: "app", domain_full: "dev.app.local", project_type: "nextjs", db_type: "0", db_name: "db" },
+		{ domain_name: "shop", domain_full: "dev.shop.local", project_type: "laravel", db_type: "MYSQL", db_name: "db", install: "failed" },
 	],
 });
 
@@ -55,4 +59,17 @@ test("database info is read from disk, without the CLI", async (t) => {
 	const app = await readDatabaseInfo("app");
 	assert.equal(app.body.dbType, "");
 	assert.deepEqual(app.body.files, []);
+});
+
+test("a create whose install failed is marked for Retry install", (t) => {
+	const dir = makeEnvDir(t, { ".env-core/data/instances.json": instances });
+	withEnv(t, { ENV_DIR: dir, DOCKER_ENV_DIR: dir });
+
+	const failed = Object.fromEntries(readInstanceSites().map((row) => [row.domain, row.installFailed]));
+	assert.deepEqual(failed, { blog: false, app: false, shop: true });
+});
+
+test("install is a site action, and its guard still rejects shell input", () => {
+	assert.equal(streamProjectAction("install", "a;rm -rf /").error.status, 400, "install is known; a hostile domain is refused");
+	assert.equal(streamProjectAction("explode", "shop").error.status, 404, "an unknown action is refused");
 });

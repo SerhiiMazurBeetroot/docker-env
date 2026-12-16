@@ -6,10 +6,14 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # instances.json:
 # { "sites": [ { "port", "status", "domain_name", "domain_full",
 #                "db_name", "db_type", "project_type", "port_front",
-#                "versions": { "PHP_VERSION": "8.3", "WP_VERSION": "7.0.4", ... } } ] }
+#                "versions": { "PHP_VERSION": "8.3", "WP_VERSION": "7.0.4", ... },
+#                "create": { "SETUP_TYPE": "1", "EMPTY_CONTENT": "yes" },
+#                "install": "failed" } ] }
 # versions mirrors the version keys of the site's docker .env, so the Web UI can show
 # them without reading each site's files. docker-env writes it on create, adopt and
 # version change; instances_backfill_versions fills it in for older rows.
+# create keeps the create choices an install step needs and the .env does not; install is
+# there only while a create's install failed (Retry install, docker_retry_install.sh).
 
 _instances_field() {
 	case "$1" in
@@ -251,6 +255,63 @@ instances_set_status() {
 	_instances_write '
 		.sites |= map(if .domain_name == $val then .status = $st else . end)
 	' --arg val "$value" --arg st "$status"
+}
+
+# instances_set_install failed|ok [DOMAIN]: "install": "failed" while a create's install
+# step (or the check after it) failed, so both front ends offer Retry install. ok drops it.
+instances_set_install() {
+	local state="${1:-ok}"
+	local value="${2:-$DOMAIN_NAME}"
+
+	if [[ "$state" == "failed" ]]; then
+		_instances_write '
+			.sites |= map(if .domain_name == $val then .install = "failed" else . end)
+		' --arg val "$value"
+	else
+		_instances_write '
+			.sites |= map(if .domain_name == $val then del(.install) else . end)
+		' --arg val "$value"
+	fi
+}
+
+# "failed" while the site's install has to be retried, else nothing.
+instances_install_state() {
+	local value="${1:-$DOMAIN_NAME}"
+
+	instances_prepare || return 1
+	jq -r --arg val "$value" '
+		first(.sites[]? | select(.domain_name == $val) | .install // empty) // empty
+	' "$FILE_INSTANCES"
+}
+
+# The create choices an install step reads that the site's .env does not keep, so Retry
+# install repeats them: "create": { "SETUP_TYPE": "3", "EMPTY_CONTENT": "yes" }.
+INSTANCES_CREATE_KEYS=(SETUP_TYPE EMPTY_CONTENT)
+
+instances_set_create_choices() {
+	local value="${1:-$DOMAIN_NAME}" key json='{}'
+
+	for key in "${INSTANCES_CREATE_KEYS[@]}"; do
+		[[ -n "${!key:-}" ]] || continue
+		json=$(jq -c --arg k "$key" --arg v "${!key}" '. + {($k): $v}' <<<"$json")
+	done
+	_instances_write '
+		.sites |= map(if .domain_name == $val then .create = $c else . end)
+	' --arg val "$value" --argjson c "$json"
+}
+
+# Sets the saved create choices back as shell variables (nothing for older rows).
+instances_load_create_choices() {
+	local value="${1:-$DOMAIN_NAME}" key saved
+
+	instances_prepare || return 1
+	for key in "${INSTANCES_CREATE_KEYS[@]}"; do
+		saved=$(jq -r --arg val "$value" --arg k "$key" '
+			first(.sites[]? | select(.domain_name == $val) | .create[$k] // empty) // empty
+		' "$FILE_INSTANCES")
+		[[ -n "$saved" ]] && printf -v "$key" '%s' "$saved"
+	done
+	return 0
 }
 
 instances_set_field() {

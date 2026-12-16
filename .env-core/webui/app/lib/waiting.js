@@ -7,6 +7,7 @@ export function expectFromAction(action) {
 export function waitLabel(expect, action) {
 	if (action === "rebuild") return "rebuilding";
 	if (action === "create") return "creating";
+	if (action === "install") return "installing";
 	if (action === "delete") return "deleting";
 	if (action === "clone") return "cloning";
 	if (action === "export") return "exporting";

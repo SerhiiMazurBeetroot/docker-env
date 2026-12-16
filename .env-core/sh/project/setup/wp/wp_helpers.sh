@@ -141,3 +141,22 @@ wp_core_install() {
 
 	ECHO_SUCCESS "Done!"
 }
+
+wp_core_is_installed() {
+	docker exec -i "$DOCKER_CONTAINER_APP" wp core is-installed --allow-root >/dev/null 2>&1
+}
+
+# The install steps of a WordPress create (WordPress, Bedrock, WordPress + Next.js):
+# install core, then empty the default content when asked. Both only when WordPress is
+# not installed yet, so Retry install never installs over a site or deletes its content.
+wp_install_once() {
+	wait_for_wp_core || return 1
+
+	if wp_core_is_installed; then
+		ECHO_INFO "WordPress is installed already"
+		return 0
+	fi
+
+	wp_core_install || return 1
+	wp_site_empty || ECHO_WARN_YELLOW "Could not remove all of the default content"
+}

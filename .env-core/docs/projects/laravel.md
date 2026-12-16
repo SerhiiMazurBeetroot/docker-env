@@ -11,7 +11,7 @@ CLI: **2 New site → Laravel**.
 3. PHP version, Laravel version, and database name
 4. Confirm with `y`
 
-Nginx must be running. Create runs `composer create-project laravel/laravel` into `src/` after the containers start, installs Laravel Breeze (Blade) so `/login` exists, points Laravel at MariaDB, and runs migrations.
+Nginx must be running. Create runs `composer create-project laravel/laravel` into `src/` after the containers start, installs Laravel Breeze (Blade) so `/login` exists, points Laravel at MariaDB, and runs migrations. If one of these steps fails, the site is kept: fix the cause and run **Retry install** (see [Create failed after the containers started](../troubleshooting.md#create-failed-after-the-containers-started)).
 
 ## URLs
 

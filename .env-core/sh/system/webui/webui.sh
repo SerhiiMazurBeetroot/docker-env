@@ -35,6 +35,9 @@ webui_dispatch() {
 	rebuild)
 		webui_rebuild_project "${2:-}"
 		;;
+	install)
+		webui_install_project "${2:-}"
+		;;
 	bulk)
 		webui_bulk_projects "${2:-}" "${3:-}"
 		;;

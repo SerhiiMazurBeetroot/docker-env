@@ -8,7 +8,6 @@ docker_create_bedrock_after() {
 	wait_for_wp_core || return 1
 	wait_for_db
 	fix_permissions
-	wp_core_install
-	wp_site_empty
+	wp_install_once || return 1
 	docker_restart
 }

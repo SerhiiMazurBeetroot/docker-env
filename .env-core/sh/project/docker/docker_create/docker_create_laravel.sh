@@ -7,13 +7,46 @@ docker_create_laravel_after() {
 	install_laravel || return 1
 }
 
+# Every step after the app is made checks whether it is done already, so Retry install
+# (INSTALL_RETRY=1) runs only what a failed create left out. On a first create, an app
+# that is already there is left alone.
 install_laravel() {
 	local src="$PROJECT_ROOT_DIR/src"
 
 	if [[ -f "$src/artisan" ]]; then
-		ECHO_INFO "Laravel app already exists, skipping creation"
-		return 0
+		if [[ ${INSTALL_RETRY:-0} -ne 1 ]]; then
+			ECHO_INFO "Laravel app already exists, skipping creation"
+			return 0
+		fi
+		ECHO_INFO "Laravel app found, running the install steps that did not finish..."
+	else
+		laravel_create_app "$src" || return 1
 	fi
+
+	laravel_configure_env "$src/.env" || return 1
+	laravel_force_https "$src" || return 1
+	laravel_install_login "$src" || return 1
+
+	if [[ -d "$src/storage" ]]; then
+		chmod -R a+rwX "$src/storage" "$src/bootstrap/cache" || true
+	fi
+
+	wait_for_db || return 1
+
+	# Safe to repeat: runs only the migrations that have not run.
+	if ! docker exec -u "$(id -u):$(id -g)" "$DOCKER_CONTAINER_APP" php artisan migrate --force; then
+		ECHO_ERROR "Laravel migrate failed"
+		return 1
+	fi
+
+	laravel_seed_user || return 1
+
+	ECHO_SUCCESS "Laravel app ready in $src"
+}
+
+# composer create-project into an empty src/ (what a failed attempt left is removed).
+laravel_create_app() {
+	local src="$1"
 
 	ECHO_INFO "Creating Laravel app..."
 	mkdir -p "$src"
@@ -39,25 +72,6 @@ install_laravel() {
 		ECHO_ERROR "Laravel install did not create src/artisan"
 		return 1
 	fi
-
-	laravel_configure_env "$src/.env" || return 1
-	laravel_force_https "$src" || return 1
-	laravel_install_login "$src" || return 1
-
-	if [[ -d "$src/storage" ]]; then
-		chmod -R a+rwX "$src/storage" "$src/bootstrap/cache" || true
-	fi
-
-	wait_for_db || return 1
-
-	if ! docker exec -u "$(id -u):$(id -g)" "$DOCKER_CONTAINER_APP" php artisan migrate --force; then
-		ECHO_ERROR "Laravel migrate failed"
-		return 1
-	fi
-
-	laravel_seed_user || return 1
-
-	ECHO_SUCCESS "Laravel app created in $src"
 }
 
 laravel_force_https() {
@@ -97,30 +111,40 @@ laravel_force_https() {
 	mv "$tmp" "$file"
 }
 
+# Breeze (the /login pages) and the front-end build. Each part is skipped when it is
+# done already, so a retry picks up where a failed create stopped.
 laravel_install_login() {
 	local src="$1"
-	local uid gid
+	local uid gid installed=0
 
 	uid="$(id -u)"
 	gid="$(id -g)"
 
-	ECHO_INFO "Installing Laravel Breeze login..."
-
-	if ! docker run --rm \
-		-u "${uid}:${gid}" \
-		-e COMPOSER_HOME=/tmp/composer \
-		-v "$src":/app \
-		-w /app \
-		composer:2 \
-		composer require laravel/breeze --dev --no-interaction; then
-		ECHO_ERROR "composer require laravel/breeze failed"
-		return 1
+	if [[ ! -d "$src/vendor/laravel/breeze" ]]; then
+		ECHO_INFO "Installing Laravel Breeze login..."
+		if ! docker run --rm \
+			-u "${uid}:${gid}" \
+			-e COMPOSER_HOME=/tmp/composer \
+			-v "$src":/app \
+			-w /app \
+			composer:2 \
+			composer require laravel/breeze --dev --no-interaction; then
+			ECHO_ERROR "composer require laravel/breeze failed"
+			return 1
+		fi
 	fi
 
-	if ! docker exec -u "${uid}:${gid}" "$DOCKER_CONTAINER_APP" \
-		php artisan breeze:install blade --no-interaction; then
-		ECHO_ERROR "php artisan breeze:install failed"
-		return 1
+	if [[ ! -f "$src/resources/views/auth/login.blade.php" ]]; then
+		if ! docker exec -u "${uid}:${gid}" "$DOCKER_CONTAINER_APP" \
+			php artisan breeze:install blade --no-interaction; then
+			ECHO_ERROR "php artisan breeze:install failed"
+			return 1
+		fi
+		installed=1
+	fi
+
+	if [[ $installed -eq 0 && -f "$src/public/build/manifest.json" ]]; then
+		return 0
 	fi
 
 	if ! docker run --rm \

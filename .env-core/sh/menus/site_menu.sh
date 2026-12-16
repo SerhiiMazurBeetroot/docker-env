@@ -200,7 +200,7 @@ site_open() {
 
 site_more_menu() {
 	while true; do
-		local status mark action
+		local status mark action retry=0
 		status=$(instances_get status || true)
 
 		if [[ "$status" == "inactive" ]]; then
@@ -208,6 +208,8 @@ site_more_menu() {
 		else
 			mark="Mark inactive"
 		fi
+		# Only while a create's install failed (docker_retry_install.sh).
+		docker_retry_install_available && retry=1
 
 		EMPTY_LINE
 		ECHO_CYAN "==== ${DOMAIN_NAME} · More ===="
@@ -222,6 +224,9 @@ site_more_menu() {
 		ECHO_GREEN "[8] Share link"
 		ECHO_GREEN "[9] Export site (one file)"
 		ECHO_RED "[10] Remove site"
+		if [[ $retry -eq 1 ]]; then
+			ECHO_YELLOW "[11] Retry install (the create did not finish)"
+		fi
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -260,6 +265,13 @@ site_more_menu() {
 		10)
 			if site_remove; then
 				return 0
+			fi
+			;;
+		11)
+			if [[ $retry -eq 1 ]]; then
+				docker_retry_install
+			else
+				ECHO_WARN_RED "Wrong option"
 			fi
 			;;
 		*)

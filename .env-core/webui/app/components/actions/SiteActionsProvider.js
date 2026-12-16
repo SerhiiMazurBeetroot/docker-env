@@ -340,7 +340,7 @@ export function SiteActionsProvider({ children }) {
 
 	// The command palette's site actions ("restart wp-test"), run as the buttons would.
 	function runFromPalette({ action, domain }) {
-		if (["start", "stop", "restart", "rebuild"].includes(action)) return runAction(action, domain);
+		if (["start", "stop", "restart", "rebuild", "install"].includes(action)) return runAction(action, domain);
 		if (action === "share") return runShare("start", domain);
 		if (action === "stop sharing") return runShare("stop", domain);
 		if (action === "snapshot") return runSnapshot("create", domain, { name: "" });
