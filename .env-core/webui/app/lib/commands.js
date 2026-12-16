@@ -62,7 +62,7 @@ export function buildCommands({ projects = [], features = {} } = {}) {
 			title: `Settings · ${section.label}`,
 			hint: section.hint,
 			href: settingsHref(section.id),
-			keywords: "settings preferences",
+			keywords: `settings preferences ${section.keywords || ""}`.trim(),
 			group: "Settings",
 		});
 	}

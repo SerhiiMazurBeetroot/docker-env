@@ -56,6 +56,8 @@ test("typed words find the command", () => {
 	assert.equal(first("snapshot php-test"), "run:snapshot:php-test");
 	assert.equal(first("settings alerts"), "settings:alerts");
 	assert.equal(first("alerts"), "settings:alerts");
+	assert.equal(first("git access"), "settings:git", "an old section name still finds it");
+	assert.equal(first("settings logs"), "settings:console");
 	assert.equal(first("wp-test"), "site:wp-test", "the site itself before its tabs and actions");
 	assert.equal(first("wp-test db"), "tab:database:wp-test", "keywords count");
 	assert.equal(first("system"), "page:system");

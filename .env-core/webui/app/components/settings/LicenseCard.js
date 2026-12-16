@@ -94,8 +94,7 @@ export default function LicenseCard() {
 	return (
 		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
 			<div className="border-b border-line px-4 py-3">
-				<p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">License</p>
-				<p className="m-0 mt-0.5 text-xs text-muted">
+				<p className="m-0 text-xs text-muted">
 					A PRO license turns on the PRO plugin&apos;s features. It is checked on this computer; nothing is sent anywhere.{" "}
 					<Link href="/docs/pro" className="text-accent underline underline-offset-2 hover:opacity-90">
 						About PRO

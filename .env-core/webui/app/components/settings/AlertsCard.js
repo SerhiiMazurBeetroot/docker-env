@@ -43,7 +43,6 @@ export default function AlertsCard() {
 
 	return (
 		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
-			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Crash alerts</div>
 			<div className="flex min-h-[3.25rem] items-start justify-between gap-3 border-b border-line px-4 py-3.5 text-sm font-medium">
 				<span className="min-w-0 flex-1">
 					Browser notifications

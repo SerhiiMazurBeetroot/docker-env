@@ -74,7 +74,7 @@ function ShareDialog({ project, onClose, onShare }) {
 				<p className="m-0 rounded-xl border border-line bg-fg/[0.04] p-3 text-[13px] text-fg/90">
 					Share links are off. They send the site&apos;s traffic through Cloudflare, so they need turning on first in{" "}
 					<Link href="/settings/sharing" className="text-accent underline underline-offset-2">
-						Settings → Sharing
+						Settings → Share links
 					</Link>
 					.
 				</p>

@@ -1,4 +1,4 @@
-// GitHub and GitLab tokens for the site page's Git tab (Settings → Git access). They live
+// GitHub and GitLab tokens for the site page's Git tab (Settings → Git accounts). They live
 // in .env-core/data/settings.log as TOKEN_GITHUB and TOKEN_GITLAB, where the terminal's
 // Git menu (site menu → More → Git → Repo access) saves them too, and the shell reads them
 // (sh/system/webui/webui_git.sh). A token is written here and never sent back to the page:

@@ -56,10 +56,6 @@ export default function DiagnosticsCard() {
 
 	return (
 		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
-			<div className="flex items-center gap-2 border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-				<BugIcon />
-				Diagnostics
-			</div>
 			<div className="space-y-4 px-4 py-4">
 				<div>
 					<p className="m-0 text-sm font-semibold text-fg">Diagnostic log</p>
@@ -92,16 +88,6 @@ export default function DiagnosticsCard() {
 				</button>
 			</div>
 		</section>
-	);
-}
-
-function BugIcon() {
-	return (
-		<svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M9 9V8a3 3 0 0 1 6 0v1" />
-			<path d="M8 9h8a6 6 0 0 1 1 3v3a5 5 0 0 1-10 0v-3a6 6 0 0 1 1-3" />
-			<path d="M3 13h4M17 13h4M12 20v-6" />
-		</svg>
 	);
 }
 

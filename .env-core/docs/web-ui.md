@@ -12,7 +12,7 @@ The dashboard asks for a token on `/login`.
 2. Copy the `WEBUI_TOKEN` value
 3. Paste it on the login page
 
-The token is created the first time that menu item runs, or the first time the Web UI starts. It is also written into `.env-core/system/nginx/.env` so the container can read it. Sign out from **Settings → Access**.
+The token is created the first time that menu item runs, or the first time the Web UI starts. It is also written into `.env-core/system/nginx/.env` so the container can read it. Sign out from **Settings → Web UI sign-in**.
 
 With no token set, the dashboard refuses every page and API call (the API answers `503`). The Web UI container controls Docker, so it never runs open. Create the token from the menu above, then restart the Web UI.
 
@@ -41,9 +41,10 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - Take snapshots of a site (files and database) and restore them from the site page's **Snapshots** tab
 - Fetch, pull and push a site's Git repository (GitHub, GitLab) from the site page's **Git** tab
 - Export a site into one file (files, database, versions) and import it on another computer
-- Share a running site through a temporary public https link, to show a client or receive webhooks (off until turned on in **Settings → Sharing**)
+- Share a running site through a temporary public https link, to show a client or receive webhooks (off until turned on in **Settings → Share links**)
 - Get an alert when a site's container crashes (see [Crash alerts](#crash-alerts))
 - Check this computer's setup, docker-env's own services, Docker and docker-env's storage on **System** (see [System page](#system-page))
+- Change how the Web UI looks and behaves, its tokens and updates on **Settings** (see [Settings page](#settings-page))
 - Developers (`ENV_MODE=development`): add a PRO license in **Settings → License** (see [PRO](pro.md)); with the PRO plugin, its sections show in Settings and on site pages, marked **PRO**
 - See when a stopped site was last used: its card says "used 3 weeks ago", in amber once it has gone unused for 30 days, and the site page has a **Last used** row in **At a glance** on its Overview. **Status → More → Unused** lists those sites, to find ones to delete or export. "Used" means started or stopped, from the terminal or the Web UI, or seen running by the Web UI (checked every 10 minutes while a page is open). The times are kept in `.env-core/data/last-used/`, one empty file per site. A site made before docker-env kept this gets an estimate once, from when its files last changed; the tooltip says so until the site is next started or stopped.
 - Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy or crashed, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
@@ -78,7 +79,7 @@ Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database*
 
 On the other tabs, a bar under the tabs shows the latest task and whether it worked. **View log** opens it in Activity. Back up, restore and search & replace need the site to be running. Each new backup keeps the newest 5 backups in the folder (set `BACKUP_KEEP` to change it) and removes older ones. Only files named like a backup (`dump-<db>-<date>.sql`) count: uploads, terminal exports with a name of their own such as `db.sql`, and anything else in the folder are never removed.
 
-The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
+The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console and logs → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
 
 ### One-click WP Admin
 
@@ -130,7 +131,7 @@ The **Git** tab on a site page shows the site's repository: the branch and its u
 
 Commits are made in your editor or a terminal, as before. Progress shows in the console.
 
-For `github.com` and `gitlab.com` a saved token is used. Save it in **Settings → Git access**: paste a GitHub or GitLab token and click **Save**. It is checked with GitHub or GitLab first (a token they refuse is not saved), then kept as `TOKEN_GITHUB` or `TOKEN_GITLAB` in `.env-core/data/settings.log`, readable by you only. The page never shows a saved token again, only its last four characters; **Replace** and **Remove** change it. GitHub needs a fine-grained token with *Contents: Read and write* on the repositories (or a classic one with `repo`); GitLab needs `read_repository` and `write_repository`. The terminal uses the same tokens (**3 Sites → pick the site → More → 3 Git → 5 Repo access**). The Web UI runs in a container without your SSH keys, so a remote like `git@github.com:owner/repo.git` is reached over HTTPS with that token, for that one command: the repository's settings are not changed. The token goes through git's askpass, never into a URL or `.git/config`. Without a token, **Push** is off for GitHub and GitLab (they never take a push without signing in), Fetch and Pull work only for public repositories, and an SSH remote can not be used from the Web UI; the tab says how to fix it. Other hosts get no token: an HTTPS remote that needs no sign-in works, others need a terminal.
+For `github.com` and `gitlab.com` a saved token is used. Save it in **Settings → Git accounts**: paste a GitHub or GitLab token and click **Save**. It is checked with GitHub or GitLab first (a token they refuse is not saved), then kept as `TOKEN_GITHUB` or `TOKEN_GITLAB` in `.env-core/data/settings.log`, readable by you only. The page never shows a saved token again, only its last four characters; **Replace** and **Remove** change it. GitHub needs a fine-grained token with *Contents: Read and write* on the repositories (or a classic one with `repo`); GitLab needs `read_repository` and `write_repository`. The terminal uses the same tokens (**3 Sites → pick the site → More → 3 Git → 5 Repo access**). The Web UI runs in a container without your SSH keys, so a remote like `git@github.com:owner/repo.git` is reached over HTTPS with that token, for that one command: the repository's settings are not changed. The token goes through git's askpass, never into a URL or `.git/config`. Without a token, **Push** is off for GitHub and GitLab (they never take a push without signing in), Fetch and Pull work only for public repositories, and an SSH remote can not be used from the Web UI; the tab says how to fix it. Other hosts get no token: an HTTPS remote that needs no sign-in works, others need a terminal.
 
 ### Export and import a site
 
@@ -146,10 +147,10 @@ In the terminal: **3 Sites → pick the site → More → 9 Export site** saves 
 
 **Share** on a running site's page gives it a temporary public address such as `https://quiet-river-12.trycloudflare.com`: to show work to a client on their own device, or to test webhooks (payments, forms, Git hosting) that need to reach the site from the internet.
 
-It is off until you turn on **Settings → Sharing**, because it sends the site's traffic through a third party. It runs a [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/): no Cloudflare account and no sign-in, a random address each time. While a site is shared:
+It is off until you turn on **Settings → Share links**, because it sends the site's traffic through a third party. It runs a [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/): no Cloudflare account and no sign-in, a random address each time. While a site is shared:
 
 - **anyone with the link can open the site**, including its admin sign-in page. Share sites with test data, not with real customer data;
-- the site page shows the link with **Copy**, **Open** and **Stop sharing**, and its dashboard card has a **Shared** badge. **Settings → Sharing** lists every shared site;
+- the site page shows the link with **Copy**, **Open** and **Stop sharing**, and its dashboard card has a **Shared** badge. **Settings → Share links** lists every shared site;
 - WordPress and Bedrock sites get a small must-use plugin, `docker-env-share.php`, so pages opened through the link use it in their links, saved post content included. Visits to `https://dev.<name>.local` are not changed, and the database is not touched. The plugin is removed when sharing stops. Other site types answer at the link, but links they build from their own address (for example Directus's `PUBLIC_URL`) still point to the local one;
 - only the site itself is shared, not phpMyAdmin, Mailpit or other tools.
 
@@ -174,6 +175,15 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 - **Services**: Nginx, Dozzle and the Web UI, one row each, with their state, how long they have been up, CPU, memory and the ports they publish. **Logs** follows a service's log in the console, the arrow opens it in Dozzle. Nginx and Dozzle have **Restart** and **Start / Stop**; Nginx's **⋯** has **Rebuild** (recreates nginx, mkcert and Dozzle, as in the terminal) and **Clear logs…**. **Reset SSL** is only in the terminal (**System → Nginx proxy**): it asks for your password and stops the Web UI. The Web UI is restarted from the terminal too (**System → Web UI**).
 - **Docker**: Docker's version, the CPUs and memory it has, how many containers exist and run, and the disk it uses for images, volumes, build cache and containers, with how much is reclaimable. Cleaning up is left to you (`docker system prune`), because it affects all of Docker, not only docker-env.
 - **docker-env storage**: the size of database backups and snapshots (with the site that takes the most, linked to its tab), exports and the Nginx logs. **Clear…** on the logs empties them. Docker and storage are read when the page opens and once a minute.
+
+### Settings page
+
+**Settings** in the sidebar groups its sections. Each section has its own address, `/settings/<id>`, and ⌘K finds it by name (old names such as `git access`, `sharing` or `logs` still work).
+
+- **This browser** (saved in this browser only; another browser or computer has its own): **Appearance** (theme, card layout), **Console and logs** (when the console opens and scrolls, how container logs look) and **Alerts** (browser notifications for crashes).
+- **Access**: **Web UI sign-in** (where the sign-in token comes from, and **Sign out**), **Git accounts** (GitHub and GitLab tokens for the Git tab) and **Share links** (turn public links on, see every shared site).
+- **Data and privacy**: **Usage statistics** (the anonymous daily report) and **Diagnostics** (saved errors for a bug report).
+- **docker-env**: **Updates** (this copy's version, and updating it) and, in development mode, **License**.
 
 ### Crash alerts
 

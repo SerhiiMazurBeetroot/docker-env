@@ -13,7 +13,7 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # backend) when only that one has .git.
 #
 # The Web UI container has no SSH keys. For github.com and gitlab.com the saved token
-# (TOKEN_GITHUB / TOKEN_GITLAB: Web UI Settings → Git access, or site menu → More → Git →
+# (TOKEN_GITHUB / TOKEN_GITLAB: Web UI Settings → Git accounts, or site menu → More → Git →
 # Repo access in the terminal) is used over HTTPS,
 # and an SSH remote (git@github.com:...) is read as its HTTPS address for that one
 # command: the repository's own config is not changed. Other hosts get no token.
@@ -153,7 +153,7 @@ webui_git_remote_run() {
 		case "$provider" in
 		github | gitlab)
 			ECHO_ERROR "${remote} uses SSH (${url}) and the Web UI has no SSH keys."
-			ECHO_INFO "Save a ${name} token in Settings → Git access (or the terminal: site menu → More → Git → Repo access): it is then used over HTTPS."
+			ECHO_INFO "Save a ${name} token in Settings → Git accounts (or the terminal: site menu → More → Git → Repo access): it is then used over HTTPS."
 			;;
 		*)
 			ECHO_ERROR "${remote} uses SSH (${url}) and the Web UI has no SSH keys: use a terminal for ${WEBUI_GIT_HOST:-this host}."
@@ -166,7 +166,7 @@ webui_git_remote_run() {
 	if [[ "${1:-}" == "push" && "$provider" != "other" ]]; then
 		WEBUI_GIT_EXPLAINED=1
 		ECHO_ERROR "Pushing to ${name} needs a token, and none is saved."
-		ECHO_INFO "Save one in Settings → Git access (or the terminal: site menu → More → Git → Repo access)."
+		ECHO_INFO "Save one in Settings → Git accounts (or the terminal: site menu → More → Git → Repo access)."
 		return 1
 	fi
 
@@ -175,7 +175,7 @@ webui_git_remote_run() {
 		if [[ "$provider" != "other" ]]; then
 			WEBUI_GIT_EXPLAINED=1
 			ECHO_ERROR "${name} refused without a token: a private repository needs one."
-			ECHO_INFO "Save one in Settings → Git access (or the terminal: site menu → More → Git → Repo access)."
+			ECHO_INFO "Save one in Settings → Git accounts (or the terminal: site menu → More → Git → Repo access)."
 		fi
 		return 1
 	fi

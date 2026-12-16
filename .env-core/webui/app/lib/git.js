@@ -32,7 +32,7 @@ export function gitBlocked(info, action) {
 	if (info.protocol === "ssh" && !info.tokenSaved) return sshHint(info);
 	if (action === "fetch") return "";
 	if (action === "push" && PROVIDERS[info.provider] && !info.tokenSaved) {
-		return `Pushing to ${PROVIDERS[info.provider]} needs a token: save one in Settings → Git access`;
+		return `Pushing to ${PROVIDERS[info.provider]} needs a token: save one in Settings → Git accounts`;
 	}
 	if (info.detached) return "No branch is checked out";
 	if (action === "pull") {
@@ -44,7 +44,7 @@ export function gitBlocked(info, action) {
 
 export function sshHint(info) {
 	if (PROVIDERS[info?.provider]) {
-		return `The remote uses SSH and the Web UI has no SSH keys. Save a ${PROVIDERS[info.provider]} token in Settings → Git access and it pushes and pulls over HTTPS with it.`;
+		return `The remote uses SSH and the Web UI has no SSH keys. Save a ${PROVIDERS[info.provider]} token in Settings → Git accounts and it pushes and pulls over HTTPS with it.`;
 	}
 	return `The remote uses SSH on ${info?.host || "its host"} and the Web UI has no SSH keys: use a terminal for this one.`;
 }

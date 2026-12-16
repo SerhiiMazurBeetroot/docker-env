@@ -203,3 +203,125 @@ export function IconLayers({ className = "h-4 w-4" }) {
 		</svg>
 	);
 }
+
+// Settings sections (SettingsPage).
+function strokeIcon(className, children) {
+	return (
+		<svg
+			viewBox="0 0 16 16"
+			className={className}
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.5"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			aria-hidden
+		>
+			{children}
+		</svg>
+	);
+}
+
+export function IconPalette({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<path d="M8 2.5a5.5 5.5 0 0 0 0 11c.9 0 1.3-.6 1.1-1.3-.3-.9.3-1.7 1.2-1.7h1.4a1.8 1.8 0 0 0 1.8-1.8A5.9 5.9 0 0 0 8 2.5z" />
+			<circle cx="5.3" cy="7.2" r=".6" fill="currentColor" />
+			<circle cx="7.6" cy="5" r=".6" fill="currentColor" />
+			<circle cx="10.4" cy="5.8" r=".6" fill="currentColor" />
+		</>,
+	);
+}
+
+export function IconTerminal({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<rect x="2" y="3" width="12" height="10" rx="1.6" />
+			<path d="m4.8 6.3 2 1.7-2 1.7M8.6 10h2.6" />
+		</>,
+	);
+}
+
+export function IconBell({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<path d="M4.2 10.8V7.3a3.8 3.8 0 0 1 7.6 0v3.5l1 1.2H3.2z" />
+			<path d="M6.7 13.3a1.4 1.4 0 0 0 2.6 0" />
+		</>,
+	);
+}
+
+export function IconKey({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<circle cx="5.3" cy="10.7" r="2.6" />
+			<path d="m7.2 8.8 5.6-5.6M10.8 5.2l1.6 1.6M9.4 6.6l1.2 1.2" />
+		</>,
+	);
+}
+
+export function IconBranch({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<circle cx="4.5" cy="3.8" r="1.5" />
+			<circle cx="4.5" cy="12.2" r="1.5" />
+			<circle cx="11.5" cy="5.3" r="1.5" />
+			<path d="M4.5 5.3v5.4M11.5 6.8c0 2.4-2.2 3-5.6 4.4" />
+		</>,
+	);
+}
+
+export function IconLink({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2-2a2.6 2.6 0 0 0-3.7-3.7l-.8.8" />
+			<path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0l-2 2a2.6 2.6 0 0 0 3.7 3.7l.8-.8" />
+		</>,
+	);
+}
+
+export function IconChart({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<path d="M2.8 13.2h10.4" />
+			<path d="M4.6 10.8V8M8 10.8V4.6M11.4 10.8V6.6" />
+		</>,
+	);
+}
+
+export function IconBug({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<rect x="5" y="5.2" width="6" height="7.6" rx="3" />
+			<path d="M6.2 5.2a1.8 1.8 0 0 1 3.6 0M8 8v4.8M5 8.4H2.8M13.2 8.4H11M5.3 11.2l-1.8 1.4M10.7 11.2l1.8 1.4M5.3 6.2 3.6 4.8M10.7 6.2l1.7-1.4" />
+		</>,
+	);
+}
+
+export function IconRefreshArrow({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<path d="M13 8a5 5 0 0 1-8.9 3.1M3 8a5 5 0 0 1 8.9-3.1" />
+			<path d="M12.2 2.4v2.7H9.5M3.8 13.6v-2.7h2.7" />
+		</>,
+	);
+}
+
+export function IconBadge({ className = "h-4 w-4" }) {
+	return strokeIcon(
+		className,
+		<>
+			<circle cx="8" cy="6.5" r="3.8" />
+			<path d="m5.8 9.6-.9 4 3.1-1.6 3.1 1.6-.9-4" />
+		</>,
+	);
+}

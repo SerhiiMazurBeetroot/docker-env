@@ -24,7 +24,7 @@ const PROVIDERS = [
 ];
 
 /*
- * Settings → Git access: the GitHub and GitLab tokens the site page's Git tab pushes and
+ * Settings → Git accounts: the GitHub and GitLab tokens the site page's Git tab pushes and
  * pulls with (also over SSH remotes, as HTTPS). A token is checked with the provider, then
  * saved in settings.log, where the terminal's Git menu keeps it too. It is never shown
  * again: only whether one is saved and its last four characters.
@@ -53,8 +53,7 @@ export default function GitAccessCard() {
 	return (
 		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
 			<div className="border-b border-line px-4 py-3">
-				<p className="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">Git access</p>
-				<p className="m-0 mt-0.5 text-xs text-muted">
+				<p className="m-0 text-xs text-muted">
 					Tokens the site page&apos;s{" "}
 					<Link href="/docs/web-ui#git" className="text-accent underline underline-offset-2 hover:opacity-90">
 						Git tab

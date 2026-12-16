@@ -383,7 +383,7 @@ site_share_menu() {
 	ECHO_TEXT "It runs a Cloudflare quick tunnel: no account, but the site's traffic goes through Cloudflare,"
 	ECHO_TEXT "and anyone with the link can open the site until you stop sharing or stop the site."
 	if ! share_enabled; then
-		yn=$(GET_USER_INPUT "question" "Share links are off. Turn them on (also in Web UI Settings → Sharing)?" "n")
+		yn=$(GET_USER_INPUT "question" "Share links are off. Turn them on (also in Web UI Settings → Share links)?" "n")
 		[[ "$yn" =~ ^[Yy] ]] || return 0
 		mkdir -p "$DIR_DATA" && printf '{\n  "enabled": true\n}\n' >"$(share_settings_file)"
 	fi

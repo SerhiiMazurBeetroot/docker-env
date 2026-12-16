@@ -15,7 +15,7 @@ export function streamShareAction(domain, action, signal) {
 	if (!siteRow(domain)) return { error: { status: 404, body: { ok: false, error: "Unknown project" } } };
 	// Stop always works, so a link can be closed after the setting is turned off.
 	if (action === "start" && !shareEnabled()) {
-		return { error: { status: 403, body: { ok: false, error: "Share links are off. Turn them on in Settings → Sharing." } } };
+		return { error: { status: 403, body: { ok: false, error: "Share links are off. Turn them on in Settings → Share links." } } };
 	}
 	return streamLockedCli(["share", action, domain], `domain:${domain}`, signal, {
 		domain,

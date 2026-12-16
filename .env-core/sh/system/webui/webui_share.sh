@@ -14,7 +14,7 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # Anyone with the link can open the site while it runs. It stops with Stop sharing, and
 # when the site stops or is deleted.
 #
-# Off until turned on in Settings → Sharing (data/share.json {"enabled": true}): it sends
+# Off until turned on in Settings → Share links (data/share.json {"enabled": true}): it sends
 # the site's traffic through a third party.
 #
 # WordPress keeps its own address in its links, so a WordPress or Bedrock site gets a small
@@ -137,7 +137,7 @@ share_start_selected() {
 	local domain="$DOMAIN_NAME" full container upstream name port url i
 
 	if ! share_enabled; then
-		ECHO_ERROR "Share links are off. Turn them on in Settings → Sharing first."
+		ECHO_ERROR "Share links are off. Turn them on in Settings → Share links first."
 		return 1
 	fi
 	full=$(instances_get domain_full "$domain" 2>/dev/null || true)

@@ -1,22 +1,37 @@
-// Settings sections, in menu order. Each one is its own page at /settings/<id>;
-// /settings itself opens the first one.
-export const SETTINGS_SECTIONS = [
-	{ id: "appearance", label: "Appearance", hint: "Theme and how dense the dashboard is." },
-	{ id: "console", label: "Console", hint: "When the console panel opens and scrolls." },
-	{ id: "logs", label: "Logs", hint: "How container logs look." },
-	{ id: "diagnostics", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
-	{ id: "alerts", label: "Alerts", hint: "When a site's container stops on its own." },
-	{ id: "sharing", label: "Sharing", hint: "Temporary public links to your sites." },
-	{ id: "git", label: "Git access", hint: "GitHub and GitLab tokens for pushing and pulling." },
-	{ id: "usage", label: "Usage statistics", hint: "The anonymous daily report." },
-	// Developer-only for now: listed only while the "pro" WIP feature is on (ENV_MODE=development).
-	{ id: "license", label: "License", hint: "Your PRO license, and the PRO plugin.", feature: "pro" },
-	{ id: "updates", label: "Updates", hint: "This copy's docker-env version, and updating it." },
-	{ id: "access", label: "Access", hint: "Sign-in token and signing out." },
+// Settings sections, in menu order, under their group. `keywords` lets the ⌘K palette find
+// a section by an older or looser name. Each one is its own page at
+// /settings/<id>; /settings itself opens the first one. Ids stay as they were when a
+// section is renamed, so links from docs and bookmarks keep working.
+export const SETTINGS_GROUPS = [
+	{ id: "browser", label: "This browser", note: "Saved in this browser only: another browser or computer has its own." },
+	{ id: "access", label: "Access" },
+	{ id: "data", label: "Data and privacy" },
+	{ id: "docker-env", label: "docker-env" },
 ];
+
+export const SETTINGS_SECTIONS = [
+	{ id: "appearance", group: "browser", label: "Appearance", hint: "Theme and how dense the dashboard is." },
+	{ id: "console", group: "browser", label: "Console and logs", keywords: "log logs container output autoscroll", hint: "When the console opens and scrolls, and how container logs look." },
+	{ id: "alerts", group: "browser", label: "Alerts", hint: "When a site's container stops on its own." },
+	{ id: "access", group: "access", label: "Web UI sign-in", keywords: "access token sign out logout", hint: "The token that signs you in to the Web UI, and signing out." },
+	{ id: "git", group: "access", label: "Git accounts", keywords: "git access token github gitlab", hint: "GitHub and GitLab tokens for pushing and pulling." },
+	{ id: "sharing", group: "access", label: "Share links", keywords: "sharing share tunnel public link", hint: "Temporary public links to your sites." },
+	{ id: "usage", group: "data", label: "Usage statistics", hint: "The anonymous daily report." },
+	{ id: "diagnostics", group: "data", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
+	{ id: "updates", group: "docker-env", label: "Updates", hint: "This copy's docker-env version, and updating it." },
+	// Developer-only for now: listed only while the "pro" WIP feature is on (ENV_MODE=development).
+	{ id: "license", group: "docker-env", label: "License", hint: "Your PRO license, and the PRO plugin.", feature: "pro" },
+];
+
+// Old section ids that now open another section: Logs joined Console.
+const ALIASES = { logs: "console" };
 
 export function settingsHref(id) {
 	return `/settings/${id}`;
+}
+
+export function settingsGroup(id) {
+	return SETTINGS_GROUPS.find((group) => group.id === id) || null;
 }
 
 // The section for a /settings/<id> path (segments after /settings), or null when there is no such page.
@@ -25,5 +40,6 @@ export function settingsSection(segments) {
 	const parts = Array.isArray(segments) ? segments : segments ? [segments] : [];
 	if (parts.length === 0) return SETTINGS_SECTIONS[0];
 	if (parts.length > 1) return null;
-	return SETTINGS_SECTIONS.find((item) => item.id === parts[0]) || null;
+	const id = Object.hasOwn(ALIASES, parts[0]) ? ALIASES[parts[0]] : parts[0];
+	return SETTINGS_SECTIONS.find((item) => item.id === id) || null;
 }
