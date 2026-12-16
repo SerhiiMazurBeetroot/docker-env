@@ -39,17 +39,18 @@ export function Panel({ title, hint = "", action = null, children }) {
 }
 
 // A label, its value (with an optional note under it) and an action at the end of the row.
+// It wraps by the panel's width, not the window's: a panel in a narrow column (the site page
+// at tablet width, a phone) puts the value, then the action, on lines of their own. Baseline
+// alignment keeps the label beside the first line of a value that wraps.
 export function Row({ label, note = "", warn = false, action = null, last = false, children }) {
 	return (
-		<div
-			className={`grid grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 text-sm sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] ${last ? "" : "border-b border-line"}`}
-		>
-			<dt className="text-muted">{label}</dt>
-			<dd className="m-0 min-w-0">
+		<div className={`flex flex-wrap items-baseline gap-x-4 gap-y-1.5 px-4 py-3 text-sm ${last ? "" : "border-b border-line"}`}>
+			<dt className="w-[7.5rem] shrink-0 text-muted">{label}</dt>
+			<dd className="m-0 min-w-0 flex-[1_1_12rem]">
 				{children}
 				{note ? <p className={`m-0 mt-1 text-xs ${warn ? "text-warn" : "text-muted"}`}>{note}</p> : null}
 			</dd>
-			{action ? <div className="flex items-center gap-2 sm:justify-end">{action}</div> : null}
+			{action ? <div className="ml-auto flex items-center gap-2">{action}</div> : null}
 		</div>
 	);
 }

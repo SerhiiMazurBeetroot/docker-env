@@ -15,7 +15,7 @@ export default function SectionMenu({ label, items, current }) {
 	return (
 		<nav
 			aria-label={label}
-			className="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4 pb-2 [scrollbar-width:none] md:sticky md:top-6 md:mx-0 md:mb-0 md:flex-col md:overflow-visible md:border-b-0 md:px-0 md:pb-0"
+			className="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4 pb-2 [scrollbar-width:none] lg:sticky lg:top-6 lg:mx-0 lg:mb-0 lg:flex-col lg:overflow-visible lg:border-b-0 lg:px-0 lg:pb-0"
 		>
 			{items.map((item) => {
 				const active = item.id === current;
@@ -48,7 +48,7 @@ export default function SectionMenu({ label, items, current }) {
 // The menu and the section beside it from `md` up; stacked on phones.
 export function SectionLayout({ menu, children }) {
 	return (
-		<div className="md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:items-start md:gap-8">
+		<div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start md:gap-8">
 			{menu}
 			<div className="min-w-0">{children}</div>
 		</div>
