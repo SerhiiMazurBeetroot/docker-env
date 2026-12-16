@@ -11,7 +11,6 @@ export function sitePath(domain, tab = "") {
 const PAGES = [
 	{ id: "page:sites", title: "Sites", hint: "All sites", href: "/", keywords: "home dashboard projects" },
 	{ id: "page:system", title: "System", hint: "Shared services", href: "/?view=system", keywords: "nginx dozzle services" },
-	{ id: "page:activity", title: "Activity", hint: "Tasks and logs", href: "/?view=activity", keywords: "tasks console log history" },
 	{ id: "page:docs", title: "Docs", hint: "How docker-env works", href: "/docs", keywords: "help documentation manual" },
 	{ id: "page:updates", title: "Updates", hint: "Developer page", href: "/updates", keywords: "releases changelog", feature: "updates" },
 	{ id: "page:new-site", title: "New site…", hint: "Create a site", href: "/?new=site", keywords: "create add project" },

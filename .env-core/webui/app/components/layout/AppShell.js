@@ -12,7 +12,6 @@ import { CrashToasts } from "../alerts/CrashAlert";
 const NAV = [
 	{ id: "sites", label: "Sites", href: "/", icon: IconGlobe },
 	{ id: "system", label: "System", href: "/?view=system", icon: IconServer },
-	{ id: "activity", label: "Activity", href: "/?view=activity", icon: IconPulse },
 	{ id: "docs", label: "Docs", href: "/docs", icon: IconBook },
 	// Developer page; listed only when the `updates` feature is on (ENV_MODE=development).
 	// Every `feature` item is a WIP feature, so it carries the "dev" badge.
@@ -22,13 +21,13 @@ const NAV = [
 
 /*
  * Page frame: sidebar on wide screens, a top bar on phones.
- * `active` names the current section; `badges` adds a small count next to a nav item.
+ * `active` names the current section.
  */
-export default function AppShell({ active = "sites", badges = {}, children }) {
+export default function AppShell({ active = "sites", children }) {
 	const { projects, system, features } = useSnapshot();
 	const nav = NAV.filter((item) => !item.feature || features?.[item.feature]);
 	const running = projects ? projects.filter((item) => item.running).length : null;
-	const counts = { sites: running, ...badges };
+	const counts = { sites: running };
 
 	return (
 		<div className="flex min-h-screen flex-col md:flex-row">
@@ -177,14 +176,6 @@ function IconServer({ className }) {
 			<rect x="3" y="4" width="18" height="7" rx="2" />
 			<rect x="3" y="13" width="18" height="7" rx="2" />
 			<path d="M7 7.5h.01M7 16.5h.01" />
-		</svg>
-	);
-}
-
-function IconPulse({ className }) {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
-			<path d="M3 12h4l3 8 4-16 3 8h4" />
 		</svg>
 	);
 }

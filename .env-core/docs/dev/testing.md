@@ -76,7 +76,7 @@ The CI `webui` job runs install, lint, tests and `npm run build`.
 
 `npm run test:e2e` (Playwright, `playwright.config.mjs`, tests in `e2e/`) opens the **running** Web UI in your installed Google Chrome and checks every page at 400, 800 and 1440 px wide:
 
-- the main pages (Sites, System, Activity, Docs, and Updates and the developer docs in development mode) show their header;
+- the main pages (Sites, System, Docs, and Updates and the developer docs in development mode) show their header;
 - every Settings section, and every section tab of every site page, opens;
 - the ⌘K command palette opens (shortcut and Search button), finds a settings section and a site by typed words, keeps recent commands, moves with the arrow keys, and fits a 400 px screen. It never runs site actions, so your sites are not touched;
 - a theme and layout choice on Settings → Appearance applies, survives a reload and reaches another open tab (in Playwright's own browser profile, not yours);

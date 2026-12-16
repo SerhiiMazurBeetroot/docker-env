@@ -12,7 +12,6 @@ const { projects, features } = await webuiState();
 const PAGES = [
 	{ path: "/", eyebrow: "Local containers", title: "Sites" },
 	{ path: "/?view=system", eyebrow: "Shared services", title: "System" },
-	{ path: "/?view=activity", eyebrow: "Tasks and logs", title: "Activity" },
 	{ path: "/docs", eyebrow: "Using docker-env", title: "Docs" },
 	// Developer pages, only in development mode (ENV_MODE=development).
 	...(features.updates

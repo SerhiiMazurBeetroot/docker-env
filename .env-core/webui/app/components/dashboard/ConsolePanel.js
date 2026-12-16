@@ -6,7 +6,7 @@ import { IconExternal, Spinner } from "../ui/Icons";
 import { linkify } from "../../lib/logs";
 import LogViewer from "../logs/LogViewer";
 
-/* Console output (CLI stream or container logs) with its controls. Used by the dock and the Activity page. */
+/* Console output (CLI stream or container logs) with its controls. Used by the console dock. */
 export default function ConsolePanel({
 	mode = "cli",
 	log,

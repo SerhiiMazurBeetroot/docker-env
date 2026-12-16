@@ -19,7 +19,6 @@ import { createStoredValue } from "../../lib/storedValue";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
 import { SiteActionsProvider, useSiteActions } from "../actions/SiteActionsProvider";
 import AppShell from "../layout/AppShell";
-import ActivityView from "./ActivityView";
 import ConsoleDock from "./ConsoleDock";
 import CreateProjectModal from "./CreateProjectModal";
 import SitePage from "../site/SitePage";
@@ -37,7 +36,6 @@ import PageHeader from "../ui/PageHeader";
 const VIEWS = {
 	sites: { eyebrow: "Local containers", title: "Sites" },
 	system: { eyebrow: "Shared services", title: "System" },
-	activity: { eyebrow: "Tasks and logs", title: "Activity" },
 };
 
 // The grid's filters, kept between visits.
@@ -46,7 +44,7 @@ const storedQuery = createStoredValue({ read: readProjectQuery, write: writeProj
 const storedTypes = createStoredValue({ read: readProjectTypeFilter, write: writeProjectTypeFilter, fallback: [] });
 
 // The actions live in SiteActionsProvider, so the console, tasks and busy states keep going
-// when you move between the grid, a site's page, System and Activity.
+// when you move between the grid, a site's page and System.
 export default function Dashboard() {
 	return (
 		<SiteActionsProvider>
@@ -104,7 +102,7 @@ function DashboardView() {
 	const loading = projects == null;
 
 	return (
-		<AppShell active={view} badges={{ activity: runningTasks || null }}>
+		<AppShell active={view}>
 			<main className="w-full px-4 pb-8 pt-6 sm:px-8">
 				{site ? (
 					<SitePage
@@ -177,10 +175,9 @@ function DashboardView() {
 
 				{view === "system" ? <SystemView services={system} loading={loading} setup={setup} /> : null}
 
-				{view === "activity" ? <ActivityView tasks={tasks} consoleProps={dock.props} /> : null}
 			</main>
 
-			{view !== "activity" ? <ConsoleDock open={dock.open} onToggle={dock.toggle} consoleProps={dock.props} /> : null}
+			<ConsoleDock open={dock.open} onToggle={dock.toggle} consoleProps={dock.props} running={runningTasks} />
 
 			<CreateProjectModal
 				open={createOpen}
