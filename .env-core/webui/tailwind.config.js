@@ -49,5 +49,9 @@ module.exports = {
 		function lightTheme({ addVariant }) {
 			addVariant("light", 'html[data-theme="light"] &');
 		},
+		// `narrow:` applies while the desktop sidebar is narrow (Settings → Appearance → Sidebar).
+		function narrowSidebar({ addVariant }) {
+			addVariant("narrow", 'html[data-sidebar="narrow"] &');
+		},
 	],
 };

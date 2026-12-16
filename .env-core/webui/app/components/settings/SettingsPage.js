@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SETTINGS_SECTIONS, settingsGroup, settingsHref } from "../../lib/settingsSections";
-import DisplayPicker from "../display/DisplayPicker";
+import DisplayPicker, { SidebarPicker } from "../display/DisplayPicker";
 import AppShell from "../layout/AppShell";
 import PageHeader from "../ui/PageHeader";
 import SectionMenu, { SectionLayout } from "../ui/SectionMenu";
 import ConsoleSettings from "../console/ConsoleSettings";
 import LogSettings from "../logs/LogSettings";
-import ThemePicker from "../theme/ThemePicker";
+import ThemePicker, { AccentPicker } from "../theme/ThemePicker";
+import { GlowToggle, MotionToggle } from "../theme/MotionSettings";
 import DiagnosticsCard from "./DiagnosticsCard";
 import EnvUpdateCard from "./EnvUpdateCard";
 import AlertsCard from "./AlertsCard";
@@ -138,13 +139,31 @@ function ConsoleAndLogsCard() {
 	);
 }
 
+// Appearance: one card per part (colours, layout, motion), like Console and logs.
 function AppearanceCard() {
 	return (
-		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
-			<div className="px-4">
+		<div className="grid gap-5">
+			<AppearanceGroup title="Colours">
 				<ThemePicker />
+				<AccentPicker />
+			</AppearanceGroup>
+			<AppearanceGroup title="Layout">
 				<DisplayPicker />
-			</div>
+				<SidebarPicker />
+			</AppearanceGroup>
+			<AppearanceGroup title="Motion and effects">
+				<MotionToggle />
+				<GlowToggle />
+			</AppearanceGroup>
+		</div>
+	);
+}
+
+function AppearanceGroup({ title, children }) {
+	return (
+		<section aria-label={title} className="overflow-hidden rounded-2xl border border-line bg-panel/90">
+			<div className="border-b border-line px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted">{title}</div>
+			<div className="divide-y divide-line px-4">{children}</div>
 		</section>
 	);
 }

@@ -180,10 +180,16 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 
 **Settings** in the sidebar groups its sections. Each section has its own address, `/settings/<id>`, and ⌘K finds it by name (old names such as `git access`, `sharing` or `logs` still work).
 
-- **This browser** (saved in this browser only; another browser or computer has its own): **Appearance** (theme, card layout), **Console and logs** (when the console opens and scrolls, how container logs look) and **Alerts** (browser notifications for crashes).
+- **This browser** (saved in this browser only; another browser or computer has its own): **Appearance** (see below), **Console and logs** (when the console opens and scrolls, how container logs look) and **Alerts** (browser notifications for crashes).
 - **Access**: **Web UI sign-in** (where the sign-in token comes from, and **Sign out**), **Git accounts** (GitHub and GitLab tokens for the Git tab) and **Share links** (turn public links on, see every shared site).
 - **Data and privacy**: **Usage statistics** (the anonymous daily report) and **Diagnostics** (saved errors for a bug report).
 - **docker-env**: **Updates** (this copy's version, and updating it) and, in development mode, **License**.
+
+**Appearance** has three parts:
+
+- **Colours**: the **Theme** (Neon, Light, Dark, or Auto to follow your system) and the **Accent colour** of links, the main buttons, focus and selection (Default keeps the theme's own; Cyan, Blue, Violet). Status colours (green running, amber busy, red failed) never change.
+- **Layout**: **Project cards** (Comfortable, Compact or Grid on the Sites page) and the **Sidebar**: Full, or Narrow with only the icons (the names show as tooltips). On a phone the menu is always the top bar.
+- **Motion and effects**: **Reduce motion** stops the pulsing status dots, progress bars, spinners and the logo animation (off, the Web UI follows your system's reduced-motion setting), and **Glow effects** turns off the neon light around status dots, running cards, the logo and the current menu item.
 
 ### Crash alerts
 

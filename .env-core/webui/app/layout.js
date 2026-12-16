@@ -1,6 +1,8 @@
 import "./globals.css";
 import { DisplayProvider } from "./components/display/DisplayProvider";
 import { ThemeProvider } from "./components/theme/ThemeProvider";
+import { AppearanceProvider } from "./components/theme/AppearanceProvider";
+import { appearanceBootScript } from "./lib/appearance";
 import { LogSettingsProvider } from "./components/logs/LogSettingsProvider";
 import { ConsoleSettingsProvider } from "./components/console/ConsoleSettingsProvider";
 import { SnapshotProvider } from "./components/snapshot/SnapshotProvider";
@@ -23,6 +25,7 @@ export default function RootLayout({ children }) {
 		<html lang="en" suppressHydrationWarning>
 			<head>
 				<script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+				<script dangerouslySetInnerHTML={{ __html: appearanceBootScript() }} />
 				<link rel="preconnect" href="https://fonts.googleapis.com" />
 				<link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
 				<link
@@ -32,13 +35,15 @@ export default function RootLayout({ children }) {
 			</head>
 			<body>
 				<ThemeProvider>
-					<DisplayProvider>
-						<LogSettingsProvider>
-							<ConsoleSettingsProvider>
-								<SnapshotProvider>{children}</SnapshotProvider>
-							</ConsoleSettingsProvider>
-						</LogSettingsProvider>
-					</DisplayProvider>
+					<AppearanceProvider>
+						<DisplayProvider>
+							<LogSettingsProvider>
+								<ConsoleSettingsProvider>
+									<SnapshotProvider>{children}</SnapshotProvider>
+								</ConsoleSettingsProvider>
+							</LogSettingsProvider>
+						</DisplayProvider>
+					</AppearanceProvider>
 				</ThemeProvider>
 			</body>
 		</html>

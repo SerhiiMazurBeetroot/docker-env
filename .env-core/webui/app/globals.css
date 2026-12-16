@@ -91,6 +91,46 @@
 		color-scheme: dark;
 	}
 
+	/* Accent colour picked in Settings → Appearance (app/lib/appearance.js), one shade per
+	   theme. Light shades keep 4.5:1 on white, and ink text on a solid accent button keeps
+	   4.5:1 in every theme. Without data-accent each theme keeps its own accent. */
+	html[data-theme="neon"][data-accent="cyan"] {
+		--accent: 8 247 254;
+		--glow-a: rgba(8, 247, 254, 0.07);
+	}
+	html[data-theme="neon"][data-accent="blue"] {
+		--accent: 96 165 250;
+		--glow-a: rgba(96, 165, 250, 0.08);
+	}
+	html[data-theme="neon"][data-accent="violet"] {
+		--accent: 192 132 252;
+		--glow-a: rgba(192, 132, 252, 0.08);
+	}
+	html[data-theme="dark"][data-accent="cyan"] {
+		--accent: 34 211 238;
+		--glow-a: rgba(34, 211, 238, 0.14);
+	}
+	html[data-theme="dark"][data-accent="blue"] {
+		--accent: 96 165 250;
+		--glow-a: rgba(96, 165, 250, 0.16);
+	}
+	html[data-theme="dark"][data-accent="violet"] {
+		--accent: 167 139 250;
+		--glow-a: rgba(167, 139, 250, 0.16);
+	}
+	html[data-theme="light"][data-accent="cyan"] {
+		--accent: 14 116 144;
+		--glow-a: rgba(14, 116, 144, 0.1);
+	}
+	html[data-theme="light"][data-accent="blue"] {
+		--accent: 37 99 235;
+		--glow-a: rgba(37, 99, 235, 0.1);
+	}
+	html[data-theme="light"][data-accent="violet"] {
+		--accent: 124 58 237;
+		--glow-a: rgba(124, 58, 237, 0.1);
+	}
+
 	html {
 		@apply antialiased;
 		/* The page always has its scrollbar (an empty track while the page is short), so the
@@ -336,13 +376,38 @@
 		}
 	}
 
+	/* Less motion: the OS setting, or Settings → Appearance → Motion: Reduce (data-motion). */
 	@media (prefers-reduced-motion: reduce) {
 		.progress-slide,
 		.animate-pulsedot,
+		.animate-spin,
+		.animate-pulse,
 		.live-logo * {
 			animation: none !important;
 			transition: none !important;
 		}
+	}
+
+	html[data-motion="reduce"] .progress-slide,
+	html[data-motion="reduce"] .animate-pulsedot,
+	html[data-motion="reduce"] .animate-spin,
+	html[data-motion="reduce"] .animate-pulse,
+	html[data-motion="reduce"] .live-logo * {
+		animation: none !important;
+		transition: none !important;
+	}
+
+	/* Glow effects off (Settings → Appearance, data-glow): the glow classes above and every
+	   arbitrary glow shadow (`shadow-[0_0_…]`, hover ones included) lose their light. */
+	html[data-glow="off"] .neon-glow,
+	html[data-glow="off"] .neon-busy,
+	html[data-glow="off"] .led-on,
+	html[data-glow="off"] [class*="shadow-[0_0"] {
+		box-shadow: none !important;
+	}
+
+	html[data-glow="off"] .text-glow {
+		text-shadow: none !important;
 	}
 
 	.log-output a {

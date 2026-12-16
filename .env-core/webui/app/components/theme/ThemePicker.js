@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "./AppearanceProvider";
 import { useTheme } from "./ThemeProvider";
 
 function PreviewLines({ tone }) {
@@ -40,12 +41,12 @@ export default function ThemePicker() {
 	const { preference, setPreference } = useTheme();
 
 	return (
-		<div className="flex min-h-[3.25rem] items-start justify-between gap-3 py-3.5 text-sm font-medium">
+		<div className="flex min-h-[3.25rem] flex-col gap-3 py-3.5 text-sm font-medium sm:flex-row sm:items-start sm:justify-between">
 			<span className="min-w-0 flex-1">
 				<span className="inline-flex items-center gap-2">Theme</span>
 			</span>
 			<span className="flex shrink-0 items-center gap-2">
-				<div className="flex flex-wrap justify-end gap-3">
+				<div className="flex flex-wrap gap-3 sm:justify-end">
 					<ThemeCard option="neon" label="Neon" selected={preference === "neon"} onSelect={setPreference}>
 						<span className="flex flex-1 flex-col gap-1 bg-[#212946] p-2">
 							<span className="h-1 w-3/4 rounded-full bg-[#08f7fe] shadow-[0_0_6px_#08f7fe]" />
@@ -72,6 +73,53 @@ export default function ThemePicker() {
 						</span>
 					</ThemeCard>
 				</div>
+			</span>
+		</div>
+	);
+}
+
+// Accent swatches: the shade each choice has in the theme in use (as in globals.css).
+// "Default" is the theme's own accent.
+const ACCENTS = [
+	{ option: "theme", label: "Default", neon: "#08f7fe", dark: "#8aa4ff", light: "#3d5fd0" },
+	{ option: "cyan", label: "Cyan", neon: "#08f7fe", dark: "#22d3ee", light: "#0e7490" },
+	{ option: "blue", label: "Blue", neon: "#60a5fa", dark: "#60a5fa", light: "#2563eb" },
+	{ option: "violet", label: "Violet", neon: "#c084fc", dark: "#a78bfa", light: "#7c3aed" },
+];
+
+export function AccentPicker() {
+	const { theme } = useTheme();
+	const { accent, setAppearance } = useAppearance();
+
+	return (
+		<div className="flex min-h-[3.25rem] flex-col gap-3 py-3.5 text-sm font-medium sm:flex-row sm:items-start sm:justify-between">
+			<span className="min-w-0 flex-1">
+				<span className="inline-flex items-center gap-2">Accent colour</span>
+				<span className="mt-0.5 block text-xs font-normal text-muted">
+					Links, the main buttons, focus and selection. Status colours (running, busy, failed) stay as they are.
+				</span>
+			</span>
+			<span className="flex shrink-0 flex-wrap gap-3 sm:justify-end">
+				{ACCENTS.map((item) => {
+					const selected = accent === item.option;
+					return (
+						<button
+							key={item.option}
+							type="button"
+							aria-pressed={selected}
+							onClick={() => setAppearance("accent", item.option)}
+							className="flex w-12 flex-col items-center gap-1.5"
+						>
+							<span
+								className={`h-7 w-7 rounded-full border border-line transition ${
+									selected ? "outline outline-2 outline-offset-2 outline-accent" : ""
+								}`}
+								style={{ background: item[theme] || item.dark }}
+							/>
+							<span className={`text-xs ${selected ? "font-medium text-fg" : "font-normal text-muted"}`}>{item.label}</span>
+						</button>
+					);
+				})}
 			</span>
 		</div>
 	);

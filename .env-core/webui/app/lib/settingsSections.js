@@ -10,7 +10,7 @@ export const SETTINGS_GROUPS = [
 ];
 
 export const SETTINGS_SECTIONS = [
-	{ id: "appearance", group: "browser", label: "Appearance", hint: "Theme and how dense the dashboard is." },
+	{ id: "appearance", group: "browser", label: "Appearance", keywords: "theme accent colour color sidebar motion animation glow layout cards", hint: "Theme, accent colour, layout and motion." },
 	{ id: "console", group: "browser", label: "Console and logs", keywords: "log logs container output autoscroll", hint: "When the console opens and scrolls, and how container logs look." },
 	{ id: "alerts", group: "browser", label: "Alerts", hint: "When a site's container stops on its own." },
 	{ id: "access", group: "access", label: "Web UI sign-in", keywords: "access token sign out logout", hint: "The token that signs you in to the Web UI, and signing out." },

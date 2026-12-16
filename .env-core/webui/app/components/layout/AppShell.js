@@ -23,6 +23,8 @@ const NAV = [
  * Page frame: sidebar on wide screens, a top bar on phones.
  * `active` names the current section. Sites counts running sites; System counts the
  * health checks that fail (amber when they are only warnings).
+ * The desktop sidebar can be narrow (icons only, Settings → Appearance): the `narrow:`
+ * classes; labels stay for screen readers and as tooltips.
  */
 export default function AppShell({ active = "sites", children }) {
 	const { projects, system, features, setup } = useSnapshot();
@@ -36,8 +38,8 @@ export default function AppShell({ active = "sites", children }) {
 
 	return (
 		<div className="flex min-h-screen flex-col md:flex-row">
-			<aside className="sticky top-0 z-40 hidden h-screen w-56 shrink-0 flex-col gap-1 border-r border-line bg-ink/70 px-3 py-5 backdrop-blur-xl md:flex">
-				<Brand projects={projects} system={system} />
+			<aside className="sticky top-0 z-40 hidden h-screen w-56 shrink-0 flex-col gap-1 border-r border-line bg-ink/70 px-3 py-5 backdrop-blur-xl md:flex narrow:w-16 narrow:px-2">
+				<Brand projects={projects} system={system} sidebar />
 				<SearchButton />
 				<nav className="mt-3 flex flex-col gap-1" aria-label="Main">
 					{nav.map((item) => (
@@ -96,11 +98,12 @@ function SearchButton({ compact = false }) {
 			type="button"
 			onClick={openCommandPalette}
 			aria-label={`Search and run commands (${shortcut})`}
-			className="mt-5 flex items-center gap-2.5 rounded-lg border border-line bg-fg/[0.03] px-2.5 py-1.5 text-sm text-muted transition hover:border-accent/40 hover:text-fg"
+			title={`Search and run commands (${shortcut})`}
+			className="mt-5 flex items-center gap-2.5 rounded-lg border border-line bg-fg/[0.03] px-2.5 py-1.5 text-sm text-muted transition hover:border-accent/40 hover:text-fg narrow:justify-center narrow:px-0"
 		>
 			<IconSearch className="h-[15px] w-[15px] shrink-0" />
-			Search…
-			<kbd className="ml-auto rounded border border-line px-1.5 font-mono text-[10px]">{shortcut}</kbd>
+			<span className="narrow:hidden">Search…</span>
+			<kbd className="ml-auto rounded border border-line px-1.5 font-mono text-[10px] narrow:hidden">{shortcut}</kbd>
 		</button>
 	);
 }
@@ -114,37 +117,56 @@ function IconSearch({ className }) {
 	);
 }
 
-function Brand({ projects, system }) {
+// `sidebar`: the desktop copy, which loses its name while the sidebar is narrow.
+function Brand({ projects, system, sidebar = false }) {
 	const summary = liveLogoSummary(projects, system);
 	return (
-		<Link href="/" title={summary || undefined} className="flex items-center gap-2.5 px-2 text-fg">
+		<Link
+			href="/"
+			title={summary || undefined}
+			className={`flex items-center gap-2.5 px-2 text-fg ${sidebar ? "narrow:justify-center narrow:px-0" : ""}`}
+		>
 			<LiveLogo
 				projects={projects}
 				system={system}
 				className="h-8 w-8 shrink-0 rounded-lg shadow-[0_0_14px_-2px_rgb(var(--accent)/0.55)]"
 			/>
-			<span className="font-display text-[17px] font-semibold tracking-wide">docker-env</span>
+			<span className={`font-display text-[17px] font-semibold tracking-wide ${sidebar ? "narrow:sr-only" : ""}`}>docker-env</span>
 		</Link>
 	);
 }
 
+// The count's colour as a dot, for the narrow sidebar.
+const COUNT_DOT = { "text-warn": "bg-warn", "text-danger": "bg-danger" };
+
+// `compact`: the phone top bar. The desktop item (not compact) shows only its icon, and its
+// count as a dot, while the sidebar is narrow.
 function NavItem({ item, active, count, compact = false }) {
 	const Icon = item.icon;
 	return (
 		<Link
 			href={item.href}
 			aria-current={active ? "page" : undefined}
-			className={`flex shrink-0 items-center gap-2.5 rounded-lg border px-2.5 text-sm transition ${compact ? "py-1.5" : "py-2"} ${
+			title={compact ? undefined : item.label}
+			className={`relative flex shrink-0 items-center gap-2.5 rounded-lg border px-2.5 text-sm transition ${compact ? "py-1.5" : "py-2 narrow:justify-center narrow:px-0"} ${
 				active
 					? "border-accent/40 bg-accent/[0.07] font-semibold text-fg shadow-[0_0_16px_-6px_rgb(var(--accent)/0.6)]"
 					: "border-transparent text-muted hover:bg-fg/5 hover:text-fg"
 			}`}
 		>
 			<Icon className="h-[17px] w-[17px] shrink-0" />
-			{item.label}
-			{item.feature ? <DevBadge /> : null}
+			<span className={compact ? undefined : "narrow:sr-only"}>{item.label}</span>
+			{item.feature ? <DevBadge className={compact ? "" : "narrow:hidden"} /> : null}
 			{count ? (
-				<span className={`ml-auto pl-2 font-mono text-[11px] ${count.tone || "text-accent"}`}>{count.value ?? count}</span>
+				<span className={`ml-auto pl-2 font-mono text-[11px] ${count.tone || "text-accent"} ${compact ? "" : "narrow:sr-only"}`}>
+					{count.value ?? count}
+				</span>
+			) : null}
+			{count && !compact ? (
+				<span
+					aria-hidden="true"
+					className={`absolute right-1.5 top-1.5 hidden h-1.5 w-1.5 rounded-full narrow:block ${COUNT_DOT[count.tone] || "bg-accent"}`}
+				/>
 			) : null}
 		</Link>
 	);
@@ -155,13 +177,13 @@ function SystemLights({ system = [] }) {
 	return (
 		<Link
 			href="/?view=system"
-			className="grid gap-2 border-t border-line px-2.5 pt-4 text-xs text-muted hover:text-fg"
+			className="grid gap-2 border-t border-line px-2.5 pt-4 text-xs text-muted hover:text-fg narrow:justify-items-center narrow:px-0"
 			title="System services"
 		>
 			{system.map((service) => (
-				<span key={service.id || service.container} className="flex items-center gap-2">
+				<span key={service.id || service.container} className="flex items-center gap-2" title={service.name}>
 					<span className={`led ${service.running ? "led-on bg-ok" : "bg-danger"}`} />
-					{service.name}
+					<span className="narrow:sr-only">{service.name}</span>
 				</span>
 			))}
 		</Link>

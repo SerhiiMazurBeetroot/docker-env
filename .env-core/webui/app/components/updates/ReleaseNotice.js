@@ -51,11 +51,11 @@ export default function ReleaseNotice({ compact = false }) {
 				aria-label={label}
 				title={label}
 				className={`flex items-center gap-2 rounded-lg text-muted outline-none transition hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/50 ${
-					compact ? "p-1" : "w-full justify-between px-2.5 py-1.5 hover:bg-fg/5"
+					compact ? "p-1" : "w-full justify-between px-2.5 py-1.5 hover:bg-fg/5 narrow:justify-center narrow:px-0"
 				}`}
 			>
 				{compact ? null : (
-					<span className="rounded-md bg-fg/[0.07] px-1.5 py-0.5 font-mono text-[11px] text-fg/80">
+					<span className="rounded-md bg-fg/[0.07] px-1.5 py-0.5 font-mono text-[11px] text-fg/80 narrow:hidden">
 						{notice.current ? `v${notice.current}` : "docker-env"}
 					</span>
 				)}
