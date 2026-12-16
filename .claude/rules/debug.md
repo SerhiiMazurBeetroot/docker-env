@@ -33,18 +33,8 @@ test in `.env-core/tests/unit/` — not `set -x` added to the real script.
    them on macOS (BSD, bash 3.2). A bug in only one front end is often this.
 5. Only then: race conditions, Docker networking, DNS.
 
-## Known, recurring failures — check here before deep-diving
+## Known failures
 
-Full list for users: `.env-core/docs/troubleshooting.md`.
-
-| Symptom | Cause / fix |
-| --- | --- |
-| `Cannot connect to the Docker daemon` | Docker isn't running — `docker info` to confirm |
-| `port is already allocated` on 443 / 8080 / 7007 / 7777 | another process holds it — `docker-env port list`, then stop it |
-| `<name>: unbound variable` | `nounset` is on after autoload — an optional variable needs `${VAR:-}` |
-| works in terminal, fails in Web UI (or reverse) | BSD vs GNU tool flags (`stat`, `date`, `sed -i`) — use the shared helper, test with `run-linux.sh` |
-| `Image … is not published` on create | the picked version has no image (or none for this CPU) — pick another version |
-| `*.local` site has no HTTPS / doesn't resolve | missing hosts entry or cert — see troubleshooting.md; `nginx-proxy` logs |
-| Web UI page 404 / `Module not found` in Develop mode | dev server hasn't seen a new folder yet — wait for the restart |
-| Web UI login fails after token change | restart the Web UI so `nginx-webui` reloads its env |
-| containers stuck after a bad state | last resort is stopping/removing **all** containers — machine-wide, affects more than docker-env; ask the user first |
+Before deep-diving into an error message, search `.env-core/docs/troubleshooting.md` for it
+(ports, unpublished images, HTTPS / hosts, Web UI start and login). `<name>: unbound variable`
+means an optional variable needs `${VAR:-}` (`nounset` is on after autoload).

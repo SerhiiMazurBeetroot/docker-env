@@ -22,7 +22,7 @@ and are shown inside the Web UI — a user-visible change updates them in the sa
 | Rule                     | Loads when                                                        |
 | ------------------------ | ----------------------------------------------------------------- |
 | `workflow.md`            | always — how to work on this project, checks before a change ends |
-| `debug.md`               | always — where to look first, known failures, what never ships    |
+| `debug.md`               | always — where to look first, what never ships, pointer to troubleshooting.md    |
 | `design-verification.md` | editing `.env-core/webui/app/**` or CSS — measure UI, don't eyeball |
 | `webui-design.md`        | editing `.env-core/webui/app/**` or CSS — themes, tokens, shared components, states |
 
