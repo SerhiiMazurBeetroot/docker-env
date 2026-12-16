@@ -43,6 +43,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - Export a site into one file (files, database, versions) and import it on another computer
 - Share a running site through a temporary public https link, to show a client or receive webhooks (off until turned on in **Settings → Sharing**)
 - Get an alert when a site's container crashes (see [Crash alerts](#crash-alerts))
+- Check this computer's setup, docker-env's own services, Docker and docker-env's storage on **System** (see [System page](#system-page))
 - Developers (`ENV_MODE=development`): add a PRO license in **Settings → License** (see [PRO](pro.md)); with the PRO plugin, its sections show in Settings and on site pages, marked **PRO**
 - See when a stopped site was last used: its card says "used 3 weeks ago", in amber once it has gone unused for 30 days, and the site page has a **Last used** row in **At a glance** on its Overview. **Status → More → Unused** lists those sites, to find ones to delete or export. "Used" means started or stopped, from the terminal or the Web UI, or seen running by the Web UI (checked every 10 minutes while a page is open). The times are kept in `.env-core/data/last-used/`, one empty file per site. A site made before docker-env kept this gets an estimate once, from when its files last changed; the tooltip says so until the site is next started or stopped.
 - Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy or crashed, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
@@ -155,6 +156,24 @@ It is off until you turn on **Settings → Sharing**, because it sends the site'
 The link stops when you press **Stop sharing**, or when the site stops or is deleted. Turning the setting off does not close links that are open; the Sharing page lists them. The tunnel runs as one container, `<name>-share` (image `cloudflare/cloudflared`, pinned to a version); the first share downloads it. Quick tunnels are meant for testing: Cloudflare limits them and gives no uptime promise.
 
 In the terminal: **3 Sites → pick the site → More → 8 Share link** shows the link or creates one, and can turn the setting on.
+
+### System page
+
+**System** in the sidebar has four parts. When a check fails, the sidebar shows how many next to **System** (amber when they are only warnings).
+
+- **Health**: the checks docker-env makes on this computer. Failing ones come first, with a fix where the Web UI has one; when all pass, the line says so and **Details** lists them.
+  - **Nginx**: the proxy is running.
+  - **Local CA**: `rootCA.pem` exists, and when it expires (amber a month before, red once expired; then run **Reset SSL** in the terminal).
+  - **Hosts**: every site's name is in the hosts file (**Add hosts** when one is missing).
+  - **Web UI token**: `WEBUI_TOKEN` is set.
+  - **Ports**: which container holds 8080, 443, 7007 and 7777. Another container on one of them is an error, since docker-env's service can not start there. A program outside Docker on a port is not seen here; the service then fails to start with `port is already allocated` (see [Troubleshooting](troubleshooting.md)).
+  - **Not managed**: containers next to your sites that docker-env does not manage (see [Containers docker-env does not manage](#containers-docker-env-does-not-manage)); **Show** lists them on Sites.
+  - **Crashes**: a site whose container crashed (see [Crash alerts](#crash-alerts)), with a link to it.
+
+  Nginx, Local CA, Hosts, Web UI token and Ports also show in a bar on Sites when they fail.
+- **Services**: Nginx, Dozzle and the Web UI, one row each, with their state, how long they have been up, CPU, memory and the ports they publish. **Logs** follows a service's log in the console, the arrow opens it in Dozzle. Nginx and Dozzle have **Restart** and **Start / Stop**; Nginx's **⋯** has **Rebuild** (recreates nginx, mkcert and Dozzle, as in the terminal) and **Clear logs…**. **Reset SSL** is only in the terminal (**System → Nginx proxy**): it asks for your password and stops the Web UI. The Web UI is restarted from the terminal too (**System → Web UI**).
+- **Docker**: Docker's version, the CPUs and memory it has, how many containers exist and run, and the disk it uses for images, volumes, build cache and containers, with how much is reclaimable. Cleaning up is left to you (`docker system prune`), because it affects all of Docker, not only docker-env.
+- **docker-env storage**: the size of database backups and snapshots (with the site that takes the most, linked to its tab), exports and the Nginx logs. **Clear…** on the logs empties them. Docker and storage are read when the page opens and once a minute.
 
 ### Crash alerts
 

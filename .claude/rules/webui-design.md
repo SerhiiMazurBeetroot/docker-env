@@ -79,7 +79,7 @@ All in `app/components/ui/` unless noted.
 | card / site action (Start, Stop, Restore …) | `CardButton` (`tone="start"`/`"stop"`, `iconOnly` keeps the label as tooltip and name) |
 | page title block | `PageHeader` (eyebrow, title, badge, right-side children) |
 | page with sections | `SectionMenu` inside `SectionLayout` (list on desktop, scrolling tabs on phones) |
-| loading | `Skeleton`, or `ProjectSkeleton` / `SystemSkeleton` — same shape as the content |
+| loading | `Skeleton`, or `ProjectSkeleton` — same shape as the content |
 | a busy button | `Spinner` from `Icons.js` in the button, button disabled, label kept |
 | last failure on a card | `ErrorHint` (icon + tooltip; keeps the card height) |
 | service status | `StatusBadge`; site status colours: `STATUS_TEXT` / `STRIPE` in `dashboard/card/parts.js` |

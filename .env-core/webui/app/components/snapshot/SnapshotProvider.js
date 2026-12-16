@@ -43,6 +43,7 @@ let memory = {
 	unmanaged: [],
 	error: "",
 	resources: {},
+	systemResources: {},
 	setup: null,
 	features: {},
 	history: { sites: {}, cpu: [], mem: [] },
@@ -88,10 +89,20 @@ function nextSnapshot(current, data) {
 		unmanaged: Array.isArray(data.unmanaged) ? data.unmanaged : current.unmanaged || [],
 		error: "",
 		resources: current.resources || {},
+		systemResources: current.systemResources || {},
 		history: current.history,
-		setup: data.setup || current.setup || null,
+		setup: nextSetup(current.setup, data),
 		features: data.features || current.features || {},
 	};
+}
+
+// The lite list leaves out the checks that need every container (ports, not managed,
+// crashes): keep those from the last full answer.
+function nextSetup(current, data) {
+	if (!data.setup) return current || null;
+	if (!data.partial || !current?.items) return data.setup;
+	const ids = new Set(data.setup.items.map((item) => item.id));
+	return { ...data.setup, items: [...data.setup.items, ...current.items.filter((item) => !ids.has(item.id))] };
 }
 
 export function SnapshotProvider({ children }) {
@@ -140,6 +151,7 @@ export function SnapshotProvider({ children }) {
 					setSnapshot((current) => ({
 						...current,
 						resources: payload.stats,
+						systemResources: payload.system || {},
 						history: nextHistory(current.history || {}, payload.stats),
 					}));
 				}
@@ -191,6 +203,7 @@ export function SnapshotProvider({ children }) {
 		return {
 			projects,
 			system: snapshot.system,
+			systemResources: snapshot.systemResources || {},
 			unmanaged: snapshot.unmanaged || [],
 			error: snapshot.error,
 			setup: snapshot.setup || null,

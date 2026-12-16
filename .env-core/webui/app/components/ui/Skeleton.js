@@ -2,17 +2,6 @@ export default function Skeleton({ className = "" }) {
 	return <div className={`animate-pulse rounded-2xl bg-panel ${className}`} />;
 }
 
-export function SystemSkeleton() {
-	return (
-		<section className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-panel/80 px-3 py-2">
-			<Skeleton className="h-3 w-12 rounded" />
-			<Skeleton className="h-7 w-20 rounded-lg" />
-			<Skeleton className="h-7 w-20 rounded-lg" />
-			<Skeleton className="h-7 w-20 rounded-lg" />
-		</section>
-	);
-}
-
 export function ProjectSkeleton({ compact = false, grid = false }) {
 	const cards = grid ? (
 		<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

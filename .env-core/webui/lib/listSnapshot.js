@@ -6,6 +6,7 @@ import { siteFolderHasEnv, unmanagedGroups } from "./unmanaged.js";
 import { shareFor } from "./share.js";
 import { crashFor } from "./crashes.js";
 import { formatBytes } from "../app/lib/format.js";
+import { expectedPorts, parseSize, portCheck, publishedHostPorts } from "../app/lib/system.js";
 
 function envDir() {
 	return process.env.ENV_DIR || process.env.DOCKER_ENV_DIR || path.resolve(process.cwd(), "../..");
@@ -24,7 +25,7 @@ function instancesFilePath() {
 	return instancesLogPath();
 }
 
-function dockerCapture(args, timeoutMs = 8000) {
+export function dockerCapture(args, timeoutMs = 8000) {
 	return new Promise((resolve) => {
 		const child = spawn("docker", args, { env: process.env });
 		let stdout = "";
@@ -50,7 +51,7 @@ function dockerCapture(args, timeoutMs = 8000) {
 	});
 }
 
-function parseJsonLines(text) {
+export function parseJsonLines(text) {
 	const trimmed = String(text || "").trim();
 	if (!trimmed) return [];
 	if (trimmed.startsWith("[")) {
@@ -608,16 +609,29 @@ function systemFromPs(psRows) {
 			state: hit ? state || "missing" : "missing",
 			health: healthFromStatus(state, hit?.Status || ""),
 			status: hit?.Status || "",
+			ports: running ? publishedHostPorts(hit?.Ports) : [],
 			urls,
 			actions,
 		};
 	}
 
 	return [
-		one("nginx", "Nginx", "nginx-proxy", [], systemActions),
+		one("nginx", "Nginx", "nginx-proxy", [], [...systemActions, "rebuild", "clear-logs"]),
 		one("dozzle", "Dozzle", "nginx-dozzle", [{ key: "UI", url: "http://127.0.0.1:7007" }], systemActions),
 		one("webui", "Web UI", process.env.WEBUI_CONTAINER || "nginx-webui", [{ key: "UI", url: webuiUrl }], []),
 	];
+}
+
+// Who holds the ports docker-env needs (see portCheck in app/lib/system.js).
+function portsFromPs(psRows) {
+	const running = psRows
+		.filter((item) => String(item.State || "").toLowerCase() === "running")
+		.map((item) => ({ name: containerName(item), ports: item.Ports || "" }));
+	const expected = expectedPorts({
+		webuiContainer: process.env.WEBUI_CONTAINER || "nginx-webui",
+		webuiPort: process.env.WEBUI_PORT || 7777,
+	});
+	return portCheck(running, expected);
 }
 
 // Containers next to the sites that no site or system service owns (see unmanaged.js).
@@ -685,28 +699,29 @@ export async function listProjectsFast() {
 			partial: false,
 			projects,
 			system: systemFromPs(psRows),
+			ports: portsFromPs(psRows),
 			unmanaged: unmanagedFromPs(psRows, rows, catalog),
 		},
 	};
 }
 
-function parseSize(text) {
-	const match = String(text || "").trim().match(/^([\d.]+)\s*([KMGT]i?B)/i);
-	if (!match) return 0;
-	const amount = Number(match[1]);
-	if (!Number.isFinite(amount)) return 0;
-	const unit = match[2].toUpperCase();
-	const factor = unit.startsWith("K") ? 1024 : unit.startsWith("M") ? 1024 ** 2 : unit.startsWith("G") ? 1024 ** 3 : unit.startsWith("T") ? 1024 ** 4 : 1;
-	return amount * factor;
-}
-
-export async function sampleProjectStats(projects) {
+// CPU and memory of each running site, and of docker-env's own containers (`system`,
+// by container name, for the System page).
+export async function sampleProjectStats(projects, systemContainers = []) {
 	const running = (projects || []).filter((item) => item.running);
-	if (!running.length) return { ok: true, stats: {} };
+	if (!running.length && !systemContainers.length) return { ok: true, stats: {}, system: {} };
 
 	const captured = await dockerCapture(["stats", "--no-stream", "--format", "{{json .}}"], 5000);
 	const rows = parseJsonLines(captured.stdout);
 	const stats = {};
+	const system = {};
+	for (const row of rows) {
+		const name = containerName(row);
+		if (!systemContainers.includes(name)) continue;
+		const cpu = parseFloat(String(row.CPUPerc || row.CPU || "0").replace("%", "")) || 0;
+		const mem = parseSize(String(row.MemUsage || "").split("/")[0]);
+		system[name] = { cpu: `${cpu.toFixed(cpu >= 10 ? 0 : 1)}%`, mem: formatBytes(mem) };
+	}
 
 	for (const project of running) {
 		const prefix = `${project.domain}-`;
@@ -741,5 +756,5 @@ export async function sampleProjectStats(projects) {
 		};
 	}
 
-	return { ok: true, stats };
+	return { ok: true, stats, system };
 }

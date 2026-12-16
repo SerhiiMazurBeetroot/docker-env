@@ -365,6 +365,11 @@ export function SiteActionsProvider({ children }) {
 		return runStream(`/api/system/${encodeURIComponent(id)}/${action}`, `system:${id}`, action, action);
 	}
 
+	// Its own busy key, so the Nginx row does not show as stopping or starting meanwhile.
+	function runClearNginxLogs() {
+		return runStream("/api/system/nginx/clear-logs", "system:nginx-logs", "clear logs", "clear-logs");
+	}
+
 	function runServiceAction(action, domain, service) {
 		return runStream(
 			`/api/projects/${encodeURIComponent(domain)}/services/${encodeURIComponent(service)}/${action}`,
@@ -463,6 +468,7 @@ export function SiteActionsProvider({ children }) {
 			import: runImport,
 			share: runShare,
 			system: runSystemAction,
+			clearNginxLogs: runClearNginxLogs,
 			service: runServiceAction,
 			database: runDatabase,
 			hosts: runHosts,

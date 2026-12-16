@@ -21,13 +21,18 @@ const NAV = [
 
 /*
  * Page frame: sidebar on wide screens, a top bar on phones.
- * `active` names the current section.
+ * `active` names the current section. Sites counts running sites; System counts the
+ * health checks that fail (amber when they are only warnings).
  */
 export default function AppShell({ active = "sites", children }) {
-	const { projects, system, features } = useSnapshot();
+	const { projects, system, features, setup } = useSnapshot();
 	const nav = NAV.filter((item) => !item.feature || features?.[item.feature]);
 	const running = projects ? projects.filter((item) => item.running).length : null;
-	const counts = { sites: running };
+	const failing = (setup?.items || []).filter((item) => !item.ok);
+	const counts = {
+		sites: running,
+		system: failing.length ? { value: failing.length, tone: failing.every((item) => item.tone === "warn") ? "text-warn" : "text-danger" } : null,
+	};
 
 	return (
 		<div className="flex min-h-screen flex-col md:flex-row">
@@ -138,7 +143,9 @@ function NavItem({ item, active, count, compact = false }) {
 			<Icon className="h-[17px] w-[17px] shrink-0" />
 			{item.label}
 			{item.feature ? <DevBadge /> : null}
-			{count ? <span className="ml-auto pl-2 font-mono text-[11px] text-accent">{count}</span> : null}
+			{count ? (
+				<span className={`ml-auto pl-2 font-mono text-[11px] ${count.tone || "text-accent"}`}>{count.value ?? count}</span>
+			) : null}
 		</Link>
 	);
 }

@@ -7,7 +7,8 @@ export default function SetupChecklist({ setup, loading }) {
 	const items = setup?.items || [];
 	if (loading || !items.length) return null;
 
-	const attention = items.filter((item) => !item.ok);
+	// Checks scoped to System (not managed, crashes) show on Sites in their own way.
+	const attention = items.filter((item) => !item.ok && item.scope !== "system");
 	if (!attention.length) return null;
 
 	const hosts = attention.find((item) => item.id === "hosts");

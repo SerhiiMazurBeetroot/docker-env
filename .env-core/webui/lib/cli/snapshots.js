@@ -86,8 +86,9 @@ export function streamProjectSnapshots(signal) {
 			const sendStats = async () => {
 				if (closed) return;
 				try {
-					const projects = lastBody?.projects || getCachedSnapshot()?.projects || [];
-					const sampled = await sampleProjectStats(projects);
+					const body = lastBody?.projects ? lastBody : getCachedSnapshot() || {};
+					const containers = (body.system || []).filter((item) => item.running).map((item) => item.container);
+					const sampled = await sampleProjectStats(body.projects || [], containers);
 					if (!closed && sampled?.ok) {
 						sendRaw(`event: stats\ndata: ${JSON.stringify(sampled)}\n\n`);
 					}

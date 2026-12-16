@@ -7,6 +7,7 @@ import {
 	BULK_ACTIONS,
 	CREATE_OPTION_KEYS,
 	SERVICE_ACTIONS,
+	NGINX_ONLY_ACTIONS,
 	SYSTEM_ACTIONS,
 	SYSTEM_IDS,
 	isSafeBulkScope,
@@ -26,7 +27,7 @@ function actionGuard(action, domain) {
 }
 
 function systemGuard(id, action) {
-	if (!SYSTEM_IDS.has(id) || !SYSTEM_ACTIONS.has(action)) {
+	if (!SYSTEM_IDS.has(id) || !SYSTEM_ACTIONS.has(action) || (NGINX_ONLY_ACTIONS.has(action) && id !== "nginx")) {
 		return { status: 404, body: { ok: false, error: "Not found" } };
 	}
 	return null;

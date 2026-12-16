@@ -16,7 +16,10 @@ export const CREATE_OPTION_KEYS = new Set([
 ]);
 export const BULK_ACTIONS = new Set(["start", "stop"]);
 export const SYSTEM_IDS = new Set(["nginx", "dozzle"]);
-export const SYSTEM_ACTIONS = new Set(["start", "stop", "restart"]);
+export const SYSTEM_ACTIONS = new Set(["start", "stop", "restart", "rebuild", "clear-logs"]);
+// Rebuild and Clear logs are Nginx's only (Reset SSL stays in the terminal: it needs sudo
+// and stops the Web UI's own containers).
+export const NGINX_ONLY_ACTIONS = new Set(["rebuild", "clear-logs"]);
 export const SERVICE_ACTIONS = new Set(["start", "stop"]);
 export const SYSTEM_CONTAINERS = new Set(["nginx-proxy", "nginx-dozzle", "nginx-webui", "nginx-mkcert"]);
 export const ACTION_TIMEOUT_MS = 5 * 60 * 1000;

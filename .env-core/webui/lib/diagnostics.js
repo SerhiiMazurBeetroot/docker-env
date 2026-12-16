@@ -5,6 +5,7 @@ import path from "path";
 import { isDevelopmentMode } from "./docs.js";
 import { wipFeatureMap } from "./features.js";
 import { envDir } from "./paths.js";
+import { caExpiry, caItem, crashesItem, portsItem, unmanagedItem } from "./systemHealth.js";
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_EVENTS = 400;
@@ -270,12 +271,7 @@ function buildSetup(body) {
 				ok: !!(nginx && nginx.running),
 				hint: nginx && nginx.running ? "Proxy is running" : "Start Nginx from System",
 			},
-			{
-				id: "certificate",
-				label: "Local CA",
-				ok: certificateOk,
-				hint: certificateOk ? "rootCA.pem is present" : "Run Nginx setup to create the local CA",
-			},
+			caItem(certificateOk, certificateOk ? caExpiry(caFile) : null),
 			{
 				id: "hosts",
 				label: "Hosts",
@@ -289,6 +285,10 @@ function buildSetup(body) {
 				ok: tokenOk,
 				hint: tokenOk ? "WEBUI_TOKEN is set" : "Start the Web UI once so a token is saved",
 			},
+			// Only the full list sees every container; the lite one keeps the last answer.
+			...(body?.ports ? [portsItem(body.ports)] : []),
+			...(Array.isArray(body?.unmanaged) ? [unmanagedItem(body.unmanaged)] : []),
+			...(body?.partial ? [] : [crashesItem(projects)]),
 		],
 	};
 }
