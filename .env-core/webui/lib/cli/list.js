@@ -1,13 +1,7 @@
 import { spawn } from "child_process";
 import { decorateList, recordDiagnostic } from "../diagnostics.js";
-import {
-	hostsStatusFor,
-	hostTokenSet,
-	listProjectsFast,
-	loadHostsText,
-	readInstanceSites,
-	urlsForProject,
-} from "../listSnapshot";
+import { hostsStatusFor, hostTokenSet, loadHostsText } from "../hostsFile.js";
+import { listProjectsFast, readInstanceSites, urlsForProject } from "../listSnapshot";
 import { freshSnapshot, rememberSnapshot } from "./cache.js";
 import { extractJson, runCli } from "./run.js";
 

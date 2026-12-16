@@ -1,5 +1,6 @@
 import { recordDiagnostic } from "../diagnostics.js";
-import { applyHostsExtras } from "../listSnapshot";
+import { applyHostsExtras } from "../hostsFile.js";
+import { readInstanceSites } from "../listSnapshot";
 import { markSnapshotDirty } from "./cache.js";
 import { isSafeDomain, locks, recordLastAction } from "./shared.js";
 
@@ -35,7 +36,7 @@ export function streamHostsAction(action, domain, signal) {
 			if (signal?.aborted) abort();
 			else signal?.addEventListener("abort", abort);
 
-			applyHostsExtras(action, domain)
+			applyHostsExtras(action, domain, readInstanceSites().find((item) => item.domain === domain))
 				.then((result) => {
 					send({ type: "log", text: `${result.log || ""}\n` });
 					send({

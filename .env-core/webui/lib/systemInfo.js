@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { dockerDiskUse } from "../app/lib/system.js";
-import { dockerCapture, parseJsonLines } from "./listSnapshot.js";
+import { dockerCapture, parseJsonLines } from "./docker.js";
 import { dataDir, envDir } from "./paths.js";
 
 // `docker system df` walks every image and volume: ask at most once a minute.
