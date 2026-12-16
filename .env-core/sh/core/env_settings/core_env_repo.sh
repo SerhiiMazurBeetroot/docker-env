@@ -52,9 +52,7 @@ check_git_version() {
 
 update_env() {
 	if [ "$ENV_VERSION" != "$GIT_VERSION" ]; then
-		yn=$(GET_USER_INPUT "question" "Reset this checkout to origin/master? Uncommitted changes will be lost.")
-		case $yn in
-		[Yy]*)
+		if ask_yes_no "Reset this checkout to origin/master? Uncommitted changes will be lost."; then
 			ECHO_GREEN "Getting updates..."
 			git fetch
 			git reset --hard origin/master
@@ -62,11 +60,8 @@ update_env() {
 			# The scripts this shell has loaded were just replaced, so it cannot go on.
 			ECHO_SUCCESS "Updated. Run docker-env again to load the new version."
 			exit 0
-			;;
-		*)
-			ECHO_YELLOW "Update cancelled."
-			;;
-		esac
+		fi
+		ECHO_YELLOW "Update cancelled."
 	else
 		ECHO_GREEN "Already up to date."
 		EMPTY_LINE

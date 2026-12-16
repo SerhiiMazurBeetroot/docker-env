@@ -294,7 +294,7 @@ site_clone_suggest() {
 # Clone this site into a new one: the same command the Web UI runs (webui_clone.sh),
 # as a fresh CLI, so the steps and the progress output are the same.
 site_clone() {
-	local paths suggested name yn what
+	local paths suggested name what
 
 	paths=$(webui_clone_paths "${PROJECT_TYPE:-}")
 	if [[ -z "$paths" ]]; then
@@ -312,8 +312,7 @@ site_clone() {
 	EMPTY_LINE
 	ECHO_TEXT "Copies ${what} into a new ${PROJECT_TYPE} site with the same versions."
 	ECHO_TEXT "${DOMAIN_NAME} keeps running and is not changed."
-	yn=$(GET_USER_INPUT "question" "Clone ${DOMAIN_NAME} into ${name}?" "n")
-	if [[ ! "$yn" =~ ^[Yy] ]]; then
+	if ! ask_yes_no "Clone ${DOMAIN_NAME} into ${name}?"; then
 		ECHO_YELLOW "Clone cancelled."
 		return 0
 	fi
@@ -348,21 +347,19 @@ site_snapshot_pick() {
 # More → Export site: the site's files, database and versions in one file, to import on
 # another computer (New site → Import). The same command the Web UI runs (webui_export.sh).
 site_export() {
-	local yn
 	if [[ -z "$(webui_clone_paths "${PROJECT_TYPE:-}")" ]]; then
 		ECHO_ERROR "${PROJECT_TYPE:-This} sites can not be exported: their data is not in the site's files."
 		return 1
 	fi
 	ECHO_TEXT "Packs ${DOMAIN_NAME}'s files, database and versions into one .docker-env.tar file,"
 	ECHO_TEXT "saved in .env-core/data/exports/. Import it with New site → Import a site from a file."
-	yn=$(GET_USER_INPUT "question" "Export ${DOMAIN_NAME}?" "y")
-	[[ "$yn" =~ ^[Yy] ]] || return 0
+	ask_yes_no "Export ${DOMAIN_NAME}?" y || return 0
 	_webui_clone_cli export "$DOMAIN_NAME"
 }
 
 # More → Share link: a temporary public https address for the site (webui_share.sh).
 site_share_menu() {
-	local status url action yn
+	local status url action
 
 	status=$(share_status_json "$DOMAIN_NAME")
 	url=$(jq -r 'select(.active) | .url' <<<"$status")
@@ -383,19 +380,17 @@ site_share_menu() {
 	ECHO_TEXT "It runs a Cloudflare quick tunnel: no account, but the site's traffic goes through Cloudflare,"
 	ECHO_TEXT "and anyone with the link can open the site until you stop sharing or stop the site."
 	if ! share_enabled; then
-		yn=$(GET_USER_INPUT "question" "Share links are off. Turn them on (also in Web UI Settings → Share links)?" "n")
-		[[ "$yn" =~ ^[Yy] ]] || return 0
+		ask_yes_no "Share links are off. Turn them on (also in Web UI Settings → Share links)?" || return 0
 		mkdir -p "$DIR_DATA" && printf '{\n  "enabled": true\n}\n' >"$(share_settings_file)"
 	fi
-	yn=$(GET_USER_INPUT "question" "Create a public link for ${DOMAIN_NAME}?" "n")
-	[[ "$yn" =~ ^[Yy] ]] && share_start_selected
+	ask_yes_no "Create a public link for ${DOMAIN_NAME}?" && share_start_selected
 	return 0
 }
 
 # More → Snapshots: the site's files and database saved as they are, to go back to later.
 # The steps run as a fresh CLI, the same command the Web UI runs (webui_snapshots.sh).
 site_snapshot_menu() {
-	local action id name yn
+	local action id name
 
 	if [[ -z "$(webui_clone_paths "${PROJECT_TYPE:-}")" ]]; then
 		ECHO_ERROR "${PROJECT_TYPE:-This} sites have no snapshots: their data is not in the site's files."
@@ -425,13 +420,11 @@ site_snapshot_menu() {
 			id=$(site_snapshot_pick) || continue
 			ECHO_TEXT "Replaces the site's files and database with the snapshot's."
 			ECHO_TEXT "The current state is saved first, as an automatic snapshot."
-			yn=$(GET_USER_INPUT "question" "Restore ${DOMAIN_NAME} to this snapshot?" "n")
-			[[ "$yn" =~ ^[Yy] ]] && _webui_clone_cli snapshot restore "$DOMAIN_NAME" "$id"
+			ask_yes_no "Restore ${DOMAIN_NAME} to this snapshot?" && _webui_clone_cli snapshot restore "$DOMAIN_NAME" "$id"
 			;;
 		3)
 			id=$(site_snapshot_pick) || continue
-			yn=$(GET_USER_INPUT "question" "Delete this snapshot? It can not be undone." "n")
-			[[ "$yn" =~ ^[Yy] ]] && _webui_clone_cli snapshot delete "$DOMAIN_NAME" "$id"
+			ask_yes_no "Delete this snapshot? It can not be undone." && _webui_clone_cli snapshot delete "$DOMAIN_NAME" "$id"
 			;;
 		*)
 			ECHO_WARN_RED "Wrong option"
@@ -531,10 +524,8 @@ site_replace_project_from_db() {
 }
 
 site_remove() {
-	local yn
 
-	yn=$(GET_USER_INPUT "question" "Delete ${DOMAIN_NAME}? Containers, volumes, and site files will be removed." "n")
-	if [[ ! "$yn" =~ ^[Yy]$ ]]; then
+	if ! ask_yes_no "Delete ${DOMAIN_NAME}? Containers, volumes, and site files will be removed."; then
 		ECHO_INFO "Cancelled"
 		return 1
 	fi

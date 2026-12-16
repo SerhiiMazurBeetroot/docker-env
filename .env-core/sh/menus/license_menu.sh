@@ -61,7 +61,7 @@ license_menu() {
 		0) return 0 ;;
 		1) license_menu_add ;;
 		2)
-			if [[ -f "$(license_file)" ]] && [[ "$(GET_USER_INPUT "question" "Remove the license from this computer?")" =~ ^[Yy] ]]; then
+			if [[ -f "$(license_file)" ]] && ask_yes_no "Remove the license from this computer?"; then
 				license_remove
 				ECHO_SUCCESS "License removed"
 			fi

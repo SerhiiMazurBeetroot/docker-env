@@ -11,22 +11,11 @@ database_search_replace() {
 		return 1
 	fi
 
-	while true; do
-		local yn
-		yn=$(GET_USER_INPUT "question" "Run search-replace?")
-
-		case "$yn" in
-		[Yy]*)
-			search_replace_once || true
-			;;
-		[Nn]*)
-			return 0
-			;;
-		*)
-			ECHO_ERROR "Please answer [y/n]"
-			;;
-		esac
+	# Asks again after each run, until the answer is no.
+	while ask_yes_no "Run search-replace?"; do
+		search_replace_once || true
 	done
+	return 0
 }
 
 search_replace_once() {

@@ -43,32 +43,20 @@ git_clone_project() {
 		rm -rf "$PROJECT_ROOT_DIR/repository"
 		ECHO_YELLOW "Themes and plugins copied"
 
-		while true; do
-			yn=$(GET_USER_INPUT "question" "Start importing DB?")
-
-			case $yn in
-			[Yy]*)
-				git_switch_branch
-				database_replace_project_from_db
-				docker_rebuild
-				docker_restart
-				database_import
-				fix_permissions
-				edit_file_wp_config_setup_beetroot
-				wp_get_default_theme
-				wp_composer_install
-				edit_file_env_setup_beetroot
-				fix_linux_watchers
-				EMPTY_LINE
-				break
-				;;
-			[Nn]*)
-				break
-				;;
-
-			*) echo "Please answer [y/n]" ;;
-			esac
-		done
+		if ask_yes_no "Start importing DB?"; then
+			git_switch_branch
+			database_replace_project_from_db
+			docker_rebuild
+			docker_restart
+			database_import
+			fix_permissions
+			edit_file_wp_config_setup_beetroot
+			wp_get_default_theme
+			wp_composer_install
+			edit_file_env_setup_beetroot
+			fix_linux_watchers
+			EMPTY_LINE
+		fi
 	else
 		ECHO_ERROR "Path is not correct"
 		return 1

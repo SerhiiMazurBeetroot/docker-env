@@ -19,9 +19,7 @@ nginx_menu_start() {
 }
 
 nginx_menu_reset_ssl() {
-	local yn
-	yn=$(GET_USER_INPUT "question" "Delete the local SSL certificates and set Nginx up again? Browsers will need to trust the new CA." "n")
-	if [[ ! "$yn" =~ ^[Yy]$ ]]; then
+	if ! ask_yes_no "Delete the local SSL certificates and set Nginx up again? Browsers will need to trust the new CA."; then
 		ECHO_INFO "Cancelled"
 		return 0
 	fi

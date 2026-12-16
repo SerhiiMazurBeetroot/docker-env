@@ -14,7 +14,7 @@ directus_menu() {
 		ECHO_GREEN "[2] Database migrate"
 		ECHO_GREEN "[3] Logs"
 
-		local action yn
+		local action
 		action=$(GET_USER_INPUT "select_one_of")
 
 		case "${action:-0}" in
@@ -22,8 +22,7 @@ directus_menu() {
 			return 0
 			;;
 		1)
-			yn=$(GET_USER_INPUT "question" "Run directus bootstrap on ${DOMAIN_NAME:-this site}?" "n")
-			if [[ ! "$yn" =~ ^[Yy]$ ]]; then
+			if ! ask_yes_no "Run directus bootstrap on ${DOMAIN_NAME:-this site}?"; then
 				ECHO_INFO "Cancelled"
 			else
 				directus_exec bootstrap

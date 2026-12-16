@@ -174,28 +174,16 @@ port_pick_3000() {
 		return 0
 	fi
 
-	local yn summary
+	local summary item rc=0
 	summary=$(
 		IFS=', '
 		printf '%s' "${chosen[*]}"
 	)
-	yn=$(GET_USER_INPUT "question" "Stop ${summary}?" "n")
-	case "$yn" in
-	[Yy]*)
-		local item rc=0
-		for item in "${chosen[@]}"; do
-			port_stop "$item" 1 || rc=1
-		done
-		return "$rc"
-		;;
-	[Nn]*)
-		return 0
-		;;
-	*)
-		ECHO_RED "Please answer [y/n]"
-		return 1
-		;;
-	esac
+	ask_yes_no "Stop ${summary}?" || return 0
+	for item in "${chosen[@]}"; do
+		port_stop "$item" 1 || rc=1
+	done
+	return "$rc"
 }
 
 port_list() {
@@ -279,7 +267,7 @@ port_stop() {
 }
 
 port_menu() {
-	local action port yn
+	local action port
 
 	while true; do
 		EMPTY_LINE
@@ -311,16 +299,9 @@ port_menu() {
 			if [[ -z "$(port_listen_pids "$port")" ]]; then
 				continue
 			fi
-			yn=$(GET_USER_INPUT "question" "Stop everything listening on ${port}?" "n")
-			case "$yn" in
-			[Yy]*)
+			if ask_yes_no "Stop everything listening on ${port}?"; then
 				port_stop "$port" 1
-				;;
-			[Nn]*) ;;
-			*)
-				ECHO_RED "Please answer [y/n]"
-				;;
-			esac
+			fi
 			;;
 		*)
 			ECHO_RED "Invalid option. Try again."

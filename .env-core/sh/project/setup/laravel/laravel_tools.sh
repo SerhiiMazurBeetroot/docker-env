@@ -44,11 +44,9 @@ laravel_artisan_prompt() {
 }
 
 laravel_migrate_fresh() {
-	local yn
 
 	laravel_select_project || return 1
-	yn=$(GET_USER_INPUT "question" "This deletes every table in the Laravel database. Continue?" "n")
-	if [[ ! "$yn" =~ ^[Yy]$ ]]; then
+	if ! ask_yes_no "This deletes every table in the Laravel database. Continue?"; then
 		ECHO_INFO "Cancelled"
 		return 0
 	fi

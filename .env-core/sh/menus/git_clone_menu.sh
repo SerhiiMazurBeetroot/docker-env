@@ -5,9 +5,7 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 
 git_clone_menu() {
 	EMPTY_LINE
-	yn=$(GET_USER_INPUT "question" "Start Clone?" "n")
-
-	if [[ $yn == 'y' ]]; then
+	if ask_yes_no "Start Clone?"; then
 		while true; do
 			EMPTY_LINE
 			ECHO_CYAN "===== Clone actions ===="

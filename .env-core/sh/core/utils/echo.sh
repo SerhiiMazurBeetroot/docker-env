@@ -106,7 +106,13 @@ GET_USER_INPUT() {
 			read -rp "$(ECHO_YELLOW "Please select one of:")" choice
 			;;
 		'question')
-			read -rp "$(ECHO_YELLOW "❓ $msg") [y/n] " choice
+			# The capital letter is the answer Enter gives (see ask_yes_no).
+			local hint="y/n"
+			case "$default_choice" in
+			y) hint="Y/n" ;;
+			n) hint="y/N" ;;
+			esac
+			read -rp "$(ECHO_YELLOW "❓ $msg") [${hint}] " choice
 			;;
 		'enter')
 			read -rp "$(ECHO_ENTER "$msg")" choice
@@ -118,4 +124,28 @@ GET_USER_INPUT() {
 	fi
 
 	echo "$choice"
+}
+
+# Asks a yes/no question. Returns 0 for yes, 1 for no.
+#   ask_yes_no "Delete this snapshot?"       # Enter means no
+#   ask_yes_no "Export ${DOMAIN_NAME}?" y     # Enter means yes
+# y/yes and n/no in any case; an empty answer is the default ("n" unless given). Anything
+# else asks again. Tests and the Web UI (TEST_RUNNING / CLI_NONINTERACTIVE) get the
+# default without a prompt, and a closed stdin reads as empty, so the loop always ends.
+ask_yes_no() {
+	local question="${1:-}"
+	local default_answer="${2:-n}"
+	local answer
+
+	[[ "$default_answer" == "y" ]] || default_answer="n"
+
+	while true; do
+		answer=$(GET_USER_INPUT "question" "$question" "$default_answer") || answer=""
+		answer="${answer:-$default_answer}"
+		case "$answer" in
+		[Yy] | [Yy][Ee][Ss]) return 0 ;;
+		[Nn] | [Nn][Oo]) return 1 ;;
+		*) ECHO_RED "Please answer y or n." ;;
+		esac
+	done
 }

@@ -11,19 +11,17 @@ wp_site_empty() {
 
 	if [[ "$mode" == "ask" ]]; then
 		ECHO_ATTENTION "The following command will remove default posts, pages, plugins, themes"
-		agree=$(GET_USER_INPUT "question" "Are you sure?")
-
-		if [[ "$agree" != "y" ]]; then
-			return 0
-		fi
+		ask_yes_no "Are you sure?" || return 0
+		agree="y"
 
 		if [[ -z "${DOMAIN_NAME:-}" ]]; then
 			running_projects_list "==== Delete site content ====" || return 1
 		fi
 
-		EMPTY_POSTS=$(GET_USER_INPUT "question" "Do you want to remove posts?")
-		EMPTY_THEMES=$(GET_USER_INPUT "question" "Do you want to remove default themes?")
-		EMPTY_PLUGINS=$(GET_USER_INPUT "question" "Do you want to remove default plugins?")
+		EMPTY_POSTS="n" EMPTY_THEMES="n" EMPTY_PLUGINS="n"
+		if ask_yes_no "Do you want to remove posts?"; then EMPTY_POSTS="y"; fi
+		if ask_yes_no "Do you want to remove default themes?"; then EMPTY_THEMES="y"; fi
+		if ask_yes_no "Do you want to remove default plugins?"; then EMPTY_PLUGINS="y"; fi
 	elif [[ "${EMPTY_CONTENT:-}" == "yes" ]]; then
 		empty_all=1
 	else

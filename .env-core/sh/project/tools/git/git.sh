@@ -5,40 +5,16 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 
 git_save_access() {
 	#Github
-	while true; do
-		yn=$(GET_USER_INPUT "question" "Save/update Github access?")
-
-		case $yn in
-		[Yy]*)
-			git_save_token_github || true
-			git_save_user_github || true
-			break
-			;;
-		[Nn]*)
-			break
-			;;
-
-		*) echo "Please answer [y/n]" ;;
-		esac
-	done
+	if ask_yes_no "Save/update Github access?"; then
+		git_save_token_github || true
+		git_save_user_github || true
+	fi
 
 	#Gitlab
-	while true; do
-		yn=$(GET_USER_INPUT "question" "Save/update Gitlab access?")
-
-		case $yn in
-		[Yy]*)
-			git_save_token_gitlab || true
-			git_save_user_gitlab || true
-			break
-			;;
-		[Nn]*)
-			break
-			;;
-
-		*) echo "Please answer [y/n]" ;;
-		esac
-	done
+	if ask_yes_no "Save/update Gitlab access?"; then
+		git_save_token_gitlab || true
+		git_save_user_gitlab || true
+	fi
 }
 
 git_config_fileMode() {
@@ -76,36 +52,32 @@ git_config_fileMode() {
 git_switch_branch() {
 	local PROJECT_DIR="${PWD}/$PROJECT_TYPE/$DOMAIN_FULL/"
 
-	yn=$(GET_USER_INPUT "question" "Switch from master branch?")
-
-	case $yn in
-	[Yy]*)
-		if [ -d "$PROJECT_DIR/.git" ]; then
-
-			default_branch='develop'
-			read -rp "$(ECHO_ENTER "Enter branch [default '$default_branch']: ")" user_input
-			BRANCH="${user_input:-$default_branch}"
-
-			if git show-ref --quiet --verify "refs/heads/$BRANCH"; then
-				ECHO_YELLOW "Switching to branch '$BRANCH'"
-
-				(
-					cd "$PROJECT_DIR" || exit
-					git stash && git switch "$BRANCH"
-				)
-				cd ../../ || exit
-			else
-				EMPTY_LINE
-				ECHO_YELLOW "Branch '$BRANCH' does not exist."
-			fi
-
-		else
-			ECHO_YELLOW "Branch '$BRANCH' does not exist."
-			ECHO_INFO "No Git repository found in [$PROJECT_DIR]"
-		fi
-		;;
-	*)
+	if ! ask_yes_no "Switch from master branch?"; then
 		ECHO_YELLOW "Aborted branch switch."
-		;;
-	esac
+		return 0
+	fi
+
+	if [ -d "$PROJECT_DIR/.git" ]; then
+
+		default_branch='develop'
+		read -rp "$(ECHO_ENTER "Enter branch [default '$default_branch']: ")" user_input
+		BRANCH="${user_input:-$default_branch}"
+
+		if git show-ref --quiet --verify "refs/heads/$BRANCH"; then
+			ECHO_YELLOW "Switching to branch '$BRANCH'"
+
+			(
+				cd "$PROJECT_DIR" || exit
+				git stash && git switch "$BRANCH"
+			)
+			cd ../../ || exit
+		else
+			EMPTY_LINE
+			ECHO_YELLOW "Branch '$BRANCH' does not exist."
+		fi
+
+	else
+		ECHO_YELLOW "Branch '$BRANCH' does not exist."
+		ECHO_INFO "No Git repository found in [$PROJECT_DIR]"
+	fi
 }

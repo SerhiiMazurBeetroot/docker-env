@@ -56,13 +56,6 @@ env_helpers_menu() {
 # Shared helpers (disk sizes are in core/disk_helpers.sh)
 # ---------------------------------------------------------------------------
 
-# Ask a y/n question, default "no". Returns 0 on yes.
-helpers_confirm() {
-	local answer
-	answer=$(GET_USER_INPUT "question" "$1" "n")
-	[[ "$answer" =~ ^[Yy]$ ]]
-}
-
 # Prompt for a directory, falling back to a default. Echoes the path.
 helpers_ask_dir() {
 	local default_dir="$1" dir
@@ -194,7 +187,7 @@ env_helpers_build_artifacts() {
 
 	EMPTY_LINE
 	ECHO_CYAN "Found ${count} folders, $(disk_human_kb "$total") total. They are regenerated on the next build/install."
-	if helpers_confirm "Delete all listed folders?"; then
+	if ask_yes_no "Delete all listed folders?"; then
 		while IFS=$'\t' read -r -d '' kb path; do
 			rm -rf "$path"
 		done <"$list_file"
@@ -234,7 +227,7 @@ env_helpers_git_menu() {
 			echo
 			;;
 		3)
-			if helpers_confirm "Create an empty 'Trigger deploy' commit on $(git branch --show-current 2>/dev/null || true)?"; then
+			if ask_yes_no "Create an empty 'Trigger deploy' commit on $(git branch --show-current 2>/dev/null || true)?"; then
 				git commit --allow-empty -m "Trigger deploy" || true
 			fi
 			;;
@@ -296,12 +289,12 @@ env_helpers_permissions_menu() {
 			ECHO_SUCCESS "Set permissions to 775 for $(pwd)"
 			;;
 		3)
-			helpers_confirm "Set every file under $(pwd) to 644?" || continue
+			ask_yes_no "Set every file under $(pwd) to 644?" || continue
 			find . -type f -exec chmod 644 {} +
 			ECHO_SUCCESS "All files set to 644 recursively"
 			;;
 		4)
-			helpers_confirm "Set every directory under $(pwd) to 755?" || continue
+			ask_yes_no "Set every directory under $(pwd) to 755?" || continue
 			find . -type d -exec chmod 755 {} +
 			ECHO_SUCCESS "All directories set to 755 recursively"
 			;;
@@ -368,7 +361,7 @@ env_helpers_docker_menu() {
 				ECHO_CYAN "No containers found."
 				continue
 			fi
-			helpers_confirm "Stop and remove $(helpers_count_lines "$ids") containers?" || continue
+			ask_yes_no "Stop and remove $(helpers_count_lines "$ids") containers?" || continue
 			echo "$ids" | xargs docker rm -f >/dev/null || true
 			ECHO_GREEN "✅ All containers stopped and removed."
 			;;
@@ -379,7 +372,7 @@ env_helpers_docker_menu() {
 				continue
 			fi
 			ECHO_WARN_RED "This deletes ALL volumes, including every site's database."
-			helpers_confirm "Remove $(helpers_count_lines "$ids") volumes?" || continue
+			ask_yes_no "Remove $(helpers_count_lines "$ids") volumes?" || continue
 			# Volumes used by containers fail; say so instead of hiding errors.
 			echo "$ids" | xargs docker volume rm >/dev/null || ECHO_YELLOW "Some volumes are in use and were kept."
 			ECHO_GREEN "✅ Volumes removed."
@@ -390,7 +383,7 @@ env_helpers_docker_menu() {
 				ECHO_CYAN "No custom networks found."
 				continue
 			fi
-			helpers_confirm "Remove $(helpers_count_lines "$ids") custom networks?" || continue
+			ask_yes_no "Remove $(helpers_count_lines "$ids") custom networks?" || continue
 			echo "$ids" | xargs docker network rm >/dev/null || ECHO_YELLOW "Some networks are in use and were kept."
 			ECHO_GREEN "✅ Custom networks removed."
 			;;
@@ -400,14 +393,14 @@ env_helpers_docker_menu() {
 				ECHO_CYAN "No images found."
 				continue
 			fi
-			helpers_confirm "Remove $(helpers_count_lines "$ids") images?" || continue
+			ask_yes_no "Remove $(helpers_count_lines "$ids") images?" || continue
 			echo "$ids" | xargs docker rmi -f >/dev/null || true
 			ECHO_GREEN "✅ All images removed."
 			;;
 		5)
 			docker system df || true
 			ECHO_WARN_RED "Unused volumes (databases of stopped/removed sites) will be deleted."
-			helpers_confirm "Prune all unused images, containers, networks, volumes and build cache?" || continue
+			ask_yes_no "Prune all unused images, containers, networks, volumes and build cache?" || continue
 			docker system prune -a --volumes --force | tail -n 1 || true
 			ECHO_GREEN "✅ All unused resources pruned."
 			;;
@@ -497,7 +490,7 @@ env_mac_cleanup_menu() {
 				ECHO_CYAN "Trash is empty."
 				continue
 			fi
-			helpers_confirm "Permanently delete $(disk_human_kb "$kb") in Trash? This cannot be undone." || continue
+			ask_yes_no "Permanently delete $(disk_human_kb "$kb") in Trash? This cannot be undone." || continue
 			osascript -e 'tell application "Finder" to empty trash' >/dev/null 2>&1 ||
 				ECHO_YELLOW "Could not empty Trash (Finder permission?). Empty it from the Dock."
 			;;
@@ -560,7 +553,7 @@ env_mac_developer_cleanup() {
 
 	EMPTY_LINE
 	ECHO_CYAN "=== Mac developer cleanup ==="
-	helpers_confirm "Delete the caches from the report? Apps rebuild them on demand." || return 0
+	ask_yes_no "Delete the caches from the report? Apps rebuild them on demand." || return 0
 
 	before_kb=$(df -k / | awk 'NR==2 {print $4}')
 

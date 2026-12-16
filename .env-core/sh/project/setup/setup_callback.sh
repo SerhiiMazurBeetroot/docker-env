@@ -10,31 +10,21 @@ check_data_before_continue_callback() {
 	EMPTY_LINE
 	ECHO_INFO "Check everything before proceeding:"
 
-	while true; do
-		notice_project_vars
+	notice_project_vars
+	if ask_yes_no "Is that correct?" y; then
+		return 0
+	fi
 
-		yn=$(GET_USER_INPUT "question" "Is that correct?" "y")
+	ECHO_ERROR "Enter correct information"
+	unset_variables
 
-		case $yn in
-		[Yy]*)
-			return 0
-			;;
-		[Nn]*)
-			ECHO_ERROR "Enter correct information"
-			unset_variables
-
-			# Same-shell restart (not ($1) — that is a subshell, so parent
-			# create would continue and run the install steps twice).
-			# Caller must `|| return` so this frame does not continue after restart.
-			if [[ -n "$restart_fn" ]]; then
-				"$restart_fn" "$@"
-			fi
-			return 1
-			;;
-
-		*) echo "Please answer [y/n]" ;;
-		esac
-	done
+	# Same-shell restart (not ($1) — that is a subshell, so parent
+	# create would continue and run the install steps twice).
+	# Caller must `|| return` so this frame does not continue after restart.
+	if [[ -n "$restart_fn" ]]; then
+		"$restart_fn" "$@"
+	fi
+	return 1
 }
 
 setup_installation_type_callback() {
