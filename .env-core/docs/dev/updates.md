@@ -2,6 +2,20 @@
 
 A developer page that compares what the repo pins with what is running and with the newest published release. Open it from **Updates** in the Web UI sidebar (`/updates`). The sidebar item and the page are available only when `ENV_MODE=development` (feature id `updates` in `sh/core/wip_features.ids`).
 
+## The page
+
+A menu on the left (a row of tabs on phones) splits the page into sections, each with its own address:
+
+| Section | Address | Shows |
+| --- | --- | --- |
+| Overview | `/updates` | Only the rows with something to do, from every group, with a link to each group |
+| System images | `/updates/images` | nginx, mkcert and dozzle |
+| Web UI base | `/updates/webui` | Node.js and the Docker CLI in the Web UI image |
+| npm packages | `/updates/npm` | The Web UI's npm packages |
+| docker-env | `/updates/docker-env` | This checkout against the latest release |
+
+The number next to a section counts its rows with something to do. The line under the page title (how many need attention, when the check ran) covers every group. A group lists **To do**, then **Good to know** (information only: a newer LTS, no recent release, a failed lookup), then **Up to date** as one short line per row. Click a to-do row to see how to apply it and which file to edit. The ⌘K palette finds each section (`Updates · npm packages`).
+
 The check is read-only. It never edits a pin, pulls an image, or restarts a container. Each row says where the pin is and how to apply the change, and the update stays a change you make and commit.
 
 ## What it checks
@@ -31,7 +45,7 @@ The check is read-only. It never edits a pin, pulls an image, or restarts a cont
 | `no recent release` | The newest tag is more than two years old (mkcert) |
 | `unknown` | A lookup failed, or there was nothing to compare with |
 
-Without Docker the Running column is empty, and a series pin is not reported as out of date: the next pull already gets the newest patch.
+Without Docker the running versions are missing, and a series pin is not reported as out of date: the next pull already gets the newest patch.
 
 ## When it runs
 
@@ -43,4 +57,4 @@ The result is `.env-core/data/updates.json`. A failed lookup becomes an `errors`
 
 ## Adding something to check
 
-Add a function next to `updates_check_images` in `sh/system/updates/updates_check.sh` that calls `_updates_row`, and call it from `updates_check_write`. A new group also needs an entry in `GROUPS` in `webui/app/components/updates/UpdatesPage.js`. Unit tests are in `tests/unit/test_updates_check.sh`; they stub `_updates_curl` and `_updates_docker` so they run offline.
+Add a function next to `updates_check_images` in `sh/system/updates/updates_check.sh` that calls `_updates_row`, and call it from `updates_check_write`. A new group also needs a section in `UPDATES_SECTIONS` in `webui/app/lib/updatesSections.js` (its `id` is the row's `group`) and an icon in `ICONS` in `webui/app/components/updates/UpdatesPage.js`. Unit tests are in `tests/unit/test_updates_check.sh`; they stub `_updates_curl` and `_updates_docker` so they run offline.

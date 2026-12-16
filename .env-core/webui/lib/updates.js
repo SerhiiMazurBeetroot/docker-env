@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { runCli } from "./cli/run.js";
 import { envDir } from "./cli/shared.js";
+import { ACTIONABLE } from "../app/lib/updatesSections.js";
 
 // Developer updates check. sh/system/updates/updates_check.sh writes
 // data/updates.json once a day (catalog_refresh loop) or on "Check now".
@@ -9,8 +10,6 @@ import { envDir } from "./cli/shared.js";
 
 const CHECK_TIMEOUT_MS = 3 * 60 * 1000;
 const STATUS_ORDER = ["eol", "rebuild", "recreate", "unpinned", "major", "update", "eol-soon", "lts", "stale", "unknown", "ok"];
-// Same set as the page: "lts", "stale" and "unknown" are information, not a to-do.
-const ACTIONABLE = new Set(["update", "major", "recreate", "rebuild", "eol-soon", "eol", "unpinned"]);
 
 let running = null;
 

@@ -89,3 +89,10 @@ test("Settings → License is in the palette only when the license feature is on
 	assert.ok(ids(buildCommands({ projects: [], features: { license: true } })).includes("settings:license"));
 	assert.ok(ids(buildCommands({ projects: [], features: {} })).includes("settings:git"));
 });
+
+test("Updates sections are in the palette only with the updates feature (developer mode)", () => {
+	assert.ok(!ids(buildCommands({ projects: [], features: {} })).includes("updates:npm"));
+	const dev = ids(buildCommands({ projects: [], features: { updates: true } }));
+	assert.ok(dev.includes("page:updates") && dev.includes("updates:npm"));
+	assert.ok(!dev.includes("updates:overview"), "Overview is the page itself");
+});

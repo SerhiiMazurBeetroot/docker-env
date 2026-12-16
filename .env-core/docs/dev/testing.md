@@ -62,6 +62,7 @@ npm test
 | `proxy.test.mjs` | `proxy.js`: 503 / login redirect without a token, 401 on a wrong token, public paths |
 | `guards.test.mjs` | Domain, service, container, option and bulk-scope checks before `webui_cli.sh`; secret redaction |
 | `updates.test.mjs` | Updates page sorting, summary, reading `updates.json` |
+| `updates-sections.test.mjs` | Updates page sections: addresses, menu counts, to do / good to know / up to date |
 | `cli-output.test.mjs` | JSON and URL markers in CLI output, version choices |
 | `crashes.test.mjs` | Crash alerts: which container exits count, crash loops, clearing, wording |
 | `dev-folder-watch.test.mjs` | The Develop image's new-folder check (`app`, `lib`, `public` only) |

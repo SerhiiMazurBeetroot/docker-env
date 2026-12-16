@@ -3,6 +3,7 @@
 import { projectHasDatabase } from "./projects.js";
 import { SETTINGS_SECTIONS, settingsHref } from "./settingsSections.js";
 import { SNAPSHOT_TYPES } from "./snapshots.js";
+import { UPDATES_SECTIONS, updatesHref } from "./updatesSections.js";
 
 export function sitePath(domain, tab = "") {
 	return `/?site=${encodeURIComponent(domain)}${tab ? `&tab=${encodeURIComponent(tab)}` : ""}`;
@@ -65,6 +66,19 @@ export function buildCommands({ projects = [], features = {} } = {}) {
 			keywords: `settings preferences ${section.keywords || ""}`.trim(),
 			group: "Settings",
 		});
+	}
+	// Updates page sections after the page itself (Overview is the page).
+	if (features?.updates) {
+		for (const section of UPDATES_SECTIONS.slice(1)) {
+			commands.push({
+				id: `updates:${section.id}`,
+				title: `Updates · ${section.label}`,
+				hint: section.hint,
+				href: updatesHref(section.id),
+				keywords: `updates developer ${section.keywords || ""}`.trim(),
+				group: "Pages",
+			});
+		}
 	}
 	for (const project of projects || []) {
 		const domain = project.domain;

@@ -75,6 +75,33 @@ for (const width of WIDTHS) {
 			problems.assertNone("settings");
 		});
 
+		if (features.updates) {
+			test("updates: every section", async ({ page }) => {
+				const problems = watchProblems(page);
+				await page.goto("/updates");
+				await checkHeader(page, { eyebrow: "Developer", title: "Updates" });
+				const links = page.locator('nav[aria-label="Updates"] a');
+				await expect(links.first()).toBeVisible();
+				const hrefs = await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")));
+				expect(hrefs, "updates sections").toContain("/updates/npm");
+				for (const href of hrefs) {
+					const response = await page.goto(href);
+					expect(response?.status(), `${href} status`).toBeLessThan(400);
+					await expect(page.locator("main h3").first()).toBeVisible();
+					await settle(page);
+					// A row with steps opens them.
+					const row = page.locator("main li > button[aria-expanded]").first();
+					if (await row.count()) {
+						await row.click();
+						await expect(row).toHaveAttribute("aria-expanded", "true");
+					}
+					await assertNoErrorOverlay(page, href);
+					await assertNoOverflow(page, href);
+				}
+				problems.assertNone("updates");
+			});
+		}
+
 		for (const project of projects) {
 			test(`site ${project.domain}: every section`, async ({ page }) => {
 				const problems = watchProblems(page);
