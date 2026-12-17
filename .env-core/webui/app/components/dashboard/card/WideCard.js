@@ -20,6 +20,7 @@ export default function WideCard({ card }) {
 		meta,
 		errorHint,
 		shareBadge,
+		xdebugBadge,
 		usedLabel,
 		services,
 		runningServices,
@@ -46,7 +47,7 @@ export default function WideCard({ card }) {
 
 	return (
 		<article
-			aria-label={`${project.domain}, ${statusLabel}`}
+			aria-label={`${project.domain}, ${statusLabel}${project.xdebug ? ", Xdebug on" : ""}`}
 			className={`group relative grid min-w-0 gap-x-6 gap-y-4 rounded-2xl border bg-panel/90 p-5 transition hover:border-accent/40 ${
 				showMetrics || details ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""
 			} ${frame} ${selected ? "ring-1 ring-accent/50" : ""}`}
@@ -73,6 +74,7 @@ export default function WideCard({ card }) {
 					<span className={`font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 					{errorHint}
 					{shareBadge}
+					{xdebugBadge}
 					{services.length ? (
 						<span className="font-mono text-muted">
 							· {runningServices}/{services.length} containers

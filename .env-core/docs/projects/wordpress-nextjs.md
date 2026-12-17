@@ -28,4 +28,8 @@ The Next.js page reads `http://{shortname}-wordpress/wp-json` from inside Docker
 
 Database user is `root`, password `PassWorD123`, database name is the one chosen at create (default `db`).
 
+## Debugging
+
+Turn Xdebug on in **At a glance** on the site's Overview (or **More → Xdebug** in the terminal), then listen on port 9003 in your IDE. See [Debug with Xdebug](../web-ui.md#debug-with-xdebug).
+
 [Getting started](../getting-started.md)

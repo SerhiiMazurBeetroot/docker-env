@@ -10,6 +10,7 @@ import { Panel, Row } from "./pageParts";
 import CardButton from "../ui/CardButton";
 import { IconRestart } from "../ui/Icons";
 import { useSiteActions } from "../actions/SiteActionsProvider";
+import SiteXdebug from "./SiteXdebug";
 
 /*
  * Overview → At a glance: what helps decide what to do with a site, most of all a stopped
@@ -34,6 +35,7 @@ export default function SiteGlance({ project, detail, database, onTab }) {
 					<span className="text-muted">{detail ? "Measuring…" : "…"}</span>
 				)}
 			</Row>
+			<SiteXdebug project={project} />
 			{snapshotsHere ? <LatestSnapshot project={project} now={now} onOpen={() => onTab("snapshots")} /> : null}
 			{backups ? (
 				<Row label="Database backup" action={<SectionLink label="Database" onClick={() => onTab("database")} />}>

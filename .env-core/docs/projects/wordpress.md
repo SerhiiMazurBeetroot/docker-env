@@ -58,4 +58,8 @@ App container: `{shortname}-wordpress`.
 - **WordPress** — Composer install (theme), Composer package, delete site data, convert to multisite
 - **More** — restart, rebuild, Git, archive, remove
 
+## Debugging
+
+Turn Xdebug on in **At a glance** on the site's Overview (or **More → Xdebug** in the terminal), then listen on port 9003 in your IDE. See [Debug with Xdebug](../web-ui.md#debug-with-xdebug).
+
 [Getting started](../getting-started.md) · [Bedrock](bedrock.md)

@@ -19,6 +19,7 @@ export default function GridCard({ card }) {
 		meta,
 		errorHint,
 		shareBadge,
+		xdebugBadge,
 		usedLabel,
 		services,
 		runningServices,
@@ -35,7 +36,7 @@ export default function GridCard({ card }) {
 	} = card;
 	return (
 		<article
-			aria-label={`${project.domain}, ${statusLabel}`}
+			aria-label={`${project.domain}, ${statusLabel}${project.xdebug ? ", Xdebug on" : ""}`}
 			className={`group relative flex min-w-0 flex-col gap-3 rounded-2xl border bg-panel/90 p-3.5 transition hover:border-accent/40 ${frame} ${
 				selected ? "ring-1 ring-accent/50" : ""
 			}`}
@@ -58,6 +59,7 @@ export default function GridCard({ card }) {
 				<span className={`font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 				{errorHint}
 				{shareBadge}
+				{xdebugBadge}
 				{usedLabel ? <span className="min-w-0 truncate">{usedLabel}</span> : null}
 				{services.length ? (
 					<span className="ml-auto shrink-0 font-mono text-muted">

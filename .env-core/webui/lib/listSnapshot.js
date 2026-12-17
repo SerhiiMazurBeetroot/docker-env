@@ -7,6 +7,7 @@ import { siteFolderHasEnv, unmanagedGroups } from "./unmanaged.js";
 import { shareFor } from "./share.js";
 import { crashFor } from "./crashes.js";
 import { formatBytes } from "../app/lib/format.js";
+import { xdebugOnInEnv, xdebugSupported } from "../app/lib/xdebug.js";
 import { expectedPorts, parseSize, portCheck, publishedHostPorts } from "../app/lib/system.js";
 
 function envDir() {
@@ -99,6 +100,18 @@ function envVersionsFor(row, catalog) {
 		return values;
 	} catch {
 		return {};
+	}
+}
+
+// Xdebug on (site page → Overview): XDEBUG_MODE in the site's docker .env. PHP types only.
+function envXdebugFor(row, catalog) {
+	if (!xdebugSupported(row.type)) return false;
+	try {
+		const root = path.join(/*turbopackIgnore: true*/ envDir(), row.type || "", row.domainFull || row.domain);
+		const dir = findComposeDir(root, row.type, composeRelForType(catalog, row.type));
+		return xdebugOnInEnv(fs.readFileSync(path.join(dir, ".env"), "utf8"));
+	} catch {
+		return false;
 	}
 }
 
@@ -330,6 +343,7 @@ export async function listProjectsFast() {
 			services,
 			hosts: hostsStatusFor(row.type, row.domainFull, tokens, hosts.ok),
 			share: shareFor(row.domain, psRows),
+			xdebug: envXdebugFor(row, catalog),
 			crash: crashFor(row.domain, services),
 			installFailed: Boolean(row.installFailed),
 			partial: false,

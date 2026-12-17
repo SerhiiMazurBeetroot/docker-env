@@ -18,6 +18,7 @@ export default function CompactRow({ card }) {
 		meta,
 		errorHint,
 		shareBadge,
+		xdebugBadge,
 		usedLabel,
 		services,
 		runningServices,
@@ -33,7 +34,7 @@ export default function CompactRow({ card }) {
 	} = card;
 	return (
 		<article
-			aria-label={`${project.domain}, ${statusLabel}`}
+			aria-label={`${project.domain}, ${statusLabel}${project.xdebug ? ", Xdebug on" : ""}`}
 			className={`group relative flex min-w-0 flex-col gap-2 rounded-xl border bg-panel/90 px-3 py-2 transition hover:border-accent/40 ${frame} ${
 				selected ? "ring-1 ring-accent/50" : ""
 			}`}
@@ -54,6 +55,7 @@ export default function CompactRow({ card }) {
 					<span className={`text-[12px] font-semibold capitalize ${STATUS_TEXT[kind] || "text-muted"}`}>{statusLabel}</span>
 					{errorHint}
 					{shareBadge}
+					{xdebugBadge}
 				</span>
 				<div className="flex shrink-0 items-center gap-4 font-mono text-[12px] tabular-nums">
 					{/* Fixed width, empty while stopped: compact rows keep their columns lined up. */}

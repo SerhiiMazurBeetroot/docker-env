@@ -282,6 +282,20 @@ export function SiteActionsProvider({ children }) {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/versions`, domain, "versions", "rebuild", [domain], { changes });
 	}
 
+	// Site page → Overview → Xdebug. The first "on" builds the image: then the card shows
+	// a rebuild. onFinish reads the state again.
+	function runXdebug(domain, state, { rebuild = false, onFinish = null } = {}) {
+		return runStream(
+			`/api/projects/${encodeURIComponent(domain)}/xdebug`,
+			domain,
+			state === "on" ? "xdebug on" : "xdebug off",
+			rebuild ? "rebuild" : "xdebug",
+			[domain],
+			{ state },
+			onFinish,
+		);
+	}
+
 	// The new site's page opens when the clone is done.
 	function runClone(domain, name) {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/clone`, domain, "clone", "clone", [], { name }, ({ ok }) => {
@@ -461,6 +475,7 @@ export function SiteActionsProvider({ children }) {
 			create: runCreate,
 			delete: runDelete,
 			versions: runVersions,
+			xdebug: runXdebug,
 			clone: runClone,
 			snapshot: runSnapshot,
 			git: runGit,

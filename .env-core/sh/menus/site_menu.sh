@@ -227,6 +227,9 @@ site_more_menu() {
 		if [[ $retry -eq 1 ]]; then
 			ECHO_YELLOW "[11] Retry install (the create did not finish)"
 		fi
+		if xdebug_supported_type; then
+			ECHO_GREEN "[12] Xdebug: $(xdebug_mode_saved)"
+		fi
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -274,11 +277,37 @@ site_more_menu() {
 				ECHO_WARN_RED "Wrong option"
 			fi
 			;;
+		12)
+			if xdebug_supported_type; then
+				site_xdebug_toggle
+			else
+				ECHO_WARN_RED "Wrong option"
+			fi
+			;;
 		*)
 			ECHO_WARN_RED "Wrong option"
 			;;
 		esac
 	done
+}
+
+# More → Xdebug: turn it on or off (sh/project/tools/xdebug/xdebug.sh). The first "on" in a
+# site whose image has no Xdebug rebuilds it once, so that asks first.
+site_xdebug_toggle() {
+	if [[ "$(xdebug_mode_saved)" != "off" ]]; then
+		xdebug_set off
+		return
+	fi
+	if ! container_is_running "$DOCKER_CONTAINER_APP"; then
+		ECHO_ERROR "Start the site first: docker-env checks its PHP for Xdebug."
+		return 1
+	fi
+	if ! xdebug_installed; then
+		ECHO_TEXT "Xdebug is not in this site's image yet. docker-env adds it to the site's Dockerfile"
+		ECHO_TEXT "and rebuilds the site once (a few minutes); after that, on and off take seconds."
+		ask_yes_no "Add Xdebug and turn it on?" || return 0
+	fi
+	xdebug_set on
 }
 
 # The first free "<name>-copy", "<name>-copy-2", ...

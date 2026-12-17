@@ -53,6 +53,10 @@ webui_dispatch() {
 	db)
 		webui_database "${2:-}" "${3:-}" "${4:-}" "${5:-}"
 		;;
+	xdebug)
+		# Xdebug per site: xdebug info | set <domain> [on|off] (webui_xdebug.sh).
+		webui_xdebug "${2:-}" "${3:-}" "${4:-}"
+		;;
 	adopt)
 		webui_adopt_site "${2:-}" "${3:-}"
 		;;

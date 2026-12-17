@@ -23,4 +23,8 @@ Nginx must be running.
 
 App files: `php/{DOMAIN_FULL}/app/`. Container: `{shortname}-php`.
 
+## Debugging
+
+Turn Xdebug on in **At a glance** on the site's Overview (or **More → Xdebug** in the terminal), then listen on port 9003 in your IDE. See [Debug with Xdebug](../web-ui.md#debug-with-xdebug).
+
 [Getting started](../getting-started.md)
