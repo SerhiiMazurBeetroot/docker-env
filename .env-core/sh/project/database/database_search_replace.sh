@@ -61,7 +61,7 @@ search_replace_wordpress() {
 	fi
 
 	# Arguments stay outside the shell, so quotes in the terms are not executed.
-	if docker exec -i "$DOCKER_CONTAINER_APP" \
+	if docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" \
 		wp search-replace --all-tables "$search" "$replace" --allow-root; then
 		ECHO_SUCCESS "Search-replace completed successfully."
 	else

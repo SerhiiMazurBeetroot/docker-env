@@ -200,7 +200,7 @@ webui_version_set() {
 	if ((wp_changed)); then
 		# The rebuild brings the new core files; the database schema follows here.
 		if wait_for_wp_core; then
-			docker exec -i "$DOCKER_CONTAINER_APP" wp core update-db --allow-root ||
+			docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" wp core update-db --allow-root ||
 				ECHO_WARN_YELLOW "WordPress could not update its database. Open wp-admin: it offers the update there."
 		fi
 	fi

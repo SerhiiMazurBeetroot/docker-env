@@ -143,7 +143,7 @@ wp_core_install() {
 }
 
 wp_core_is_installed() {
-	docker exec -i "$DOCKER_CONTAINER_APP" wp core is-installed --allow-root >/dev/null 2>&1
+	docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" wp core is-installed --allow-root >/dev/null 2>&1
 }
 
 # The install steps of a WordPress create (WordPress, Bedrock, WordPress + Next.js):

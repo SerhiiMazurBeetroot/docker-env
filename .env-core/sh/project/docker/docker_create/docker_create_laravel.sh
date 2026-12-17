@@ -34,7 +34,7 @@ install_laravel() {
 	wait_for_db || return 1
 
 	# Safe to repeat: runs only the migrations that have not run.
-	if ! docker exec -u "$(id -u):$(id -g)" "$DOCKER_CONTAINER_APP" php artisan migrate --force; then
+	if ! docker exec -u "$(id -u):$(id -g)" -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" php artisan migrate --force; then
 		ECHO_ERROR "Laravel migrate failed"
 		return 1
 	fi
@@ -135,7 +135,7 @@ laravel_install_login() {
 	fi
 
 	if [[ ! -f "$src/resources/views/auth/login.blade.php" ]]; then
-		if ! docker exec -u "${uid}:${gid}" "$DOCKER_CONTAINER_APP" \
+		if ! docker exec -u "${uid}:${gid}" -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" \
 			php artisan breeze:install blade --no-interaction; then
 			ECHO_ERROR "php artisan breeze:install failed"
 			return 1
@@ -212,6 +212,7 @@ laravel_seed_user() {
 	local name="Developer"
 
 	if ! docker exec \
+		-e XDEBUG_MODE=off \
 		-e HOME=/tmp \
 		-e XDG_CONFIG_HOME=/tmp \
 		-e LOGIN_EMAIL="$email" \

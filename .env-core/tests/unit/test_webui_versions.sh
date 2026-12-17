@@ -67,7 +67,7 @@ assert_false "no leftover copy" test -f "${env_file}.before-version-change"
 assert_true "WordPress change" webui_version_set WP_VERSION=7.1.5 PHP_VERSION=8.4
 assert_true "backed up first" grep -qx backup "$CALLS"
 assert_eq "backup" "$(head -n 1 "$CALLS")" "backup before anything else"
-assert_true "database schema updated" grep -q "docker exec -i blog-wordpress wp core update-db --allow-root" "$CALLS"
+assert_true "database schema updated" grep -q "docker exec -i -e XDEBUG_MODE=off blog-wordpress wp core update-db --allow-root" "$CALLS"
 assert_eq "WP_VERSION='7.1.5'" "$(grep '^WP_VERSION=' "$env_file")" "new WordPress saved"
 
 : >"$CALLS"

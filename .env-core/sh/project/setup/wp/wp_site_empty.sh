@@ -28,7 +28,7 @@ wp_site_empty() {
 		return 0
 	fi
 
-	if docker exec -i "$DOCKER_CONTAINER_APP" wp core is-installed --allow-root >/dev/null 2>&1; then
+	if docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" wp core is-installed --allow-root >/dev/null 2>&1; then
 		installed=1
 	fi
 
@@ -44,17 +44,17 @@ wp_site_empty() {
 	database_auto_backup
 
 	if [[ "$empty_all" -eq 1 || "${EMPTY_POSTS:-}" == "y" ]]; then
-		docker exec -i "$DOCKER_CONTAINER_APP" sh -c 'wp site empty --yes --allow-root'
+		docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" sh -c 'wp site empty --yes --allow-root'
 	fi
 
 	if [[ "$empty_all" -eq 1 || "${EMPTY_THEMES:-}" == "y" ]]; then
-		docker exec -i "$DOCKER_CONTAINER_APP" sh -c 'wp theme delete twentynineteen twentytwenty twentytwentyone twentytwentytwo --allow-root'
+		docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" sh -c 'wp theme delete twentynineteen twentytwenty twentytwentyone twentytwentytwo --allow-root'
 
-		docker exec -i "$DOCKER_CONTAINER_APP" sh -c 'wp rewrite structure '/%postname%/' --hard --allow-root'
-		docker exec -i "$DOCKER_CONTAINER_APP" sh -c 'wp rewrite flush --hard --allow-root'
+		docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" sh -c 'wp rewrite structure '/%postname%/' --hard --allow-root'
+		docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" sh -c 'wp rewrite flush --hard --allow-root'
 	fi
 
 	if [[ "$empty_all" -eq 1 || "${EMPTY_PLUGINS:-}" == "y" ]]; then
-		docker exec -i "$DOCKER_CONTAINER_APP" sh -c 'wp plugin delete hello akismet --allow-root'
+		docker exec -i -e XDEBUG_MODE=off "$DOCKER_CONTAINER_APP" sh -c 'wp plugin delete hello akismet --allow-root'
 	fi
 }
