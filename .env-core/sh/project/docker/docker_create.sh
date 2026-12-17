@@ -95,7 +95,11 @@ docker_create_copy_local_template() {
 docker_create_clone_template() {
 	local url
 	url=$(docker_create_template_url "${PROJECT_TYPE:-}")
-	GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" "$PROJECT_ROOT_DIR"
+	GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" "$PROJECT_ROOT_DIR" || return
+	# A new site starts without the template's history, as a local copy does
+	# (--exclude .git): its Git tab must not show the template repository, and the
+	# user's own repository can take its place.
+	rm -rf "${PROJECT_ROOT_DIR:?}/.git"
 }
 
 # For a type whose app is generated (CREATE_SCAFFOLD): the generator fills the empty
@@ -145,6 +149,7 @@ docker_create_scaffold_with_docker_files() {
 #   CREATE_COMPOSE_CMD="up -d"
 #   CREATE_COMPOSE_DIR=
 #   CREATE_ENV_FILE=
+#   CREATE_WP_SALTS=1  add random WordPress salts to the site's .env (env_add_wp_salts)
 #   CREATE_SCAFFOLD=<function>
 #     the app comes from that function (create-next-app for Next.js); the template
 #     only adds its docker/ folder (docker_create_scaffold_with_docker_files).
@@ -205,6 +210,11 @@ docker_create_project() {
 		env_create
 	fi
 	[[ "yes" == "${MULTISITE:-}" ]] && wp_multisite_env
+	if [[ ${CREATE_WP_SALTS:-0} -eq 1 ]] && ! env_add_wp_salts "${CREATE_ENV_FILE:-$PROJECT_DOCKER_DIR/.env}"; then
+		ECHO_ERROR "Could not add the WordPress salts to the site's .env"
+		docker_create_rollback
+		return 1
+	fi
 	# The Web UI shows a site's versions from its row in instances.json.
 	instances_set_versions "${CREATE_COMPOSE_DIR:-${PROJECT_DOCKER_DIR:-}}/.env" || true
 
