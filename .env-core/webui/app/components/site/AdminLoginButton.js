@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Spinner } from "../ui/Icons";
 
-// WordPress: signs the first administrator straight in (a one-time link, see lib/wpLogin.js).
+// WordPress and Bedrock: signs the first administrator straight in (a one-time link, see lib/wpLogin.js).
 // The tab opens on the click itself, or the browser would block it after the request;
 // when the link can not be made, it shows the normal wp-admin login instead.
 export default function AdminLoginButton({ domain, fallback, disabled, iconOnly = false }) {

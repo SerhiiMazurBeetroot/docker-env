@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CLONE_TYPES } from "../../../lib/clone";
-import { dozzleContainerUrl, projectHasDatabase, projectKind, projectUrls, URL_LABELS, versionMeta } from "../../../lib/projects";
+import { dozzleContainerUrl, hasOneClickAdmin, projectHasDatabase, projectKind, projectUrls, URL_LABELS, versionMeta } from "../../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../../lib/waiting";
 import { lastUsedLine } from "../../../lib/lastUsed";
 import HostsStatus from "../../ui/HostsStatus";
@@ -119,7 +119,7 @@ export default function useSiteCard({
 	);
 
 	const hasDatabase = projectHasDatabase(project);
-	const isWordPress = project.type === "wordpress" || project.type === "projects";
+	const oneClickAdmin = hasOneClickAdmin(project.type);
 	const adminUrl = projectUrls(project).find((item) => item.key === "DOMAIN_ADMIN")?.url || "";
 	const canClone = !!onClone && CLONE_TYPES.has(project.type);
 	const [cloning, setCloning] = useState(false);
@@ -160,7 +160,7 @@ export default function useSiteCard({
 
 	// WordPress signs you straight in; other types with an admin page link to it.
 	const adminButton =
-		isWordPress && adminUrl ? (
+		oneClickAdmin && adminUrl ? (
 			<AdminLoginButton domain={project.domain} fallback={adminUrl} disabled={!running} iconOnly={compact} />
 		) : adminUrl ? (
 			<CardLink label="Admin" url={adminUrl} iconOnly={compact} onClick={(event) => guardOpen(event, adminUrl)} />
@@ -240,6 +240,16 @@ export default function useSiteCard({
 		>
 			<IconGlobe className="h-3 w-3" /> Shared
 		</a>
+	) : null;
+
+	// Xdebug on (site page → Overview): pages are slower while an IDE listens.
+	const xdebugBadge = project.xdebug ? (
+		<span
+			title="Xdebug is on: PHP stops at your IDE's breakpoints. Turn it off on the site's Overview."
+			className="relative inline-flex shrink-0 items-center rounded-md border border-accent/40 bg-accent/10 px-1.5 py-px font-mono text-[11px] font-semibold text-accent"
+		>
+			Xdebug
+		</span>
 	) : null;
 
 	const alerts = (
@@ -336,6 +346,7 @@ export default function useSiteCard({
 		meta,
 		errorHint,
 		shareBadge,
+		xdebugBadge,
 		usedLabel,
 		services,
 		runningServices,

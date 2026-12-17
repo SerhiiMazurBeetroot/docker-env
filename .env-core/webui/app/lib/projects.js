@@ -29,6 +29,13 @@ const TYPE_TONES = {
 	bedrock: "bg-cyan-400/15 text-cyan-300 light:bg-cyan-500/15 light:text-cyan-800",
 };
 
+// Site types whose Admin button signs the administrator straight in (lib/wpLogin.js).
+export const ONE_CLICK_ADMIN_TYPES = ["wordpress", "projects", "bedrock"];
+
+export function hasOneClickAdmin(type) {
+	return ONE_CLICK_ADMIN_TYPES.includes(type);
+}
+
 export function typeTone(type) {
 	const key = String(type || "")
 		.toLowerCase()

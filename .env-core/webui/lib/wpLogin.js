@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { spawn } from "child_process";
+import { hasOneClickAdmin } from "../app/lib/projects.js";
 import { getCachedSnapshot } from "./cli/cache.js";
 import { isSafeDomain } from "./cli/shared.js";
 import { siteRow } from "./siteFiles.js";
@@ -7,16 +8,29 @@ import { siteRow } from "./siteFiles.js";
 // One-click WP Admin (site page → Admin). A one-time link that signs the first
 // administrator in, for local sites only:
 //   1. a random token; only its SHA-256 goes into the site as a transient (60 s)
-//   2. docker-env-login.php is written into the container's WordPress folder, which is a
-//      Docker volume (wp-content is the only part that is your project's files)
+//   2. docker-env-login.php is written into the container's WordPress core folder:
+//      WordPress keeps it in a Docker volume (wp-content is the only part that is your
+//      project's files); Bedrock in web/wp, which Composer installs and git ignores
 //   3. the link opens that script: it checks and deletes the token, sets the login
 //      cookie, deletes itself and goes to wp-admin. So the script only exists between
 //      the click and the sign-in; the next click writes it again.
 // docker exec and WP-CLI straight from here, not the docker-env CLI: about a second.
 
-const WP_LOGIN_TYPES = new Set(["wordpress", "projects"]);
 const LOGIN_TTL_SECONDS = 60;
-const LOGIN_FILE = "/var/www/html/docker-env-login.php";
+const LOGIN_SCRIPT_NAME = "docker-env-login.php";
+
+// Where WordPress core is, per type: its container's service, its folder in the
+// container, and its address on the site. The script sits next to wp-load.php.
+const WORDPRESS_CORE = { service: "wordpress", dir: "/var/www/html", urlPath: "" };
+const CORE_BY_TYPE = {
+	wordpress: WORDPRESS_CORE,
+	projects: WORDPRESS_CORE,
+	bedrock: { service: "bedrock", dir: "/var/www/html/web/wp", urlPath: "/wp" },
+};
+
+export function wordpressCore(type) {
+	return hasOneClickAdmin(type) ? CORE_BY_TYPE[type] || null : null;
+}
 
 export const LOGIN_SCRIPT = `<?php
 // docker-env one-click admin login, for local development. docker-env writes this file
@@ -55,15 +69,16 @@ export function newLoginToken() {
 	return { token, hash: crypto.createHash("sha256").update(token).digest("hex") };
 }
 
-export function loginUrl(domainFull, token) {
-	return `https://${domainFull}/docker-env-login.php?token=${token}`;
+export function loginUrl(domainFull, token, urlPath = "") {
+	return `https://${domainFull}${urlPath}/${LOGIN_SCRIPT_NAME}?token=${token}`;
 }
 
 // The WordPress container of a site: from the last snapshot, else docker-env's naming.
-export function wordpressContainer(domain, snapshot = getCachedSnapshot()) {
+export function wordpressContainer(domain, snapshot = getCachedSnapshot(), service = "wordpress") {
 	const project = (snapshot?.projects || []).find((item) => item.domain === domain);
-	const service = (project?.services || []).find((item) => /(^|-)wordpress$/.test(item.service || item.name || ""));
-	return service?.name || `${domain}-wordpress`;
+	const suffix = new RegExp(`(^|-)${service}$`);
+	const found = (project?.services || []).find((item) => suffix.test(item.service || item.name || ""));
+	return found?.name || `${domain}-${service}`;
 }
 
 function docker(args, input = null, timeoutMs = 15000) {
@@ -91,24 +106,25 @@ export async function createWpLogin(domain) {
 	if (!isSafeDomain(domain)) return { status: 400, body: { ok: false, error: "Invalid domain" } };
 	const row = siteRow(domain);
 	if (!row) return { status: 404, body: { ok: false, error: "Unknown project" } };
-	if (!WP_LOGIN_TYPES.has(row.type)) {
-		return { status: 400, body: { ok: false, error: "One-click login is for WordPress sites" } };
+	const core = wordpressCore(row.type);
+	if (!core) {
+		return { status: 400, body: { ok: false, error: "One-click login is for WordPress and Bedrock sites" } };
 	}
-	const container = wordpressContainer(domain);
+	const container = wordpressContainer(domain, getCachedSnapshot(), core.service);
 
 	// umask: docker exec has none, which would leave the script writable by everyone.
-	const written = await docker(["exec", "-i", container, "sh", "-c", `umask 022 && cat > ${LOGIN_FILE}`], LOGIN_SCRIPT);
+	const written = await docker(["exec", "-i", container, "sh", "-c", `umask 022 && cat > ${core.dir}/${LOGIN_SCRIPT_NAME}`], LOGIN_SCRIPT);
 	if (written.code !== 0) {
 		return { status: 409, body: { ok: false, error: "Start the site first: its WordPress container is not running." } };
 	}
 
 	const { token, hash } = newLoginToken();
-	const result = await docker(["exec", "-e", `DOCKER_ENV_LOGIN_HASH=${hash}`, container, "wp", "eval", SET_TOKEN_PHP, "--allow-root"]);
+	const result = await docker(["exec", "-e", "XDEBUG_MODE=off", "-e", `DOCKER_ENV_LOGIN_HASH=${hash}`, container, "wp", "eval", SET_TOKEN_PHP, "--allow-root"]);
 	const userId = String(result.stdout).trim().split(/\s+/).pop();
 	if (result.code !== 0 || !/^\d+$/.test(userId)) {
 		const error = userId === "none" ? "This site has no administrator account." : "WordPress did not answer. Is the site installed?";
 		return { status: 502, body: { ok: false, error } };
 	}
 
-	return { status: 200, body: { ok: true, url: loginUrl(row.domainFull, token), expiresIn: LOGIN_TTL_SECONDS } };
+	return { status: 200, body: { ok: true, url: loginUrl(row.domainFull, token, core.urlPath), expiresIn: LOGIN_TTL_SECONDS } };
 }

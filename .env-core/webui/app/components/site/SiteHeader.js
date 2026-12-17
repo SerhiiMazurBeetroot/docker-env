@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CLONE_TYPES } from "../../lib/clone";
-import { projectHasDatabase, projectKind, projectUrls, versionMeta } from "../../lib/projects";
+import { hasOneClickAdmin, projectHasDatabase, projectKind, projectUrls, versionMeta } from "../../lib/projects";
 import { isBuildingProject, waitLabel } from "../../lib/waiting";
 import { STRIPE, TypeTile } from "../dashboard/card/parts";
 import { typeLogo } from "../../lib/typeLogos";
@@ -80,7 +80,7 @@ export default function SiteHeader({ project, busy, pending, onAction, onClone, 
 
 					<div className="flex flex-wrap items-center gap-2">
 						{/* The main action: open a running site, start a stopped one. */}
-						{admin && (project.type === "wordpress" || project.type === "projects") ? (
+						{admin && hasOneClickAdmin(project.type) ? (
 							<AdminLoginButton domain={project.domain} fallback={admin.url} disabled={!running} />
 						) : admin ? (
 							<LinkButton href={admin.url} label="Admin" disabled={!running} />

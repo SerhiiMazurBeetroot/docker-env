@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import test from "node:test";
-import { LOGIN_SCRIPT, createWpLogin, loginUrl, newLoginToken, wordpressContainer } from "../lib/wpLogin.js";
+import { hasOneClickAdmin } from "../app/lib/projects.js";
+import { LOGIN_SCRIPT, createWpLogin, loginUrl, newLoginToken, wordpressContainer, wordpressCore } from "../lib/wpLogin.js";
 import { makeEnvDir, withEnv } from "./helpers.mjs";
 
 test("a token is random and only its hash is stored", () => {
@@ -30,6 +31,21 @@ test("the WordPress container comes from the snapshot, else the naming rule", ()
 	const snapshot = { projects: [{ domain: "blog", services: [{ service: "blog-mysql", name: "blog-mysql" }, { service: "blog-wordpress", name: "blog-wordpress" }] }] };
 	assert.equal(wordpressContainer("blog", snapshot), "blog-wordpress");
 	assert.equal(wordpressContainer("shop", snapshot), "shop-wordpress");
+	const bedrock = { projects: [{ domain: "b1", services: [{ service: "b1-mysql", name: "b1-mysql" }, { service: "b1-bedrock", name: "b1-bedrock" }] }] };
+	assert.equal(wordpressContainer("b1", bedrock, "bedrock"), "b1-bedrock");
+	assert.equal(wordpressContainer("b2", bedrock, "bedrock"), "b2-bedrock");
+});
+
+test("Bedrock signs in through its WordPress core folder, web/wp", () => {
+	assert.equal(hasOneClickAdmin("bedrock"), true);
+	assert.equal(hasOneClickAdmin("wordpress"), true);
+	assert.equal(hasOneClickAdmin("nextjs"), false);
+	const core = wordpressCore("bedrock");
+	assert.equal(core.service, "bedrock");
+	assert.equal(core.dir, "/var/www/html/web/wp", "Composer's core folder, which Bedrock's .gitignore leaves out");
+	assert.equal(loginUrl("dev.b1.local", "t", core.urlPath), "https://dev.b1.local/wp/docker-env-login.php?token=t");
+	assert.equal(wordpressCore("wordpress").dir, "/var/www/html");
+	assert.equal(wordpressCore("nextjs"), null);
 });
 
 test("only WordPress sites, and known ones", async (t) => {
@@ -41,5 +57,5 @@ test("only WordPress sites, and known ones", async (t) => {
 	assert.equal((await createWpLogin("nope")).status, 404);
 	const app = await createWpLogin("app");
 	assert.equal(app.status, 400);
-	assert.match(app.body.error, /WordPress/);
+	assert.match(app.body.error, /WordPress and Bedrock/);
 });

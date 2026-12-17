@@ -47,7 +47,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - Change how the Web UI looks and behaves, its tokens and updates on **Settings** (see [Settings page](#settings-page))
 - Developers ([development mode](getting-started.md#development-mode)): add a PRO license in **Settings → License** (see [PRO](pro.md)); with the PRO plugin, its sections show in Settings and on site pages, marked **PRO**
 - See when a stopped site was last used: its card says "used 3 weeks ago", in amber once it has gone unused for 30 days, and the site page has a **Last used** row in **At a glance** on its Overview. **Status → More → Unused** lists those sites, to find ones to delete or export. "Used" means started or stopped, from the terminal or the Web UI, or seen running by the Web UI (checked every 10 minutes while a page is open). The times are kept in `.env-core/data/last-used/`, one empty file per site. A site made before docker-env kept this gets an estimate once, from when its files last changed; the tooltip says so until the site is next started or stopped.
-- Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy or crashed, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress signs you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
+- Click a card (anywhere but its buttons and links) to open the site page; the name has a `›` to show it. Each card shows the site type as a tile with the software's logo in one color (WordPress, Bedrock, PHP, Next.js, Directus, Elasticsearch, Laravel; other types show their initials), its address and versions (for example `7.1.5 · PHP 8.5` on a WordPress site), its status as the card's left edge (green running, amber busy, red unhealthy or crashed, grey stopped), CPU and memory while it runs, and **Start / Stop**, **Open** and **Admin** (WordPress and Bedrock sign you in). The **⋯** menu has Restart, Rebuild, Clone…, Database, Containers and logs, Site page and Delete. Comfortable cards (Settings → Appearance) also list the containers and links; on the other layouts they are on the site page.
 - Toggle extra `/etc/hosts` names when the container can write the hosts file
 - Open container logs in Dozzle
 - Create a new project with **New site** (same types as the CLI). Work-in-progress types are listed only when `ENV_MODE=development` and are marked **dev**. Version fields list the published releases in `.env-core/data/catalog.json`. The Web UI refreshes that file once a day. Leave a field on Default to use the type’s default version. A version that is not in that file is rejected before Docker starts.
@@ -94,15 +94,31 @@ The Web UI also backs up the database of every running site on a schedule: every
 
 If the site's repository commits its dump folder, add `*-scheduled.sql` to its `.gitignore`.
 
+### Debug with Xdebug
+
+PHP sites (WordPress, Bedrock, PHP, Laravel, and the WordPress part of WordPress + Next.js) have an **Xdebug** switch in **At a glance** on their Overview. While it is on, PHP stops at the breakpoints you set in your IDE, and the site's card shows an **Xdebug** tag. In the terminal: **3 Sites → pick the site → More → 12 Xdebug**.
+
+- **The first time** on a site made before docker-env had this, its image has no Xdebug yet. Turning it on asks first, then adds a marked block to the site's Dockerfile (`# docker-env: xdebug (begin)` … `(end)`) and rebuilds the site once, which takes a few minutes. If the rebuild fails, the Dockerfile and `.env` are put back and the site is rebuilt as it was. Sites made from a current template already have Xdebug in their image.
+- **After that**, on and off take seconds: docker-env writes `XDEBUG_MODE=debug` or `XDEBUG_MODE=off` in the site's `.env` and recreates only the app container. Off, Xdebug does nothing and costs nothing.
+- **Every request** is debugged while it is on, with no browser extension needed. When your IDE is not listening, a page is about a millisecond slower and nothing is logged. To debug only requests that ask for it, add `XDEBUG_CONFIG="start_with_request=trigger"` to the site's `.env`, then use a browser extension or `?XDEBUG_TRIGGER=1`.
+- docker-env's own PHP commands in the site (WP-CLI during setup, search & replace, one-click admin, Laravel setup) run with Xdebug off, so they never stop at a breakpoint. Commands you run yourself in the container's shell are debugged.
+
+**Set up your IDE** to listen on port **9003** (Xdebug 3's default), and map the container's folder to the site's folder. The Overview shows the mapping while Xdebug is on, with a copy button. For WordPress it is `/var/www/html/wp-content` → `<site>/wp-content`.
+
+- VS Code (PHP Debug extension), in `.vscode/launch.json`: `{"name": "Listen for Xdebug", "type": "php", "request": "launch", "port": 9003, "pathMappings": {"/var/www/html/wp-content": "${workspaceFolder}/wp-content"}}`
+- PhpStorm: **Settings → PHP → Servers**, add one named like the site's address (`dev.blog.local`), turn on **Use path mappings**, map the folder, then **Start Listening for PHP Debug Connections**.
+
+Xdebug reaches your computer as `host.docker.internal`, which Docker Desktop (macOS, Windows) provides. On Linux, the app service in the site's `docker-compose.yml` needs `extra_hosts: ["host.docker.internal:host-gateway"]`. Current templates have it; add it by hand to a site made before.
+
 ### One-click WP Admin
 
-On a WordPress site page, **Admin** opens wp-admin already signed in as the site's first administrator, with no login form. Each click makes a one-time link that works once, within 60 seconds:
+On a WordPress or Bedrock site page, **Admin** opens wp-admin already signed in as the site's first administrator, with no login form. Each click makes a one-time link that works once, within 60 seconds:
 
-- docker-env puts a small script, `docker-env-login.php`, into the site's WordPress container (in the WordPress core folder, a Docker volume, not in `wp-content` or anything else in your project).
+- docker-env puts a small script, `docker-env-login.php`, into the site's WordPress core folder. On a WordPress site that is a Docker volume, not `wp-content` or anything else in your project. On a Bedrock site it is `app/web/wp`, which Composer installs and Bedrock's `.gitignore` leaves out, so the script never shows in your Git changes.
 - It stores only a hash of a random token in the site's database, as a WordPress transient that expires after 60 seconds.
 - The new tab opens the script with the token: it checks the token, deletes it, signs you in, deletes itself and goes to wp-admin. So the script only exists between your click and the sign-in; the next click writes it again. A bad or expired link leaves it in place.
 
-If the link can not be made (the site is still starting, or has no administrator), the tab opens the normal wp-admin login instead and the reason shows under the button. Bedrock sites keep the plain wp-admin link: their web folder is your project's `app/`, and the script would end up in your files.
+If the link can not be made (the site is still starting, or has no administrator), the tab opens the normal wp-admin login instead and the reason shows under the button.
 
 ### Clone a site
 
@@ -136,7 +152,7 @@ In the terminal: **3 Sites → pick the site → More → 7 Snapshots** lists th
 
 ### Git
 
-The **Git** tab on a site page shows the site's repository: the branch and its upstream, how many commits wait to be pushed or pulled, files changed and not committed, the last commit, and the remote (with a link to the repository on GitHub or GitLab). The repository is the site's folder, or its content folder (`wp-content`, `app`, `backend`) when only that one has `.git`.
+The **Git** tab on a site page shows the site's repository: the branch and its upstream, how many commits wait to be pushed or pulled, files changed and not committed, the last commit, and the remote (with a link to the repository on GitHub or GitLab). The repository is the site's folder, or its content folder (`wp-content`, `app`, `backend`) when only that one has `.git`. A new site has no repository of its own: it is made from a template on GitHub, but the template's history is not kept. Run `git init`, or clone your project's repository, to see it here.
 
 - **Fetch** gets the remote's new commits and branches, so the push and pull counts are current. The tab reads no network on its own; it says when the last fetch was.
 - **Pull** brings the upstream's new commits, fast-forward only. It waits while changed files are not committed, and stops when both sides have new commits: merge or rebase in a terminal.
@@ -196,7 +212,7 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 - **This browser** (saved in this browser only; another browser or computer has its own): **Appearance** (see below), **Console and logs** (when the console opens and scrolls, how container logs look) and **Alerts** (browser notifications for crashes).
 - **Access**: **Web UI sign-in** (where the sign-in token comes from, and **Sign out**), **Git accounts** (GitHub and GitLab tokens for the Git tab) and **Share links** (turn public links on, see every shared site).
 - **Sites**: **Scheduled backups** (see [Scheduled backups](#scheduled-backups)).
-- **docker-env**: **Updates** (this copy's version, and updating it), **Usage statistics** (the anonymous daily report), **Diagnostics** (saved errors for a bug report) and, in development mode, **License**.
+- **docker-env**: **Updates** (this copy's version, and updating it), **Usage statistics** (the anonymous daily report), **Diagnostics** (errors from the last 24 hours, saved in `.env-core/data/diagnostics.jsonl`, for a bug report; a long command log keeps its last part, where the error is) and, in development mode, **License**.
 
 **Appearance** has three parts:
 
