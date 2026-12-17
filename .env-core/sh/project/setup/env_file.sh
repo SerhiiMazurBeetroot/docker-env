@@ -50,6 +50,30 @@ env_create() {
 	sed_inplace "s|^MYSQL_DATABASE='{MYSQL_DATABASE}'|MYSQL_DATABASE='$DB_NAME'|" "$env_file"
 }
 
+WP_SALT_KEYS="AUTH_KEY SECURE_AUTH_KEY LOGGED_IN_KEY NONCE_KEY AUTH_SALT SECURE_AUTH_SALT LOGGED_IN_SALT NONCE_SALT"
+
+# Bedrock reads its salts with env(); docker/.env is the container's env_file, so the
+# keys go there. Adds only the keys the file lacks, each a random 64-character value.
+env_add_wp_salts() {
+	local env_file="${1:-$PROJECT_DOCKER_DIR/.env}"
+	local key value header=0
+
+	[[ -f "$env_file" ]] || return 0
+
+	for key in $WP_SALT_KEYS; do
+		grep -q "^${key}=" "$env_file" && continue
+		value=$(LC_CTYPE=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 64) || true
+		[[ ${#value} -eq 64 ]] || return 1
+		if [[ $header -eq 0 ]]; then
+			# A file without a final newline would glue the first key to its last line.
+			[[ -s "$env_file" && -n "$(tail -c 1 "$env_file")" ]] && printf '\n' >>"$env_file"
+			printf '\n# WordPress salts (added by docker-env)\n' >>"$env_file"
+			header=1
+		fi
+		printf "%s='%s'\n" "$key" "$value" >>"$env_file"
+	done
+}
+
 env_load() {
 	env_load_file "${PROJECT_DOCKER_DIR}/.env"
 }

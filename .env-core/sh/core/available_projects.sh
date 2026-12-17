@@ -124,9 +124,10 @@ PROJECT_DIR_QUESTIONS=(
 #   CREATE_SYNC_PORT_FRONT=1   publish the app on the same host port as the proxy
 #   CREATE_SKIP_PERMISSIONS=1  do not chown the project tree after start
 #   CREATE_SKIP_DOCKER_RESTART=1  do not reload Nginx; the after hook may do it
+#   CREATE_WP_SALTS=1          add random WordPress salts to the site's .env
 PROJECT_CREATE_FLAGS=(
 	""    # wordpress
-	"CREATE_SKIP_DOCKER_RESTART=1 CREATE_SKIP_PERMISSIONS=1"    # bedrock
+	"CREATE_SKIP_DOCKER_RESTART=1 CREATE_SKIP_PERMISSIONS=1 CREATE_WP_SALTS=1"    # bedrock
 	""    # php
 	"CREATE_SYNC_PORT_FRONT=1 CREATE_SCAFFOLD=docker_create_nextjs_scaffold"    # nextjs
 	""    # directus
