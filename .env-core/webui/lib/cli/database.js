@@ -5,6 +5,7 @@ import { cleanTaskId, domainTasks } from "./tasks.js";
 import { envDir, isSafeDomain, locks } from "./shared.js";
 import { dumpExtension, dumpFitsDatabase, isSafeDumpName } from "../../app/lib/dumps.js";
 import { siteDatabaseRunning, siteDumpDir, siteRow } from "../siteFiles.js";
+import { lastScheduledBackup, nextBackupAt, readBackupSchedule } from "../backupSchedule.js";
 
 // Database tools for the project drawer. The shell owns the rules (where dumps
 // live, which container holds the database); Node lists, serves and receives files.
@@ -86,6 +87,7 @@ export async function readDatabaseInfo(domain) {
 	const row = siteRow(domain);
 	if (!row) return { status: 404, body: { ok: false, error: "Unknown project" } };
 	const dir = row.dbType ? dumpDirInside(siteDumpDir(row)) : "";
+	const schedule = readBackupSchedule();
 	return {
 		status: 200,
 		body: {
@@ -97,6 +99,13 @@ export async function readDatabaseInfo(domain) {
 			dir,
 			files: row.dbType ? listDumps(dir, row.dbType) : [],
 			busy: locks.has(`domain:${domain}`) || locks.has("bulk"),
+			// Settings → Scheduled backups, and when this site's next one is due.
+			schedule: {
+				enabled: schedule.enabled,
+				everyHours: schedule.everyHours,
+				keep: schedule.keep,
+				nextAt: row.dbType && dir ? nextBackupAt(lastScheduledBackup(dir), schedule) : null,
+			},
 		},
 	};
 }

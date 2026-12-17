@@ -1,8 +1,11 @@
 "use client";
 
 import { IconDatabase, IconDownload, IconTrash, IconUpload } from "../../ui/Icons";
-import { dumpTypesFor } from "../../../lib/dumps";
-import { formatBytes, timeAgo } from "../../../lib/format";
+import Link from "next/link";
+import { dumpTypesFor, isScheduledDumpName } from "../../../lib/dumps";
+import { formatBytes, timeAgo, timeUntil } from "../../../lib/format";
+import { settingsHref } from "../../../lib/settingsSections";
+import useMinuteClock from "../../ui/useMinuteClock";
 import { ActionCard } from "./parts";
 
 export function BackupsTab({ info, base, busy, stopped, confirm, setConfirm, onBackup, onPickFile, onRestore, onDelete }) {
@@ -26,8 +29,9 @@ export function BackupsTab({ info, base, busy, stopped, confirm, setConfirm, onB
 				/>
 			</div>
 
-			<section>
-				<h3 className="mb-2 mt-0 text-[11px] font-bold uppercase tracking-wider text-muted">Saved copies</h3>
+			<section className="min-w-0">
+				<h3 className="mb-1 mt-0 text-[11px] font-bold uppercase tracking-wider text-muted">Saved copies</h3>
+				<ScheduleLine schedule={info.schedule} stopped={stopped} />
 				{info.files.length ? (
 					<ul className="m-0 grid list-none gap-1.5 p-0">
 						{info.files.map((file, index) => (
@@ -63,11 +67,38 @@ export function BackupsTab({ info, base, busy, stopped, confirm, setConfirm, onB
 	);
 }
 
+// One line under "Saved copies": when the schedule backs this site up next.
+function ScheduleLine({ schedule, stopped }) {
+	const now = useMinuteClock();
+	if (!schedule) return null;
+	let text;
+	if (!schedule.enabled) text = "Scheduled backups are off.";
+	else if (stopped) text = `Scheduled backups: every ${schedule.everyHours} h while the site runs.`;
+	else if (schedule.nextAt != null && now) text = `Next scheduled backup ${timeUntil(schedule.nextAt, now)} (every ${schedule.everyHours} h).`;
+	else text = `Scheduled backups: every ${schedule.everyHours} h.`;
+	return (
+		<p className="mb-2 mt-0 text-[11px] text-muted">
+			{text}{" "}
+			<Link href={settingsHref("backups")} className="text-accent underline underline-offset-2 hover:opacity-90">
+				Settings
+			</Link>
+		</p>
+	);
+}
+
 function CopyRow({ file, latest, href, dbName, confirm, busy, stopped, onAsk, onCancel, onRestore, onDelete }) {
 	const when = new Date(file.mtime);
 	const meta = (
 		<div className="mt-0.5 text-[11px] text-muted" title={Number.isNaN(when.getTime()) ? "" : when.toLocaleString()}>
 			{formatBytes(file.size)} · {timeAgo(file.mtime)}
+			{isScheduledDumpName(file.name) ? (
+				<>
+					{" · "}
+					<span className="font-semibold text-accent" title="Made by Settings → Scheduled backups; kept apart from the other backups">
+						scheduled
+					</span>
+				</>
+			) : null}
 		</div>
 	);
 
@@ -106,10 +137,10 @@ function CopyRow({ file, latest, href, dbName, confirm, busy, stopped, onAsk, on
 	}
 
 	return (
-		<li className="flex items-center gap-3 rounded-lg border border-line bg-raised px-3 py-2">
+		<li className="flex min-w-0 items-center gap-3 rounded-lg border border-line bg-raised px-3 py-2">
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center gap-2">
-					<span className="truncate font-mono text-[12px]" title={file.name}>
+					<span className="min-w-0 truncate font-mono text-[12px]" title={file.name}>
 						{file.name}
 					</span>
 					{latest ? (

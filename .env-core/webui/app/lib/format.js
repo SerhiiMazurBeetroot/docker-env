@@ -16,6 +16,15 @@ export function formatBytes(bytes) {
 // How long ago ISO was: "just now", "5 min ago", "3 h ago", "yesterday", "5 days ago",
 // "2 weeks ago", "4 months ago", "over a year ago". A time ahead of now (clock skew) is
 // "just now"; "" when it is not a time.
+// "in 25 min", "in about 3 h", "in a few minutes" for a time that is now or past (ms).
+export function timeUntil(at, now = Date.now()) {
+	if (!Number.isFinite(at)) return "";
+	const minutes = Math.ceil((at - now) / MINUTE);
+	if (minutes <= 5) return "in a few minutes";
+	if (minutes < 60) return `in ${minutes} min`;
+	return `in about ${Math.round(minutes / 60)} h`;
+}
+
 export function timeAgo(iso, now = Date.now()) {
 	const then = new Date(iso || "").getTime();
 	if (!iso || !Number.isFinite(then)) return "";

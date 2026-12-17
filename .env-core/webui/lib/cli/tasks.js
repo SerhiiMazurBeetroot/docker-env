@@ -63,6 +63,12 @@ export function taskFinished(key, { ok = false, log, error = "" } = {}) {
 	finished.set(done.domain, [done, ...list].slice(0, FINISHED_PER_DOMAIN));
 }
 
+// A running task that ended with nothing worth listing (a scheduled backup that found
+// the database unchanged): it leaves the running list and is not kept as finished.
+export function taskDropped(key) {
+	store().running.delete(key);
+}
+
 // Running and recently finished tasks of one site, newest first.
 export function domainTasks(domain) {
 	const { running, finished } = store();

@@ -77,9 +77,22 @@ Sites with a database (WordPress, Bedrock, Laravel, Directus) have a **Database*
 
 **Activity** lists the recent tasks run on the site, newest first, with their time, how long they took, and their full output. A running task shows its output live. Restore and search & replace switch to this tab when they start. The list is kept in this browser, so it survives leaving the page and reloading it: the last 20 tasks per site, each log cut to its last 20,000 characters. **Clear** removes a site's list. Reloading or closing the page does not stop a running task: it runs to the end on the server. When you come back to the tab, a task that is still running shows its output so far and keeps updating, and one that ended meanwhile shows its result. Only if the Web UI itself restarted in between is the result unknown; the entry then says so.
 
-On the other tabs, a bar under the tabs shows the latest task and whether it worked. **View log** opens it in Activity. Back up, restore and search & replace need the site to be running. Each new backup keeps the newest 5 backups in the folder (set `BACKUP_KEEP` to change it) and removes older ones. Only files named like a backup (`dump-<db>-<date>.sql`) count: uploads, terminal exports with a name of their own such as `db.sql`, and anything else in the folder are never removed.
+On the other tabs, a bar under the tabs shows the latest task and whether it worked. **View log** opens it in Activity. Back up, restore and search & replace need the site to be running. Each new backup keeps the newest 5 backups in the folder (set `BACKUP_KEEP` to change it) and removes older ones. Only files named like a backup (`dump-<db>-<date>.sql`) count, so [scheduled copies](#scheduled-backups) are not among them: uploads, terminal exports with a name of their own such as `db.sql`, and anything else in the folder are never removed.
 
 The Console panel streams CLI output. On a phone, close it with the **X** in the top-right of that panel. **Settings → Console and logs → Open on actions** controls whether Start/Stop/Rebuild (and similar) open that panel automatically. Opening a service’s logs still opens it.
+
+### Scheduled backups
+
+The Web UI also backs up the database of every running site on a schedule: every 6 hours, keeping the newest 8 copies per site. It is on until you turn it off in **Settings → Scheduled backups**, which also sets how often (1, 3, 6, 12 or 24 hours) and how many copies to keep (1 to 50). In the terminal, the same settings are in **1 System → Settings → Scheduled backups**.
+
+- A copy is saved as `dump-<db>-<date>-scheduled.sql` in the site's dump folder and listed in **Saved copies** with a **Scheduled** tag, so you restore it like any other. A line under the heading says when the next one is due.
+- Scheduled copies are counted and removed on their own. They never push out the backups that **Stop** and **Back up now** make, and those never push out scheduled copies.
+- A database that has not changed since the last scheduled copy gets no new file. That copy's time moves to now instead, so the next backup is one interval later. This works for MySQL and MariaDB sites. A PostgreSQL (Directus) dump carries its own times, so every scheduled backup of it is kept.
+- Only running sites are backed up. A stopped site is never started for it, and a site busy with another task (a restore, search & replace, a clone) is backed up on the next round. Sites are backed up one after another.
+- The schedule runs inside the Web UI's server, checking every 5 minutes, so it works while the Web UI is running, also with no page open. The terminal's **Scheduled backups** says when the Web UI is not running.
+- A failed scheduled backup shows in the bar under the site page's tabs and in **Settings → Diagnostics**. **Activity** lists only the tasks you start in this browser, so scheduled backups are not in it. While one runs (usually a few seconds), other actions on that site say "An action is already running"; try again when it ends.
+
+If the site's repository commits its dump folder, add `*-scheduled.sql` to its `.gitignore`.
 
 ### One-click WP Admin
 
@@ -182,8 +195,8 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 
 - **This browser** (saved in this browser only; another browser or computer has its own): **Appearance** (see below), **Console and logs** (when the console opens and scrolls, how container logs look) and **Alerts** (browser notifications for crashes).
 - **Access**: **Web UI sign-in** (where the sign-in token comes from, and **Sign out**), **Git accounts** (GitHub and GitLab tokens for the Git tab) and **Share links** (turn public links on, see every shared site).
-- **Data and privacy**: **Usage statistics** (the anonymous daily report) and **Diagnostics** (saved errors for a bug report).
-- **docker-env**: **Updates** (this copy's version, and updating it) and, in development mode, **License**.
+- **Sites**: **Scheduled backups** (see [Scheduled backups](#scheduled-backups)).
+- **docker-env**: **Updates** (this copy's version, and updating it), **Usage statistics** (the anonymous daily report), **Diagnostics** (saved errors for a bug report) and, in development mode, **License**.
 
 **Appearance** has three parts:
 

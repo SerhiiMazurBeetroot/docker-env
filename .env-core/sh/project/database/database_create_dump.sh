@@ -5,16 +5,36 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 
 # Name of every automatic backup: dump-<db>-<YYYY-MM-DD-HHMMSS>.sql (Web UI, stop, before delete).
 DATABASE_BACKUP_GLOB='dump-*-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].sql'
+# Scheduled backups (Web UI server, sh/core/backup_schedule.sh): dump-<db>-<stamp>-scheduled.sql.
+# DATABASE_BACKUP_GLOB does not match them, so they rotate on their own and never push out
+# the backups made by Stop or Back up now.
+DATABASE_SCHEDULED_GLOB='dump-*-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-scheduled.sql'
 
-# Keep the newest BACKUP_KEEP automatic backups in a directory and remove older ones.
-# Only files named like a backup are counted or removed: uploads, terminal exports with
-# a name of their own (db.sql) and anything else in the folder are never touched.
+# Files in dir matching glob, newest first by modified time.
+database_backups_newest_first() {
+	local dir="$1"
+	local glob="$2"
+	local file stamp
+
+	[[ -d "$dir" ]] || return 0
+	find "$dir" -maxdepth 1 -type f -name "$glob" -print | while IFS= read -r file; do
+		# Unreadable time: 0, so the file sorts as oldest instead of breaking the list.
+		stamp=$(file_mtime "$file") || stamp=0
+		printf '%s %s\n' "$stamp" "$file"
+	done | sort -nr | sed 's/^[0-9]* //'
+}
+
+# database_backup_rotate <dir> [glob] [keep]
+# Keep the newest <keep> (default BACKUP_KEEP) backups in a directory and remove older ones.
+# Only files named like a backup (default DATABASE_BACKUP_GLOB) are counted or removed:
+# uploads, terminal exports with a name of their own (db.sql) and anything else in the
+# folder are never touched.
 database_backup_rotate() {
 	local dir="$1"
-	local keep="${BACKUP_KEEP:-5}"
+	local glob="${2:-$DATABASE_BACKUP_GLOB}"
+	local keep="${3:-${BACKUP_KEEP:-5}}"
 	local file
 	local i=0
-	local stamp
 
 	[[ -d "$dir" ]] || return 0
 	[[ "$keep" =~ ^[0-9]+$ ]] || keep=5
@@ -27,13 +47,43 @@ database_backup_rotate() {
 		if [[ "$i" -gt "$keep" ]]; then
 			rm -f "$file"
 		fi
-	done < <(
-		find "$dir" -maxdepth 1 -type f -name "$DATABASE_BACKUP_GLOB" -print | while IFS= read -r file; do
-			# Unreadable time: 0, so the file sorts as oldest instead of breaking the list.
-			stamp=$(file_mtime "$file") || stamp=0
-			printf '%s %s\n' "$stamp" "$file"
-		done | sort -nr | sed 's/^[0-9]* //'
-	)
+	done < <(database_backups_newest_first "$dir" "$glob")
+}
+
+# The two dumps hold the same data. mysqldump and mariadb-dump end with a
+# "-- Dump completed on <date>" line, which is left out. A PostgreSQL tar dump carries
+# times in its headers, so two of those never count as the same.
+database_dumps_same() {
+	cmp -s <(grep -v '^-- Dump completed' "$1") <(grep -v '^-- Dump completed' "$2")
+}
+
+# One scheduled backup of the selected site's running database. Prints, as its last line,
+#   SCHEDULED_BACKUP:saved <file>      a new copy
+#   SCHEDULED_BACKUP:unchanged <file>  the data is the same as the newest scheduled copy:
+#                                      no new file, that copy's time moves to now, so the
+#                                      next one is due one interval later
+# Keeps the newest `keep` (Settings → Scheduled backups) scheduled copies.
+database_scheduled_backup() {
+	local keep latest new
+
+	keep=$(backup_schedule_get keep)
+	mkdir -p "$PROJECT_DATABASE_DIR"
+	latest=$(database_backups_newest_first "$PROJECT_DATABASE_DIR" "$DATABASE_SCHEDULED_GLOB" | head -n 1)
+
+	TIMESTAMP=$(date +"%Y-%m-%d-%H%M%S")
+	DUMP_FILE="dump-${DB_NAME}-${TIMESTAMP}-scheduled.sql"
+	database_create_dump || return 1
+	new="$PROJECT_DATABASE_DIR/$DUMP_FILE"
+
+	if [[ -n "$latest" && "$latest" != "$new" ]] && database_dumps_same "$latest" "$new"; then
+		rm -f "$new"
+		touch "$latest"
+		printf 'SCHEDULED_BACKUP:unchanged %s\n' "$(basename "$latest")"
+		return 0
+	fi
+
+	database_backup_rotate "$PROJECT_DATABASE_DIR" "$DATABASE_SCHEDULED_GLOB" "$keep"
+	printf 'SCHEDULED_BACKUP:saved %s\n' "$DUMP_FILE"
 }
 
 # Dump the running database, then copy that file outside the project tree.

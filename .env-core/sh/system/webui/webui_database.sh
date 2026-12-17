@@ -6,6 +6,8 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # Database tools for the Web UI project drawer.
 #   db info    <domain>                    JSON: database type, name, dump folder, container state
 #   db backup  <domain>                    dump-<db>-<timestamp>.sql into the dump folder
+#   db scheduled-backup <domain>           dump-<db>-<timestamp>-scheduled.sql, run by the Web UI's
+#                                          backup schedule (database_scheduled_backup)
 #   db import  <domain> <file>             restore one dump file (.sql, .sql.gz, or a PostgreSQL .dump) from the dump folder
 #   db replace <domain> <search> <replace> one search-replace pass, no prompts
 # Dumps live in PROJECT_DATABASE_DIR, the same folder the terminal menu uses.
@@ -109,6 +111,22 @@ webui_db_backup() {
 	ECHO_SUCCESS "Saved ${PROJECT_DATABASE_DIR}/${DUMP_FILE}"
 }
 
+webui_db_scheduled_backup() {
+	local name
+
+	webui_db_require_running || return 1
+
+	name=$(instances_get db_name 2>/dev/null || true)
+	DB_NAME="${name:-${DB_NAME:-}}"
+	if [[ -z "$DB_NAME" ]]; then
+		ECHO_ERROR "No database name for ${DOMAIN_NAME}"
+		return 1
+	fi
+
+	ECHO_YELLOW "Scheduled backup of ${DOMAIN_NAME}..."
+	database_scheduled_backup
+}
+
 webui_db_import() {
 	local file="${1:-}"
 
@@ -184,6 +202,9 @@ webui_database() {
 		;;
 	backup)
 		webui_db_backup
+		;;
+	scheduled-backup)
+		webui_db_scheduled_backup
 		;;
 	import)
 		webui_db_import "${3:-}"

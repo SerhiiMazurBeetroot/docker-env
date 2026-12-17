@@ -17,6 +17,7 @@ import AlertsCard from "./AlertsCard";
 import ShareCard from "./ShareCard";
 import GitAccessCard from "./GitAccessCard";
 import TelemetryCard from "./TelemetryCard";
+import BackupScheduleCard from "./BackupScheduleCard";
 import LicenseCard, { ProLocked } from "./LicenseCard";
 import { useLicense } from "../../lib/license";
 import { proSettingsSections } from "../../lib/pro";
@@ -27,6 +28,7 @@ import {
 	IconBranch,
 	IconBug,
 	IconChart,
+	IconDatabase,
 	IconKey,
 	IconLink,
 	IconPalette,
@@ -41,6 +43,7 @@ const ICONS = {
 	access: IconKey,
 	git: IconBranch,
 	sharing: IconLink,
+	backups: IconDatabase,
 	usage: IconChart,
 	diagnostics: IconBug,
 	updates: IconRefreshArrow,
@@ -59,6 +62,7 @@ const CARDS = {
 	alerts: AlertsCard,
 	sharing: ShareCard,
 	git: GitAccessCard,
+	backups: BackupScheduleCard,
 	usage: TelemetryCard,
 	license: LicenseCard,
 	updates: EnvUpdateCard,

@@ -5,7 +5,7 @@
 export const SETTINGS_GROUPS = [
 	{ id: "browser", label: "This browser", note: "Saved in this browser only: another browser or computer has its own." },
 	{ id: "access", label: "Access" },
-	{ id: "data", label: "Data and privacy" },
+	{ id: "sites", label: "Sites" },
 	{ id: "docker-env", label: "docker-env" },
 ];
 
@@ -16,9 +16,10 @@ export const SETTINGS_SECTIONS = [
 	{ id: "access", group: "access", label: "Web UI sign-in", keywords: "access token sign out logout", hint: "The token that signs you in to the Web UI, and signing out." },
 	{ id: "git", group: "access", label: "Git accounts", keywords: "git access token github gitlab", hint: "GitHub and GitLab tokens for pushing and pulling." },
 	{ id: "sharing", group: "access", label: "Share links", keywords: "sharing share tunnel public link", hint: "Temporary public links to your sites." },
-	{ id: "usage", group: "data", label: "Usage statistics", hint: "The anonymous daily report." },
-	{ id: "diagnostics", group: "data", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
+	{ id: "backups", group: "sites", label: "Scheduled backups", keywords: "backup backups database schedule scheduled dump automatic", hint: "Database backups of running sites, on a schedule." },
 	{ id: "updates", group: "docker-env", label: "Updates", hint: "This copy's docker-env version, and updating it." },
+	{ id: "usage", group: "docker-env", label: "Usage statistics", hint: "The anonymous daily report." },
+	{ id: "diagnostics", group: "docker-env", label: "Diagnostics", hint: "Saved errors, for reporting a problem." },
 	// Listed with PRO, or while ENV_MODE=development waits for a developer license (lib/features.js).
 	{ id: "license", group: "docker-env", label: "License", hint: "Your PRO license, and the PRO plugin.", feature: "license" },
 ];

@@ -274,8 +274,8 @@ function DatabasePanel({ domain, onRun, log = "", activity = [], onActivity }) {
 
 				{info?.dbType && tab === "backups" ? (
 					<footer className="border-t border-line px-5 py-2.5 text-[11px] text-muted" title={info.dir}>
-						Files are kept in <span className="font-mono">{shortFolder(info.dir)}</span>. Only the newest 5 backups are kept; uploads and
-						other files are never removed.
+						Files are kept in <span className="font-mono">{shortFolder(info.dir)}</span>. Only the newest 5 backups
+						{info.schedule?.enabled ? ` and ${info.schedule.keep} scheduled copies` : ""} are kept; uploads and other files are never removed.
 					</footer>
 				) : null}
 		</section>

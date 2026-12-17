@@ -30,3 +30,10 @@ export function dumpFitsDatabase(name, dbType) {
 	const ext = dumpExtension(name);
 	return Boolean(ext) && dumpTypesFor(dbType).extensions.includes(ext);
 }
+
+// A backup the schedule made (sh: DATABASE_SCHEDULED_GLOB): dump-<db>-<YYYY-MM-DD-HHMMSS>-scheduled.sql.
+const SCHEDULED = /^dump-.+-\d{4}-\d{2}-\d{2}-\d{6}-scheduled\.sql$/;
+
+export function isScheduledDumpName(name) {
+	return SCHEDULED.test(String(name || ""));
+}
