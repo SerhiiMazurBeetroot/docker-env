@@ -37,15 +37,16 @@ export default function SectionMenu({ label, items, current }) {
 		<nav
 			ref={nav}
 			aria-label={label}
-			className={`-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4 pb-2 [scrollbar-width:none] lg:sticky lg:top-6 lg:mx-0 lg:mb-0 lg:flex-col lg:overflow-visible lg:border-b-0 lg:px-0 lg:pb-0 ${
-				grouped ? "lg:gap-0.5 lg:rounded-2xl lg:border lg:border-line lg:bg-panel/90 lg:p-2" : ""
+			className={`-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4 pb-2 [scrollbar-width:none] lg:sticky lg:top-6 lg:mx-0 lg:mb-0 lg:flex-col lg:overflow-visible lg:border-b-0 ${
+				// Grouped (Settings): a boxed list whose items line up with the group headings.
+				grouped ? "lg:gap-0.5 lg:rounded-2xl lg:border lg:border-line lg:bg-panel/90 lg:p-2" : "lg:px-0 lg:pb-0"
 			}`}
 		>
 			{items.map((item, index) => {
 				const active = item.id === current;
 				const heading = item.group && item.group !== items[index - 1]?.group ? item.group : "";
 				// Same look as the sidebar's own items: the current one is outlined in the accent.
-				const className = `flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-left text-sm no-underline transition md:py-2 lg:mx-5 ${
+				const className = `flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-left text-sm no-underline transition md:py-2 ${grouped ? "" : "lg:mx-5"} ${
 					active
 						? "border-accent/40 bg-accent/[0.07] font-semibold text-fg"
 						: "border-transparent text-muted hover:bg-fg/5 hover:text-fg"
