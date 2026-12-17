@@ -1,4 +1,5 @@
 import fs from "fs";
+import { stripAnsi } from "../app/lib/logs.js";
 import { siteLastUsed } from "./lastUsed.js";
 import os from "os";
 import path from "path";
@@ -20,11 +21,20 @@ function logFile() {
 	return path.join(envDir(), ".env-core", "data", "diagnostics.jsonl");
 }
 
-export function redact(text) {
+function scrub(text) {
 	return String(text || "")
 		.replace(SECRET, "$1=[redacted]")
-		.replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
-		.slice(0, MAX_DETAIL);
+		.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
+}
+
+export function redact(text) {
+	return scrub(text).slice(0, MAX_DETAIL);
+}
+
+// A failed command prints its error last, so a long log keeps its end, not its start.
+export function redactDetail(text) {
+	const clean = scrub(stripAnsi(text));
+	return clean.length > MAX_DETAIL ? `…${clean.slice(-(MAX_DETAIL - 1))}` : clean;
 }
 
 function readEvents() {
@@ -90,7 +100,7 @@ export function recordDiagnostic(entry) {
 				action,
 				target,
 				message,
-				detail: redact(entry.detail || ""),
+				detail: redactDetail(entry.detail || ""),
 			});
 			writeEvents(events.slice(-MAX_EVENTS));
 			return true;

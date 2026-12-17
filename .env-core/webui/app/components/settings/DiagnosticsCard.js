@@ -62,6 +62,9 @@ export default function DiagnosticsCard() {
 					<p className="mt-1 text-xs leading-5 text-muted">
 						Failed actions and errors are saved. Successful start, stop, and list calls are not.
 					</p>
+					<p className="mt-1 text-xs leading-5 text-muted">
+						Saved in <code className="font-mono text-fg">.env-core/data/diagnostics.jsonl</code> in your docker-env folder.
+					</p>
 				</div>
 				<p className="m-0 text-sm text-muted">A bug report includes diagnostic data from the last 24 hours only.</p>
 				<p className="m-0 text-sm text-fg">{saved}</p>

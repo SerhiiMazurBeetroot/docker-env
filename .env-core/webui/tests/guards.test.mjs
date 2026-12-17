@@ -8,7 +8,7 @@ import {
 	isSafeServiceName,
 } from "../lib/cli/shared.js";
 import { normalizeProjectDomain } from "../lib/domain.js";
-import { redact } from "../lib/diagnostics.js";
+import { redact, redactDetail } from "../lib/diagnostics.js";
 
 // These values reach `bash webui_cli.sh <args>`; anything a shell or a path
 // could misread must be rejected.
@@ -54,4 +54,15 @@ test("redact hides tokens and passwords in saved diagnostics", () => {
 	for (const secret of ["abc123", "=pw", "ghp_x"]) assert.equal(out.includes(secret), false, secret);
 	assert.match(out, /keep=this/);
 	assert.match(out, /WEBUI_TOKEN=/, "the key name stays for context");
+});
+
+test("redactDetail keeps the end of a long log, without colour codes or secrets", () => {
+	const log = `\u001b[0;36mCreating site\u001b[0m\n${"#9 sha256 progress\n".repeat(2000)}MYSQL_PWD=pw\nexit code: 2`;
+	const out = redactDetail(log);
+	assert.ok(out.length <= 8000);
+	assert.match(out, /exit code: 2$/, "the error at the end is kept");
+	assert.equal(out.startsWith("…"), true, "a cut log says so");
+	assert.equal(out.includes("\u001b"), false);
+	assert.equal(out.includes("=pw"), false);
+	assert.equal(redactDetail("short log"), "short log");
 });
