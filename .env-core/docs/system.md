@@ -13,14 +13,16 @@ Containers:
 | `nginx-dozzle` | Log UI |
 | `nginx-webui` | Dashboard (started with Nginx, can be stopped alone) |
 
-Published ports:
+Published ports, all on `127.0.0.1` only, so other machines on your network cannot reach them:
 
 | Port | Service |
 | --- | --- |
 | **443** | HTTPS for `*.local` sites |
 | **8080** | HTTP on the proxy (container port 80) |
 | **7007** | Dozzle |
-| **7777** | Web UI (bound to `127.0.0.1`) |
+| **7777** | Web UI |
+
+After updating docker-env, **System → Nginx proxy → Rebuild** applies the change to a running proxy. A local Next.js site's dev port (`PORT_FRONT`) is bound to `127.0.0.1` too, from its next start. A site's own database or app ports come from its template, in that site's `docker-compose.yml`.
 
 Network: `dockerwp`. Volume: `ssl-certs`.
 

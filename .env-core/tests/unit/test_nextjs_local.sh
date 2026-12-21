@@ -41,4 +41,5 @@ assert_true "container joins dockerwp" grep -q "dockerwp" "$app/docker/docker-co
 assert_true "app dir is mounted" grep -q "\.\./:/app" "$app/docker/docker-compose.yml"
 assert_true "hosts name is in env" grep -q "dev.interview.local" "$app/docker/.env"
 assert_true "published port comes from instances" grep -q "PORT_FRONT=3313" "$app/docker/.env"
+assert_true "published port is bound to localhost only" grep -qF '"127.0.0.1:${PORT_FRONT}:3000"' "$app/docker/docker-compose.yml"
 assert_true "still treated as local after compose is written" nextjs_is_local

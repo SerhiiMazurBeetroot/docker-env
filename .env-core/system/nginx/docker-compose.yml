@@ -4,9 +4,11 @@ services:
     # Multi-arch image, runs natively on Apple Silicon. 1.11 = patch updates only.
     image: nginxproxy/nginx-proxy:1.11
     container_name: nginx-proxy
+    # Localhost only, like the Web UI: the hosts file points *.local at 127.0.0.1, and
+    # no other machine on the network should reach your sites.
     ports:
-      - '8080:80'
-      - '443:443'
+      - '127.0.0.1:8080:80'
+      - '127.0.0.1:443:443'
     volumes:
       - /var/run/docker.sock:/tmp/docker.sock:ro
       - ./conf.d:/etc/nginx/conf.d/

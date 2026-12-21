@@ -106,7 +106,7 @@ services:
       - /app/node_modules
       - /app/.next
     ports:
-      - "\${PORT_FRONT}:3000"
+      - "127.0.0.1:\${PORT_FRONT}:3000"
     expose:
       - "3000"
     restart: unless-stopped
