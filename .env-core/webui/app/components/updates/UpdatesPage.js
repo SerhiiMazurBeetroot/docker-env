@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import AppShell from "../layout/AppShell";
+import AppShell, { PageMain } from "../layout/AppShell";
 import { Spinner, IconRestart, IconChart, IconLayers, IconGlobe, IconDownload, IconBranch, IconChevron } from "../ui/Icons";
 import DevBadge from "../ui/DevBadge";
 import PageHeader from "../ui/PageHeader";
@@ -136,7 +136,7 @@ export default function UpdatesPage({ enabled, section = UPDATES_SECTIONS[0] }) 
 
 	return (
 		<AppShell active="updates">
-			<main className="w-full max-w-5xl px-4 py-6 sm:px-8">
+			<PageMain>
 				<PageHeader eyebrow="Developer" title="Updates" badge={<DevBadge className="text-[11px] leading-[18px]" />}>
 					{enabled ? (
 						<button
@@ -179,7 +179,7 @@ export default function UpdatesPage({ enabled, section = UPDATES_SECTIONS[0] }) 
 							/>
 						}
 					>
-						<div className="max-w-3xl">
+						<div className="">
 							<p className="m-0 mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{menuGroup(section.id)}</p>
 							<h3 className="m-0 flex items-center gap-2 text-lg font-semibold">
 								<span className="text-accent">{sectionIcon(section.id)}</span>
@@ -221,7 +221,7 @@ export default function UpdatesPage({ enabled, section = UPDATES_SECTIONS[0] }) 
 						</div>
 					</SectionLayout>
 				)}
-			</main>
+			</PageMain>
 		</AppShell>
 	);
 }

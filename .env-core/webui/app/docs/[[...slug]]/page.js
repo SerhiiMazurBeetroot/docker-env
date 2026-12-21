@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AppShell from "../../components/layout/AppShell";
+import AppShell, { PageMain } from "../../components/layout/AppShell";
 import MermaidDiagrams from "../../components/docs/MermaidDiagrams";
 import { isDeveloperSection, isDevelopmentMode, listDocs, readDoc } from "../../../lib/docs";
 import DevBadge from "../../components/ui/DevBadge";
@@ -37,7 +37,7 @@ export default async function DocsPage(props) {
 
 	return (
 		<AppShell active="docs">
-			<main className="w-full max-w-6xl px-4 py-6 sm:px-8">
+			<PageMain>
 				<PageHeader
 					eyebrow={developer ? "Working on docker-env" : "Using docker-env"}
 					title={developer ? "Developer docs" : "Docs"}
@@ -89,7 +89,7 @@ export default async function DocsPage(props) {
 					<article className="doc-prose min-w-0" dangerouslySetInnerHTML={{ __html: doc.html }} />
 					<MermaidDiagrams slug={doc.slug} />
 				</div>
-			</main>
+			</PageMain>
 		</AppShell>
 	);
 }

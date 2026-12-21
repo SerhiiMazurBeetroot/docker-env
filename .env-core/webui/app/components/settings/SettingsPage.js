@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SETTINGS_SECTIONS, settingsGroup, settingsHref } from "../../lib/settingsSections";
 import DisplayPicker, { SidebarPicker } from "../display/DisplayPicker";
-import AppShell from "../layout/AppShell";
+import AppShell, { PageMain } from "../layout/AppShell";
 import PageHeader from "../ui/PageHeader";
 import SectionMenu, { SectionLayout } from "../ui/SectionMenu";
 import ConsoleSettings from "../console/ConsoleSettings";
@@ -89,7 +89,7 @@ export default function SettingsPage({ section }) {
 
 	return (
 		<AppShell active="settings">
-			<main className="w-full max-w-5xl px-4 py-6 sm:px-8">
+			<PageMain>
 				<PageHeader eyebrow="Preferences" title="Settings" />
 
 				<div>
@@ -128,7 +128,7 @@ export default function SettingsPage({ section }) {
 						</div>
 					</SectionLayout>
 				</div>
-			</main>
+			</PageMain>
 		</AppShell>
 	);
 }

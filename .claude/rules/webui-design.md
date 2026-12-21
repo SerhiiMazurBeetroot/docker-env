@@ -77,6 +77,7 @@ All in `app/components/ui/` unless noted.
 | "are you sure?" | `useConfirm()` / `ConfirmDialog` — never `window.confirm` |
 | dialog buttons | `BUTTON_PRIMARY`, `BUTTON_DANGER`, `BUTTON_CANCEL` (exported from `Dialog.js`) |
 | card / site action (Start, Stop, Restore …) | `CardButton` (`tone="start"`/`"stop"`, `iconOnly` keeps the label as tooltip and name) |
+| page frame and width | `PageMain` from `layout/AppShell.js`: `width="page"` (System, Settings, Updates, Docs) or `"wide"` (Sites, a site page) — never a `max-w-*` on a page's own `<main>` |
 | page title block | `PageHeader` (eyebrow, title, badge, right-side children) |
 | page with sections | `SectionMenu` inside `SectionLayout` (list on desktop, scrolling tabs on phones) |
 | loading | `Skeleton`, or `ProjectSkeleton` — same shape as the content |

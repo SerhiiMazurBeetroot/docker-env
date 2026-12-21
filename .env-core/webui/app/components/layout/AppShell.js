@@ -76,6 +76,16 @@ export default function AppShell({ active = "sites", children }) {
 	);
 }
 
+// The two page widths. "page" for pages you read or set things on (System, Settings,
+// Updates, Docs); "wide" for the site grid and a site's page, whose cards and tables use
+// every pixel. Every page sets its width here, never on its own <main>.
+const PAGE_WIDTH = { page: "", wide: "" };
+
+/* The page's main landmark, beside the sidebar: the same padding on every page, one of two widths. */
+export function PageMain({ width = "page", children }) {
+	return <main className={`w-full ${PAGE_WIDTH[width] ?? PAGE_WIDTH.page} px-4 pb-8 pt-6 sm:px-8`}>{children}</main>;
+}
+
 const noSubscribe = () => () => {};
 
 // Opens the command palette; shows the shortcut on wide screens.
