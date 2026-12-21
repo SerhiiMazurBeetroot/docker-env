@@ -8,6 +8,7 @@ import { IconChevron } from "../ui/Icons";
 export const LED = {
 	running: "led-on bg-ok",
 	waiting: "bg-warn animate-pulsedot",
+	deleting: "bg-danger animate-pulsedot",
 	building: "bg-warn animate-pulsedot",
 	restarting: "bg-warn animate-pulsedot",
 	unhealthy: "bg-danger",

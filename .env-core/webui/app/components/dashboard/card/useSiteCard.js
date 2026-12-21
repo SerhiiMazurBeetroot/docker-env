@@ -52,7 +52,8 @@ export default function useSiteCard({
 	const expect = pending[project.domain];
 	const building = isBuildingProject(project);
 	const waiting = !!action || !!expect || building;
-	const kind = waiting ? "waiting" : projectKind(project);
+	// A delete shows in red: the site is going away, not coming back.
+	const kind = action === "delete" ? "deleting" : waiting ? "waiting" : projectKind(project);
 	const statusLabel = waiting ? (building && !action && !expect ? "building" : waitLabel(expect, action)) : kind;
 	const services = project.services || [];
 	const runningServices = services.filter((item) => item.running).length;
@@ -89,7 +90,9 @@ export default function useSiteCard({
 	const showMetrics = running;
 
 	const frame = waiting
-		? "neon-busy border-warn/40"
+		? kind === "deleting"
+			? "neon-busy-danger border-danger/40"
+			: "neon-busy border-warn/40"
 		: kind === "running"
 			? "neon-glow border-ok/30"
 			: kind === "unhealthy"

@@ -235,6 +235,10 @@
 		box-shadow: 0 0 0 1px rgb(var(--warn) / 0.12), 0 0 28px -10px rgb(var(--warn) / 0.55);
 	}
 
+	.neon-busy-danger {
+		box-shadow: 0 0 0 1px rgb(var(--danger) / 0.12), 0 0 28px -10px rgb(var(--danger) / 0.55);
+	}
+
 	.led {
 		@apply inline-block h-2 w-2 shrink-0 rounded-full;
 	}
@@ -401,6 +405,7 @@
 	   arbitrary glow shadow (`shadow-[0_0_…]`, hover ones included) lose their light. */
 	html[data-glow="off"] .neon-glow,
 	html[data-glow="off"] .neon-busy,
+	html[data-glow="off"] .neon-busy-danger,
 	html[data-glow="off"] .led-on,
 	html[data-glow="off"] [class*="shadow-[0_0"] {
 		box-shadow: none !important;

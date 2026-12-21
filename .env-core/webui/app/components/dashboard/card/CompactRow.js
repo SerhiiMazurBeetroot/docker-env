@@ -1,6 +1,6 @@
 "use client";
 
-import { InlineMetric, LIFT, STATUS_TEXT } from "./parts";
+import { InlineMetric, LIFT, STATUS_TEXT, PROGRESS } from "./parts";
 
 // Display → Compact: one line per site, columns lined up down the list.
 export default function CompactRow({ card }) {
@@ -88,7 +88,7 @@ export default function CompactRow({ card }) {
 			{waiting ? (
 				<span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
 					<span className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-raised">
-						<span className="progress-slide block h-full w-2/5 bg-warn shadow-[0_0_10px_rgb(var(--warn))]" />
+						<span className={`progress-slide block h-full w-2/5 ${PROGRESS[kind] || PROGRESS.waiting}`} />
 					</span>
 				</span>
 			) : null}

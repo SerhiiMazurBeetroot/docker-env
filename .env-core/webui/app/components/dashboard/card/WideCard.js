@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import GlowChart from "../../ui/GlowChart";
-import { LIFT, Metric, STATUS_TEXT } from "./parts";
+import { LIFT, Metric, STATUS_TEXT, PROGRESS } from "./parts";
 
 // Display → Comfortable: one wide card per row, with a CPU chart, containers and links.
 export default function WideCard({ card }) {
@@ -86,7 +86,7 @@ export default function WideCard({ card }) {
 
 				{waiting ? (
 					<div className="h-[3px] overflow-hidden rounded-full bg-raised">
-						<span className="progress-slide block h-full w-2/5 rounded-full bg-warn shadow-[0_0_10px_rgb(var(--warn))]" />
+						<span className={`progress-slide block h-full w-2/5 rounded-full ${PROGRESS[kind] || PROGRESS.waiting}`} />
 					</div>
 				) : null}
 

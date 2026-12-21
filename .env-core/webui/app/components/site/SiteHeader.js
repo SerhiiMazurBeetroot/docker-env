@@ -35,7 +35,8 @@ export default function SiteHeader({ project, busy, pending, onAction, onClone, 
 	const expect = pending[project.domain];
 	const building = isBuildingProject(project);
 	const waiting = !!action || !!expect || building;
-	const kind = waiting ? "waiting" : projectKind(project);
+	// A delete shows in red: the site is going away, not coming back.
+	const kind = action === "delete" ? "deleting" : waiting ? "waiting" : projectKind(project);
 	const status = waiting ? (building && !action && !expect ? "building" : waitLabel(expect, action)) : kind;
 	const running = !!project.running;
 	const urls = projectUrls(project);
@@ -195,6 +196,7 @@ const PILL = {
 	running: "border-ok/40 bg-ok/10 text-ok",
 	unhealthy: "border-danger/40 bg-danger/10 text-danger",
 	crashed: "border-danger/40 bg-danger/10 text-danger",
+	deleting: "border-danger/40 bg-danger/10 text-danger",
 	stopped: "border-line bg-fg/[0.04] text-muted",
 };
 

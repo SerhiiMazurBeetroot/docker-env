@@ -16,6 +16,7 @@ export const STATUS_TEXT = {
 	crashed: "text-danger",
 	stopped: "text-muted",
 	waiting: "text-warn",
+	deleting: "text-danger",
 };
 
 // The card's left edge shows its status (the type tile shows what it is).
@@ -24,9 +25,16 @@ export const STRIPE = {
 	building: "bg-warn",
 	restarting: "bg-warn",
 	waiting: "bg-warn",
+	deleting: "bg-danger",
 	unhealthy: "bg-danger",
 	crashed: "bg-danger shadow-[0_0_10px_rgb(var(--danger)/0.6)]",
 	stopped: "bg-fg/15",
+};
+
+// The moving bar of a card that waits on an action: red while the site is deleted.
+export const PROGRESS = {
+	waiting: "bg-warn shadow-[0_0_10px_rgb(var(--warn))]",
+	deleting: "bg-danger shadow-[0_0_10px_rgb(var(--danger))]",
 };
 
 // A row of controls above the card's site page link: the controls take clicks, the
