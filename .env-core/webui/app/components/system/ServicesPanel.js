@@ -5,15 +5,17 @@ import CardButton from "../ui/CardButton";
 import StatusBadge from "../ui/StatusBadge";
 import useDismiss from "../ui/useDismiss";
 import { IconExternal, IconMore, IconPlay, IconRebuild, IconRestart, IconStop, IconTrash, Spinner } from "../ui/Icons";
+import { Metric } from "../dashboard/card/parts";
+import { Panel } from "../site/pageParts";
 import { dozzleContainerUrl, serviceKind } from "../../lib/projects";
 import { uptimeFromStatus } from "../../lib/system";
 import { waitLabel } from "../../lib/waiting";
 
 const LINK_BUTTON =
-	"inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg transition hover:border-accent/50 hover:text-accent";
+	"inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg no-underline transition hover:border-accent/50 hover:text-accent";
 
-// Nginx's less used actions. The menu is fixed to the window, so the table's scroll box
-// on phones never cuts it off.
+// Nginx's less used actions. The menu is fixed to the window, so no card's
+// overflow ever cuts it off.
 function NginxMenu({ busy, onRebuild, onClearLogs }) {
 	const [open, setOpen] = useState(false);
 	const [place, setPlace] = useState(null);
@@ -89,64 +91,90 @@ function NginxMenu({ busy, onRebuild, onClearLogs }) {
 	);
 }
 
-function ServiceRow({ service, usage, action, pendingExpect, onAction, onLogs, onClearLogs, clearing, active, dozzleBase }) {
+// What each service does, in plain words, under its name.
+const ABOUT = {
+	nginx: "Sends every *.local address to its site, over HTTPS",
+	dozzle: "Shows the logs of every container in the browser",
+	webui: "This page",
+};
+
+// One of docker-env's own containers, as a card: what it does and its state, how long it
+// has been up, CPU, memory and published ports, and its actions along the bottom. Each
+// button says what it opens: Logs (the console here), Dozzle (its logs there), Open (its
+// own page, for Dozzle).
+function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, onClearLogs, clearing, active, dozzleBase }) {
 	const running = !!service.running;
 	const waiting = !!action || !!pendingExpect;
 	const kind = waiting ? "waiting" : serviceKind(service);
 	const canAct = (service.actions || []).includes("start");
 	const ui = (service.urls || []).find((item) => item.key === "UI");
 	const uptime = running ? uptimeFromStatus(service.status) : "";
+	const ports = service.ports || [];
 
 	return (
-		<tr>
-			<th scope="row" className="px-4 py-3 text-left align-middle font-normal">
-				<div className="text-sm font-semibold">{service.name}</div>
-				<button
-					type="button"
-					title="Follow its log in the console"
-					onClick={() => onLogs?.(service.container, service.name)}
-					className={`font-mono text-[11px] ${active ? "text-accent" : "text-muted hover:text-accent"}`}
-				>
+		<li
+			aria-label={`${service.name}, ${kind}`}
+			className={`flex min-w-0 flex-col gap-3.5 rounded-xl border bg-raised/40 p-3.5 ${active ? "border-accent/50" : "border-line"}`}
+		>
+			<div>
+				<div className="flex items-center gap-2.5">
+					<h4 className="m-0 min-w-0 flex-1 truncate font-display text-[15px] font-semibold">{service.name}</h4>
+					<StatusBadge running={running} compact waiting={waiting} label={waiting ? waitLabel(pendingExpect, action) : kind} kind={kind} />
+				</div>
+				{ABOUT[service.id] ? <p className="m-0 mt-0.5 text-[12px] text-muted">{ABOUT[service.id]}</p> : null}
+				<p className="m-0 mt-1 truncate font-mono text-[11px] text-muted/80" title="Container name">
 					{service.container}
-				</button>
-			</th>
-			<td className="px-4 py-3">
-				<StatusBadge running={running} compact waiting={waiting} label={waiting ? waitLabel(pendingExpect, action) : kind} kind={kind} />
-			</td>
-			<td className="px-4 py-3 font-mono text-[12px]">{uptime || <span className="text-muted">—</span>}</td>
-			<td className="px-4 py-3 font-mono text-[12px]">{usage?.cpu || <span className="text-muted">—</span>}</td>
-			<td className="px-4 py-3 font-mono text-[12px]">{usage?.mem || <span className="text-muted">—</span>}</td>
-			<td className="px-4 py-3 font-mono text-[12px] text-chip">
-				{(service.ports || []).length ? service.ports.join(" · ") : <span className="text-muted">—</span>}
-			</td>
-			{/* One cell per action, so each button sits in the same column on every row. */}
-			<td className="w-px py-3 pl-4 pr-1">
+				</p>
+			</div>
+
+			<div className="grid grid-cols-3 gap-3">
+				<Metric label="Up for" value={uptime || "—"} />
+				<Metric label="CPU" value={usage?.cpu || "—"} />
+				<Metric label="Memory" value={usage?.mem || "—"} />
+			</div>
+
+			<div>
+				<p className="m-0 mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Ports</p>
+				<ul className="m-0 flex min-h-[22px] list-none flex-wrap gap-1.5 p-0">
+					{ports.length ? (
+						ports.map((port) => (
+							<li key={port} className="rounded-md bg-fg/[0.07] px-1.5 py-0.5 font-mono text-[11px] text-chip">
+								{port}
+							</li>
+						))
+					) : (
+						<li className="text-[12px] text-muted">None published</li>
+					)}
+				</ul>
+			</div>
+
+			<div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
 				<CardButton label="Logs" onClick={() => onLogs?.(service.container, service.name)} />
-			</td>
-			<td className="w-px px-1 py-3">
-				<a
-					href={service.id === "dozzle" && ui ? ui.url : dozzleContainerUrl(service.container, dozzleBase)}
-					target="_blank"
-					rel="noreferrer"
-					title={service.id === "dozzle" ? "Open Dozzle" : "Open in Dozzle"}
-					aria-label={service.id === "dozzle" ? "Open Dozzle" : `Open ${service.name} in Dozzle`}
-					className={`${LINK_BUTTON} w-8 px-0`}
-				>
-					<IconExternal className="h-3.5 w-3.5" />
-				</a>
-			</td>
-			{canAct ? (
-				<>
-					<td className="w-px px-1 py-3">
+				{service.id === "dozzle" && ui ? (
+					<a href={ui.url} target="_blank" rel="noreferrer" title="Open Dozzle in a new tab" className={LINK_BUTTON}>
+						<IconExternal className="h-3.5 w-3.5" /> Open
+					</a>
+				) : (
+					<a
+						href={dozzleContainerUrl(service.container, dozzleBase)}
+						target="_blank"
+						rel="noreferrer"
+						title={`Open the logs of ${service.name} in Dozzle`}
+						className={LINK_BUTTON}
+					>
+						<IconExternal className="h-3.5 w-3.5" /> Dozzle
+					</a>
+				)}
+				{canAct ? (
+					<div className="ml-auto flex items-center gap-1.5">
 						<CardButton
 							label="Restart"
 							icon={<IconRestart />}
+							iconOnly
 							disabled={!running || waiting}
 							loading={action === "restart"}
 							onClick={() => onAction("restart", service.id)}
 						/>
-					</td>
-					<td className="w-px px-1 py-3">
 						{running ? (
 							<CardButton
 								label="Stop"
@@ -166,24 +194,20 @@ function ServiceRow({ service, usage, action, pendingExpect, onAction, onLogs, o
 								onClick={() => onAction("start", service.id)}
 							/>
 						)}
-					</td>
-					<td className="w-px py-3 pl-1 pr-4">
 						{service.id === "nginx" ? (
 							<NginxMenu busy={waiting || clearing} onRebuild={() => onAction("rebuild", "nginx")} onClearLogs={onClearLogs} />
 						) : null}
-					</td>
-				</>
-			) : (
-				<td colSpan={3} className="py-3 pl-1 pr-4 text-[11px] leading-tight text-muted">
-					Restart it from the terminal: System → Web UI
-				</td>
-			)}
-		</tr>
+					</div>
+				) : (
+					<span className="ml-auto text-right text-[11px] leading-tight text-muted">Restart it in the terminal: System → Web UI</span>
+				)}
+			</div>
+		</li>
 	);
 }
 
-/* System page: docker-env's own containers, one row each. */
-export default function ServicesTable({
+/* System page: docker-env's own containers (Nginx, Dozzle, the Web UI), one card each. */
+export default function ServicesPanel({
 	services,
 	resources,
 	busy,
@@ -198,59 +222,31 @@ export default function ServicesTable({
 	const running = services.filter((item) => item.running).length;
 
 	return (
-		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90" aria-label="Services">
-			<div className="flex items-baseline gap-2.5 px-4 py-3">
-				<h3 className="m-0 text-[15px] font-semibold">Services</h3>
-				<span className="font-mono text-[12px] text-muted">
+		<Panel
+			title="Services"
+			action={
+				<span className="font-mono text-[11px] text-muted">
 					{running}/{services.length} running
 				</span>
-			</div>
-			<div className="overflow-x-auto border-t border-line">
-				<table className="w-full min-w-[820px] border-separate border-spacing-0 whitespace-nowrap text-sm [&_tbody_tr:last-child>*]:border-b-0 [&_tbody_tr>*]:border-b [&_tbody_tr>*]:border-line">
-					<thead>
-						<tr className="bg-raised text-left font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-							<th scope="col" className="w-[20%] px-4 py-2.5 font-semibold">
-								Service
-							</th>
-							<th scope="col" className="w-[12%] px-4 py-2.5 font-semibold">
-								State
-							</th>
-							<th scope="col" className="w-[11%] px-4 py-2.5 font-semibold">
-								Uptime
-							</th>
-							<th scope="col" className="w-[8%] px-4 py-2.5 font-semibold">
-								CPU
-							</th>
-							<th scope="col" className="w-[9%] px-4 py-2.5 font-semibold">
-								Memory
-							</th>
-							<th scope="col" className="w-[10%] px-4 py-2.5 font-semibold">
-								Ports
-							</th>
-							<th scope="col" colSpan={5} className="px-4 py-2.5 font-semibold">
-								Actions
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{services.map((service) => (
-							<ServiceRow
-								key={service.id || service.container}
-								service={service}
-								usage={resources[service.container]}
-								action={busy[`system:${service.id}`]}
-								pendingExpect={pending[`system:${service.id}`]}
-								onAction={onAction}
-								onLogs={onLogs}
-								onClearLogs={onClearLogs}
-								clearing={clearing}
-								active={logContainer === service.container}
-								dozzleBase={dozzleBase}
-							/>
-						))}
-					</tbody>
-				</table>
-			</div>
-		</section>
+			}
+		>
+			<ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-2.5 p-3">
+				{services.map((service) => (
+					<ServiceCard
+						key={service.id || service.container}
+						service={service}
+						usage={resources[service.container]}
+						action={busy[`system:${service.id}`]}
+						pendingExpect={pending[`system:${service.id}`]}
+						onAction={onAction}
+						onLogs={onLogs}
+						onClearLogs={onClearLogs}
+						clearing={clearing}
+						active={logContainer === service.container}
+						dozzleBase={dozzleBase}
+					/>
+				))}
+			</ul>
+		</Panel>
 	);
 }

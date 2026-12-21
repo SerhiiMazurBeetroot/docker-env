@@ -5,6 +5,7 @@ import path from "path";
 import { dockerDiskUse } from "../app/lib/system.js";
 import { dockerCapture, parseJsonLines } from "./docker.js";
 import { dataDir, envDir } from "./paths.js";
+import { readInstanceSites } from "./listSnapshot.js";
 
 // `docker system df` walks every image and volume: ask at most once a minute.
 const DOCKER_TTL_MS = 60 * 1000;
@@ -78,18 +79,20 @@ export function folderUsage(dir) {
 }
 
 // A folder with one subfolder per site (backups/, snapshots/): its total, how many sites
-// have something in it, and the biggest one.
-export function perSiteUsage(dir) {
+// have something in it, and the biggest one. With `known` (the site list's names), also
+// `deleted`: the part that belongs to sites no longer in the list (Clear backups).
+export function perSiteUsage(dir, known = null) {
 	let entries = [];
 	try {
 		entries = fs.readdirSync(dir, { withFileTypes: true });
 	} catch {
-		return { bytes: 0, files: 0, sites: 0, largest: null };
+		return { bytes: 0, files: 0, sites: 0, largest: null, ...(known ? { deleted: { bytes: 0, files: 0, sites: 0 } } : {}) };
 	}
 	let bytes = 0;
 	let files = 0;
 	let sites = 0;
 	let largest = null;
+	const deleted = { bytes: 0, files: 0, sites: 0 };
 	for (const entry of entries) {
 		if (!entry.isDirectory()) continue;
 		const usage = folderUsage(path.join(dir, entry.name));
@@ -98,12 +101,17 @@ export function perSiteUsage(dir) {
 		files += usage.files;
 		sites += 1;
 		if (!largest || usage.bytes > largest.bytes) largest = { domain: entry.name, bytes: usage.bytes };
+		if (known && !known.has(entry.name)) {
+			deleted.bytes += usage.bytes;
+			deleted.files += usage.files;
+			deleted.sites += 1;
+		}
 	}
-	return { bytes, files, sites, largest };
+	return { bytes, files, sites, largest, ...(known ? { deleted } : {}) };
 }
 
-export function storageOverview(root = dataDir(), env = envDir()) {
-	const backups = perSiteUsage(path.join(root, "backups"));
+export function storageOverview(root = dataDir(), env = envDir(), known = new Set(readInstanceSites().map((row) => row.domain))) {
+	const backups = perSiteUsage(path.join(root, "backups"), known);
 	const snapshots = perSiteUsage(path.join(root, "snapshots"));
 	const exports = folderUsage(path.join(root, "exports"));
 	const logs = folderUsage(path.join(env, ".env-core", "system", "nginx", "logs"));

@@ -6,9 +6,12 @@ import { useSnapshot } from "../snapshot/SnapshotProvider";
 import { useConfirm } from "../ui/Dialog";
 import Skeleton from "../ui/Skeleton";
 import HealthPanel from "../system/HealthPanel";
-import ServicesTable from "../system/ServicesTable";
+import ServicesPanel from "../system/ServicesPanel";
 import DockerCard from "../system/DockerCard";
 import StorageCard from "../system/StorageCard";
+import PageHeader from "../ui/PageHeader";
+import { Chip } from "./SummaryStats";
+import { formatBytes } from "../../lib/format";
 
 const INFO_REFRESH_MS = 60 * 1000;
 
@@ -36,13 +39,61 @@ function useSystemInfo() {
 	return [info, load];
 }
 
-/* System page: health checks, docker-env's services, Docker, and docker-env's storage. */
-export default function SystemView({ services = [], loading, setup }) {
+// The line of facts beside the title: health first, so a problem is the first thing read.
+function SystemSummary({ setup, services, docker, storage }) {
+	const items = setup?.items || [];
+	const failing = items.filter((item) => !item.ok);
+	const tone = failing.length ? (failing.every((item) => item.tone === "warn") ? "warn" : "danger") : "ok";
+	const running = services.filter((item) => item.running).length;
+	return (
+		<ul className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0" aria-label="Summary">
+			{items.length ? (
+				<Chip>
+					<span className={`h-2 w-2 rounded-full ${tone === "ok" ? "bg-ok" : tone === "warn" ? "bg-warn" : "bg-danger"}`} aria-hidden />
+					{failing.length ? (
+						<span className={tone === "warn" ? "text-warn" : "text-danger"}>
+							{failing.length} {failing.length === 1 ? "needs" : "need"} attention
+						</span>
+					) : (
+						"All checks pass"
+					)}
+				</Chip>
+			) : null}
+			{services.length ? (
+				<Chip>
+					<span className="tabular-nums text-fg">{running}</span> of {services.length} services up
+				</Chip>
+			) : null}
+			{docker?.ok && docker.disk?.total ? (
+				<Chip>
+					Docker <span className="font-mono tabular-nums text-fg">{formatBytes(docker.disk.total)}</span>
+				</Chip>
+			) : null}
+			{storage?.ok ? (
+				<Chip>
+					docker-env <span className="font-mono tabular-nums text-fg">{formatBytes(storage.data) || "0 B"}</span>
+				</Chip>
+			) : null}
+		</ul>
+	);
+}
+
+/*
+ * System page, on one screen: problems first (Health), then docker-env's services, then
+ * Docker and docker-env's storage side by side. Its width comes from PageMain.
+ */
+export default function SystemView({ services = [], loading, setup, header }) {
 	const { busy, pending, run, followLogs, logContainer, dozzleBase } = useSiteActions();
 	const { systemResources } = useSnapshot();
 	const [info, reloadInfo] = useSystemInfo();
 	const [confirm, confirmDialog] = useConfirm();
 	const clearing = !!busy["system:nginx-logs"];
+	const clearingBackups = !!busy["system:backups"];
+
+	async function clearBackups(scope) {
+		await run.clearBackups(scope);
+		reloadInfo();
+	}
 
 	async function clearLogs() {
 		const ok = await confirm({
@@ -57,37 +108,47 @@ export default function SystemView({ services = [], loading, setup }) {
 	}
 
 	return (
-		<div className="grid gap-5">
-			<HealthPanel setup={setup} loading={loading} />
+		<>
+			<PageHeader eyebrow={header?.eyebrow} title={header?.title}>
+				<div className="pb-1">
+					<SystemSummary setup={setup} services={services} docker={info.docker} storage={info.storage} />
+				</div>
+			</PageHeader>
 
-			{loading ? (
-				<Skeleton className="h-60" />
-			) : (
-				<ServicesTable
-					services={services}
-					resources={systemResources || {}}
-					busy={busy}
-					pending={pending}
-					onAction={run.system}
-					onLogs={followLogs}
-					onClearLogs={clearLogs}
-					clearing={clearing}
-					logContainer={logContainer}
-					dozzleBase={dozzleBase}
-				/>
-			)}
+			<div className="grid gap-5">
+				<HealthPanel setup={setup} loading={loading} />
 
-			<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-5">
-				<DockerCard docker={info.docker} loading={info.loading} error={info.error} />
-				<StorageCard
-					storage={info.storage}
-					loading={info.loading}
-					error={info.error}
-					onClearLogs={clearLogs}
-					clearing={clearing}
-				/>
+				{loading ? (
+					<Skeleton className="h-60 rounded-2xl" />
+				) : (
+					<ServicesPanel
+						services={services}
+						resources={systemResources || {}}
+						busy={busy}
+						pending={pending}
+						onAction={run.system}
+						onLogs={followLogs}
+						onClearLogs={clearLogs}
+						clearing={clearing}
+						logContainer={logContainer}
+						dozzleBase={dozzleBase}
+					/>
+				)}
+
+				<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-5">
+					<DockerCard docker={info.docker} loading={info.loading} error={info.error} />
+					<StorageCard
+						storage={info.storage}
+						loading={info.loading}
+						error={info.error}
+						onClearLogs={clearLogs}
+						clearing={clearing}
+						onClearBackups={clearBackups}
+						clearingBackups={clearingBackups}
+					/>
+				</div>
 			</div>
 			{confirmDialog}
-		</div>
+		</>
 	);
 }

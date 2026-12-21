@@ -15,11 +15,13 @@ export const CREATE_OPTION_KEYS = new Set([
 	"MULTISITE",
 ]);
 export const BULK_ACTIONS = new Set(["start", "stop"]);
-export const SYSTEM_IDS = new Set(["nginx", "dozzle"]);
-export const SYSTEM_ACTIONS = new Set(["start", "stop", "restart", "rebuild", "clear-logs"]);
+export const SYSTEM_IDS = new Set(["nginx", "dozzle", "backups"]);
+export const SYSTEM_ACTIONS = new Set(["start", "stop", "restart", "rebuild", "clear-logs", "clear-deleted", "clear-all"]);
 // Rebuild and Clear logs are Nginx's only (Reset SSL stays in the terminal: it needs sudo
 // and stops the Web UI's own containers).
 export const NGINX_ONLY_ACTIONS = new Set(["rebuild", "clear-logs"]);
+// "backups" is no container: Clear backups (deleted sites' or all) is all it does.
+export const BACKUPS_ACTIONS = new Set(["clear-deleted", "clear-all"]);
 export const SERVICE_ACTIONS = new Set(["start", "stop"]);
 export const SYSTEM_CONTAINERS = new Set(["nginx-proxy", "nginx-dozzle", "nginx-webui", "nginx-mkcert"]);
 export const ACTION_TIMEOUT_MS = 5 * 60 * 1000;

@@ -1,8 +1,10 @@
-// The System page's Health checks that Setup did not have: the local CA's expiry, ports,
-// containers docker-env does not manage, and crashed sites. Each returns one checklist
+// The System page's Health checks that Setup did not have: the local CA's expiry, ports
+// and crashed sites. Each returns one checklist
 // item ({ id, label, ok, hint, … }); buildSetup in diagnostics.js lists them.
 // `scope: "system"` keeps an item off the Sites page's Setup bar, where these already
-// show in their own way (Status → More, the site's card).
+// show in their own way (the site's card).
+// Containers docker-env does not manage are no check: running other apps next to it is
+// fine. Sites lists them (Status → More → Not managed); a port they take fails Ports.
 import crypto from "crypto";
 import fs from "fs";
 
@@ -45,23 +47,6 @@ export function caItem(present, expires, now = Date.now()) {
 // Ports: from portCheck (app/lib/system.js).
 export function portsItem(check) {
 	return { id: "ports", label: "Ports", ok: !!check.ok, hint: check.hint };
-}
-
-// Containers no site or docker-env service owns (unmanaged.js groups).
-export function unmanagedItem(groups) {
-	const running = (groups || []).filter((group) => (group.containers || []).some((item) => item.running));
-	const count = running.reduce((sum, group) => sum + (group.containers || []).filter((item) => item.running).length, 0);
-	const names = running.map((group) => group.id).filter(Boolean);
-	return {
-		id: "unmanaged",
-		label: "Not managed",
-		scope: "system",
-		ok: running.length === 0,
-		tone: "warn",
-		hint: running.length
-			? `${running.length === 1 ? "1 group" : `${running.length} groups`} running (${count} container${count === 1 ? "" : "s"}): ${names.join(", ")}`
-			: "No other containers next to your sites",
-	};
 }
 
 // Sites whose container stopped on its own (crashes.js); `sites` links to each.

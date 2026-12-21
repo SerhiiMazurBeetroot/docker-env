@@ -193,21 +193,20 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 
 ### System page
 
-**System** in the sidebar has four parts. When a check fails, the sidebar shows how many next to **System** (amber when they are only warnings).
+**System** in the sidebar shows everything on one page: a line of facts beside the title (what needs attention, services up, Docker's and docker-env's disk use), then Health, Services, and Docker and storage side by side. When a check fails, the sidebar shows how many next to **System** (amber when they are only warnings).
 
-- **Health**: the checks docker-env makes on this computer. Failing ones come first, with a fix where the Web UI has one; when all pass, the line says so and **Details** lists them.
+- **Health**: the checks docker-env makes on this computer. A checklist: each check says what it looks at, with its result on the right. Failing ones come first, tinted amber or red, with the problem and its fix under the name where the Web UI has one.
   - **Nginx**: the proxy is running.
   - **Local CA**: `rootCA.pem` exists, and when it expires (amber a month before, red once expired; then run **Reset SSL** in the terminal).
   - **Hosts**: every site's name is in the hosts file (**Add hosts** when one is missing).
   - **Web UI token**: `WEBUI_TOKEN` is set.
   - **Ports**: which container holds 8080, 443, 7007 and 7777. Another container on one of them is an error, since docker-env's service can not start there. A program outside Docker on a port is not seen here; the service then fails to start with `port is already allocated` (see [Troubleshooting](troubleshooting.md)).
-  - **Not managed**: containers next to your sites that docker-env does not manage (see [Containers docker-env does not manage](#containers-docker-env-does-not-manage)); **Show** lists them on Sites.
   - **Crashes**: a site whose container crashed (see [Crash alerts](#crash-alerts)), with a link to it.
 
   Nginx, Local CA, Hosts, Web UI token and Ports also show in a bar on Sites when they fail.
-- **Services**: Nginx, Dozzle and the Web UI, one row each, with their state, how long they have been up, CPU, memory and the ports they publish. **Logs** follows a service's log in the console, the arrow opens it in Dozzle. Nginx and Dozzle have **Restart** and **Start / Stop**; Nginx's **⋯** has **Rebuild** (recreates nginx, mkcert and Dozzle, as in the terminal) and **Clear logs…**. **Reset SSL** is only in the terminal (**System → Nginx proxy**): it asks for your password and stops the Web UI. The Web UI is restarted from the terminal too (**System → Web UI**).
-- **Docker**: Docker's version, the CPUs and memory it has, how many containers exist and run, and the disk it uses for images, volumes, build cache and containers, with how much is reclaimable. Cleaning up is left to you (`docker system prune`), because it affects all of Docker, not only docker-env.
-- **docker-env storage**: the size of database backups and snapshots (with the site that takes the most, linked to its tab), exports and the Nginx logs. **Clear…** on the logs empties them. Docker and storage are read when the page opens and once a minute.
+- **Services**: Nginx, Dozzle and the Web UI, one card each, with what the service does, its state, how long it has been up, CPU, memory and the ports it publishes. **Logs** follows a service's log in the console, **Dozzle** opens it in Dozzle (Dozzle's own card has **Open** instead). Nginx and Dozzle have **Restart** (the circular arrow) and **Start / Stop**; Nginx's **⋯** has **Rebuild** (recreates nginx, mkcert and Dozzle, as in the terminal) and **Clear logs…**. **Reset SSL** is only in the terminal (**System → Nginx proxy**): it asks for your password and stops the Web UI. The Web UI is restarted from the terminal too (**System → Web UI**).
+- **Docker**: all of Docker on this computer, not only docker-env: its version, the CPUs and memory Docker can use, how many containers run, and the disk it uses. Each kind of disk use (images, volumes, build cache, containers) says what it is, how many there are and how many are in use, its size and how much Docker counts as unused. Cleaning up is left to you (`docker system prune`; it keeps volumes unless you add `--volumes`), because it affects all of Docker, not only docker-env.
+- **docker-env storage**: the size of database backups and snapshots (with the site that takes the most, linked to its tab), exports and the Nginx logs. **Clear…** on the logs empties them. **Clear…** on the backups asks which to delete: the backups of deleted sites (sites no longer in your list; your current sites keep theirs), or all backups. Each choice shows its size, and nothing is deleted until you pick one; it cannot be undone. The terminal has the same in **System → Backups** (see [Backups](system.md#backups)). Docker and storage are read when the page opens and once a minute.
 
 ### Settings page
 

@@ -26,7 +26,7 @@ export function BackLink() {
 
 export function Panel({ title, hint = "", action = null, children }) {
 	return (
-		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90">
+		<section className="overflow-hidden rounded-2xl border border-line bg-panel/90 h-fit">
 			<div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
 				<div className="min-w-0">
 					<h3 className="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">{title}</h3>

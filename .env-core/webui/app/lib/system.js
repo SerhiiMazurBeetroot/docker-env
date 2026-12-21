@@ -75,20 +75,26 @@ export function portCheck(containers, expected) {
 	return { ok: conflicts.length === 0, hint, held, conflicts };
 }
 
-// `docker system df --format '{{json .}}'` rows → sizes in bytes for the disk bar.
+// `docker system df --format '{{json .}}'` rows → sizes in bytes for the disk bar, and per
+// kind (`kinds`) how many there are, how many are in use, and how much is unused.
 export function dockerDiskUse(rows) {
 	const byType = { images: 0, containers: 0, volumes: 0, cache: 0 };
+	const kinds = {};
 	let reclaimable = 0;
 	for (const row of rows || []) {
 		const type = String(row.Type || "").toLowerCase();
 		const size = parseSize(row.Size);
-		if (type.startsWith("image")) byType.images += size;
-		else if (type.startsWith("container")) byType.containers += size;
-		else if (type.startsWith("local volume") || type.startsWith("volume")) byType.volumes += size;
-		else if (type.startsWith("build cache")) byType.cache += size;
+		let key = "";
+		if (type.startsWith("image")) key = "images";
+		else if (type.startsWith("container")) key = "containers";
+		else if (type.startsWith("local volume") || type.startsWith("volume")) key = "volumes";
+		else if (type.startsWith("build cache")) key = "cache";
 		else continue;
-		reclaimable += parseSize(row.Reclaimable);
+		const unused = parseSize(row.Reclaimable);
+		byType[key] += size;
+		reclaimable += unused;
+		kinds[key] = { count: Number(row.TotalCount) || 0, active: Number(row.Active) || 0, unused };
 	}
 	const total = byType.images + byType.containers + byType.volumes + byType.cache;
-	return { ...byType, total, reclaimable };
+	return { ...byType, total, reclaimable, kinds };
 }

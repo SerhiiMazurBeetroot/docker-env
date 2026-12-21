@@ -384,6 +384,11 @@ export function SiteActionsProvider({ children }) {
 		return runStream("/api/system/nginx/clear-logs", "system:nginx-logs", "clear logs", "clear-logs");
 	}
 
+	// Clear backups: "deleted" (sites no longer in the list) or "all" (database_backups_clear.sh).
+	function runClearBackups(scope) {
+		return runStream(`/api/system/backups/clear-${scope}`, "system:backups", "clear backups", `clear-${scope}`);
+	}
+
 	function runServiceAction(action, domain, service) {
 		return runStream(
 			`/api/projects/${encodeURIComponent(domain)}/services/${encodeURIComponent(service)}/${action}`,
@@ -484,6 +489,7 @@ export function SiteActionsProvider({ children }) {
 			share: runShare,
 			system: runSystemAction,
 			clearNginxLogs: runClearNginxLogs,
+			clearBackups: runClearBackups,
 			service: runServiceAction,
 			database: runDatabase,
 			hosts: runHosts,

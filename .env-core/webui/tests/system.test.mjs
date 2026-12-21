@@ -10,7 +10,7 @@ import {
 	publishedHostPorts,
 	uptimeFromStatus,
 } from "../app/lib/system.js";
-import { caItem, crashesItem, portsItem, unmanagedItem } from "../lib/systemHealth.js";
+import { caItem, crashesItem, portsItem } from "../lib/systemHealth.js";
 import { folderUsage, perSiteUsage, storageOverview } from "../lib/systemInfo.js";
 import { streamSystemAction } from "../lib/cli/actions.js";
 import { makeEnvDir } from "./helpers.mjs";
@@ -62,7 +62,7 @@ test("portCheck names a container holding a docker-env port", () => {
 
 test("dockerDiskUse adds docker system df rows", () => {
 	const disk = dockerDiskUse([
-		{ Type: "Images", Size: "16GB", Reclaimable: "4GB (25%)" },
+		{ Type: "Images", Size: "16GB", Reclaimable: "4GB (25%)", TotalCount: "29", Active: "15" },
 		{ Type: "Containers", Size: "1GB", Reclaimable: "0B (0%)" },
 		{ Type: "Local Volumes", Size: "6GB", Reclaimable: "2GB (33%)" },
 		{ Type: "Build Cache", Size: "4GB", Reclaimable: "4GB" },
@@ -70,6 +70,8 @@ test("dockerDiskUse adds docker system df rows", () => {
 	assert.equal(disk.total, 27 * 1024 ** 3);
 	assert.equal(disk.reclaimable, 10 * 1024 ** 3);
 	assert.equal(disk.volumes, 6 * 1024 ** 3);
+	assert.deepEqual(disk.kinds.images, { count: 29, active: 15, unused: 4 * 1024 ** 3 });
+	assert.equal(disk.kinds.volumes.unused, 2 * 1024 ** 3);
 });
 
 test("caItem warns before the local CA expires and fails after", () => {
@@ -87,15 +89,8 @@ test("caItem warns before the local CA expires and fails after", () => {
 	assert.match(gone.hint, /Reset SSL/);
 });
 
-test("portsItem, unmanagedItem and crashesItem", () => {
+test("portsItem and crashesItem", () => {
 	assert.deepEqual(portsItem({ ok: false, hint: "443 is held by x" }), { id: "ports", label: "Ports", ok: false, hint: "443 is held by x" });
-
-	const none = unmanagedItem([{ id: "old", containers: [{ running: false }] }]);
-	assert.equal(none.ok, true);
-	assert.equal(none.scope, "system");
-	const some = unmanagedItem([{ id: "legacy-api", containers: [{ running: true }, { running: true }] }]);
-	assert.equal(some.ok, false);
-	assert.equal(some.hint, "1 group running (2 containers): legacy-api");
 
 	assert.equal(crashesItem([{ domain: "blog", crash: null }]).ok, true);
 	const one = crashesItem([{ domain: "blog", crash: { service: "db", exitCode: 137, oom: true } }]);
@@ -120,13 +115,27 @@ test("storageOverview sums backups and snapshots per site", (t) => {
 	assert.deepEqual(backups, { bytes: 160, files: 3, sites: 2, largest: { domain: "blog", bytes: 150 } });
 	assert.deepEqual(folderUsage(path.join(data, "missing")), { bytes: 0, files: 0 });
 
-	const storage = storageOverview(data, env);
+	const withKnown = perSiteUsage(path.join(data, "backups"), new Set(["blog"]));
+	assert.deepEqual(withKnown.deleted, { bytes: 10, files: 1, sites: 1 }, "shop is no longer in the site list");
+
+	const storage = storageOverview(data, env, new Set(["blog", "shop"]));
 	const byId = Object.fromEntries(storage.items.map((item) => [item.id, item]));
 	assert.equal(byId.snapshots.largest.domain, "shop");
 	assert.equal(byId.snapshots.tab, "snapshots");
 	assert.equal(byId.exports.bytes, 30);
 	assert.equal(byId.logs.bytes, 5);
 	assert.equal(storage.data, 230);
+	assert.deepEqual(byId.backups.deleted, { bytes: 0, files: 0, sites: 0 });
+});
+
+test("backups takes only its two Clear actions, and only it does", () => {
+	for (const action of ["start", "stop", "restart", "rebuild", "clear-logs", "clear-everything"]) {
+		assert.equal(streamSystemAction("backups", action).error?.status, 404, action);
+	}
+	for (const id of ["nginx", "dozzle"]) {
+		assert.equal(streamSystemAction(id, "clear-all").error?.status, 404, id);
+		assert.equal(streamSystemAction(id, "clear-deleted").error?.status, 404, id);
+	}
 });
 
 test("Rebuild and Clear logs are Nginx's only", () => {

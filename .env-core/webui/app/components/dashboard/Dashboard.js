@@ -18,7 +18,7 @@ import {
 import { createStoredValue } from "../../lib/storedValue";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
 import { SiteActionsProvider, useSiteActions } from "../actions/SiteActionsProvider";
-import AppShell from "../layout/AppShell";
+import AppShell, { PageMain } from "../layout/AppShell";
 import ConsoleDock from "./ConsoleDock";
 import CreateProjectModal from "./CreateProjectModal";
 import SitePage from "../site/SitePage";
@@ -103,7 +103,8 @@ function DashboardView() {
 
 	return (
 		<AppShell active={view}>
-			<main className="w-full px-4 pb-8 pt-6 sm:px-8">
+			{/* Sites and a site's page use the full width; System is a "page" like Settings. */}
+			<PageMain width={view === "system" ? "page" : "wide"}>
 				{site ? (
 					<SitePage
 						project={(projects || []).find((item) => item.domain === site)}
@@ -116,7 +117,8 @@ function DashboardView() {
 						taken={(projects || []).map((item) => item.domain)}
 					/>
 				) : null}
-				{site ? null : (
+				{/* System draws its own header: its summary needs the Docker numbers it reads. */}
+				{site || view === "system" ? null : (
 					<PageHeader eyebrow={VIEWS[view].eyebrow} title={VIEWS[view].title}>
 						{view === "sites" ? (
 							<div className="pb-1">
@@ -173,9 +175,8 @@ function DashboardView() {
 					</>
 				) : null}
 
-				{view === "system" ? <SystemView services={system} loading={loading} setup={setup} /> : null}
-
-			</main>
+				{view === "system" ? <SystemView services={system} loading={loading} setup={setup} header={VIEWS.system} /> : null}
+			</PageMain>
 
 			<ConsoleDock open={dock.open} onToggle={dock.toggle} consoleProps={dock.props} running={runningTasks} />
 

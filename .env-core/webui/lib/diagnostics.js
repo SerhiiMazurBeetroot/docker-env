@@ -6,7 +6,7 @@ import path from "path";
 import { isDevelopmentMode } from "./docs.js";
 import { wipFeatureMap } from "./features.js";
 import { envDir } from "./paths.js";
-import { caExpiry, caItem, crashesItem, portsItem, unmanagedItem } from "./systemHealth.js";
+import { caExpiry, caItem, crashesItem, portsItem } from "./systemHealth.js";
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_EVENTS = 400;
@@ -297,7 +297,6 @@ function buildSetup(body) {
 			},
 			// Only the full list sees every container; the lite one keeps the last answer.
 			...(body?.ports ? [portsItem(body.ports)] : []),
-			...(Array.isArray(body?.unmanaged) ? [unmanagedItem(body.unmanaged)] : []),
 			...(body?.partial ? [] : [crashesItem(projects)]),
 		],
 	};

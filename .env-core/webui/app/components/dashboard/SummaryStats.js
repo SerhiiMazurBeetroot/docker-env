@@ -34,7 +34,8 @@ export default function SummaryStats({ projects, history }) {
 	);
 }
 
-function Chip({ children }) {
+// One fact in a header's summary line (also the System page's).
+export function Chip({ children }) {
 	return (
 		<li className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-panel/80 px-2.5 text-[12px] text-muted">
 			{children}
