@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { safeRedirectPath } from "../lib/redirect";
 
 export default function LoginPage() {
 	const router = useRouter();
@@ -25,9 +26,9 @@ export default function LoginPage() {
 				setError(body.error || "Sign in failed");
 				return;
 			}
-			// Back to the page that sent you here (?from=), never to the login page itself.
-			const from = new URLSearchParams(window.location.search).get("from") || "/";
-			router.replace(from.startsWith("/login") ? "/" : from);
+			// Back to the page that sent you here (?from=): only a page of this Web UI.
+			const from = new URLSearchParams(window.location.search).get("from");
+			router.replace(safeRedirectPath(from, window.location.origin));
 		} catch (err) {
 			setError(err.message || "Sign in failed");
 		} finally {

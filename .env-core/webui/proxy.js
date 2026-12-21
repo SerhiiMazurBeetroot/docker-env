@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
-import { isAuthConfigured, isAuthorizedRequest, notConfiguredJson, unauthorizedJson } from "./lib/auth.js";
+import {
+	crossSiteJson,
+	isAuthConfigured,
+	isAuthorizedRequest,
+	isCrossSiteWrite,
+	notConfiguredJson,
+	unauthorizedJson,
+} from "./lib/auth.js";
 
 function isPublicPath(pathname) {
 	if (pathname === "/login") {
@@ -22,8 +29,12 @@ function isPublicPath(pathname) {
 
 // Token checks live in lib/auth.js so the proxy and the auth routes agree.
 // With no token configured every protected path is refused (fail closed).
+// API writes from another origin are refused first, the public login/logout included.
 export function proxy(request) {
 	const { pathname } = request.nextUrl;
+	if (pathname.startsWith("/api/") && isCrossSiteWrite(request)) {
+		return crossSiteJson();
+	}
 	if (isPublicPath(pathname)) {
 		return NextResponse.next();
 	}

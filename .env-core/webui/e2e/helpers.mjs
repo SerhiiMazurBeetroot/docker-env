@@ -6,7 +6,6 @@ import { expect } from "@playwright/test";
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const BASE_URL = process.env.WEBUI_URL || "http://localhost:7777";
 export const WIDTHS = [400, 800, 1440];
-const AUTH_COOKIE = "docker_env_webui_token";
 
 // The sign-in token, read like the server does (lib/auth.js). Never printed.
 export function webuiToken() {
@@ -27,10 +26,12 @@ export function webuiToken() {
 	}
 }
 
+// Signs the browser in with the Bearer header, as scripts do, rather than the login
+// page: that would leave a new sign-in session in webui-sessions.json on every run.
 export async function signIn(context) {
 	const token = webuiToken();
 	if (!token) throw new Error("No WEBUI_TOKEN in the environment or .env-core/data/settings.log");
-	await context.addCookies([{ name: AUTH_COOKIE, value: encodeURIComponent(token), url: BASE_URL }]);
+	await context.setExtraHTTPHeaders({ Authorization: `Bearer ${token}` });
 }
 
 // The site list and feature flags, from the running Web UI.

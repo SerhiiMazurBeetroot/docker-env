@@ -12,9 +12,13 @@ The dashboard asks for a token on `/login`.
 2. Copy the `WEBUI_TOKEN` value
 3. Paste it on the login page
 
-The token is created the first time that menu item runs, or the first time the Web UI starts. It is also written into `.env-core/system/nginx/.env` so the container can read it. Sign out from **Settings → Web UI sign-in**.
+The token is created the first time that menu item runs, or the first time the Web UI starts. It is also written into `.env-core/system/nginx/.env` so the container can read it.
+
+Signing in keeps you signed in on that browser for 30 days. The browser keeps a sign-in session, not the token: **Sign out** in **Settings → Web UI sign-in** ends that session on the server, so a copy of the cookie stops working too. A new `WEBUI_TOKEN` signs out every browser. Sessions are listed, as hashes only, in `.env-core/data/webui-sessions.json`; deleting that file also signs everyone out.
 
 With no token set, the dashboard refuses every page and API call (the API answers `503`). The Web UI container controls Docker, so it never runs open. Create the token from the menu above, then restart the Web UI.
+
+Actions (anything that changes a site or a setting) are taken only from the Web UI's own page. A request from another page answers `403`, even another local service on `127.0.0.1` such as Dozzle or a site's dev server, and even though your browser would send the sign-in cookie with it. Scripts that call the API with `Authorization: Bearer <token>` are not affected; send their body as `Content-Type: application/json`.
 
 If the login page rejects a token you just copied, restart the Web UI (**System → Web UI → Stop**, then **Start**) so the container picks up the new value.
 

@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
-import { AUTH_NOT_CONFIGURED_ERROR, readExpectedToken, tokenMatches, WEBUI_AUTH_COOKIE } from "../../../../lib/auth";
+import {
+	AUTH_NOT_CONFIGURED_ERROR,
+	createSession,
+	LEGACY_AUTH_COOKIE,
+	readExpectedToken,
+	SESSION_MAX_AGE_SECONDS,
+	tokenMatches,
+	WEBUI_AUTH_COOKIE,
+} from "../../../../lib/auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,13 +30,22 @@ export async function POST(request) {
 		return NextResponse.json({ ok: false, error: "Invalid token" }, { status: 401 });
 	}
 
+	let session;
+	try {
+		session = createSession(token);
+	} catch (err) {
+		return NextResponse.json({ ok: false, error: `Could not save the sign-in session: ${err.message}` }, { status: 500 });
+	}
+
 	const response = NextResponse.json({ ok: true });
-	response.cookies.set(WEBUI_AUTH_COOKIE, token, {
+	response.cookies.set(WEBUI_AUTH_COOKIE, session, {
 		httpOnly: true,
 		sameSite: "lax",
 		path: "/",
-		maxAge: 60 * 60 * 24 * 30,
+		maxAge: SESSION_MAX_AGE_SECONDS,
 	});
+	// The cookie older versions set held the token itself.
+	response.cookies.set(LEGACY_AUTH_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
 
 	return response;
 }

@@ -58,8 +58,9 @@ npm test
 
 | File | What it guards |
 | --- | --- |
-| `auth.test.mjs` | Token match, bearer/cookie, `settings.log` fallback, fail-closed without a token |
-| `proxy.test.mjs` | `proxy.js`: 503 / login redirect without a token, 401 on a wrong token, public paths |
+| `auth.test.mjs` | Token match, bearer/cookie, `settings.log` fallback, fail-closed without a token, sign-in sessions (sign-out, expiry, token change, hashes only), cross-site write check (`isCrossSiteWrite`) |
+| `proxy.test.mjs` | `proxy.js`: 503 / login redirect without a token, 401 on a wrong token, public paths, 403 on an API write from another origin |
+| `redirect.test.mjs` | Login page `?from=`: only a page of the Web UI, never another host or the login page |
 | `guards.test.mjs` | Domain, service, container, option and bulk-scope checks before `webui_cli.sh`; secret redaction |
 | `updates.test.mjs` | Updates page sorting, summary, reading `updates.json` |
 | `updates-sections.test.mjs` | Updates page sections: addresses, menu counts, to do / good to know / up to date |
@@ -90,7 +91,7 @@ npx playwright test -g "400px"          # one width
 npx playwright test -g "site wp-test"   # one site
 ```
 
-They read the sign-in token like the server does (`WEBUI_TOKEN`, then `.env-core/data/settings.log`) and set it as the sign-in cookie. `WEBUI_URL` points them at another address (default `http://localhost:7777`). They only look: no test starts, stops or changes a site, so they are safe to run against your own sites. The site list comes from the Web UI, so a new site or section is covered without changing the tests. Nothing is downloaded: Playwright drives the Chrome you have (`channel: "chrome"`). Results go to the system temp folder, not into the project, so the Develop image's dev server is not restarted by them (see `dev-folder-watch.js`).
+They read the sign-in token like the server does (`WEBUI_TOKEN`, then `.env-core/data/settings.log`) and send it as an `Authorization: Bearer` header, so a run leaves no sign-in session behind. `WEBUI_URL` points them at another address (default `http://localhost:7777`). They only look: no test starts, stops or changes a site, so they are safe to run against your own sites. The site list comes from the Web UI, so a new site or section is covered without changing the tests. Nothing is downloaded: Playwright drives the Chrome you have (`channel: "chrome"`). Results go to the system temp folder, not into the project, so the Develop image's dev server is not restarted by them (see `dev-folder-watch.js`).
 
 They need a running Web UI and Chrome, so CI does not run them. Run them after a layout change; in Develop mode the first run is slower while each page compiles.
 
