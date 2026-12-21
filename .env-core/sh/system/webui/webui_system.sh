@@ -78,6 +78,21 @@ webui_system_action() {
 			;;
 		esac
 		;;
+	backups)
+		# Clear backups (System → docker-env storage): database_backups_clear.sh.
+		case "$action" in
+		clear-deleted)
+			backups_clear deleted
+			;;
+		clear-all)
+			backups_clear all
+			;;
+		*)
+			ECHO_ERROR "Unknown backups action: ${action}"
+			return 1
+			;;
+		esac
+		;;
 	dozzle)
 		case "$action" in
 		start)

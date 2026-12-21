@@ -28,7 +28,7 @@ system_menu() {
 
 	while true; do
 		local names nginx_up dozzle_up webui_up
-		local nginx_hint webui_hint state choice key index
+		local nginx_hint webui_hint backups_hint state choice key index
 		local -a labels=() keys=() hints=() colors=()
 
 		names=$(system_running_names)
@@ -60,6 +60,9 @@ system_menu() {
 
 		labels+=("Nginx proxy") keys+=("nginx") hints+=("$nginx_hint") colors+=("$GREEN")
 		labels+=("Web UI") keys+=("webui") hints+=("$webui_hint") colors+=("$GREEN")
+		# Size only: telling deleted sites apart needs the site list (project modules).
+		backups_hint="$(disk_human_kb "$(disk_size_kb "$DIR_DATA/backups")")"
+		labels+=("Backups") keys+=("backups") hints+=("$backups_hint · clear old database copies") colors+=("$GREEN")
 		labels+=("Settings") keys+=("settings") hints+=("$(system_updates_hint)") colors+=("$GREEN")
 		if pro_enabled; then
 			labels+=("License") keys+=("license") hints+=("dev only · $(license_summary)") colors+=("$RED")
@@ -90,6 +93,9 @@ system_menu() {
 			;;
 		webui)
 			webui_menu
+			;;
+		backups)
+			backups_menu
 			;;
 		settings)
 			env_settings

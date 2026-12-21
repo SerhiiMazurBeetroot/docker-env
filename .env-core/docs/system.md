@@ -89,6 +89,15 @@ The Web UI can add or remove extra names when `/etc/hosts` is mounted into `ngin
 
 [http://127.0.0.1:7007](http://127.0.0.1:7007) — live logs for all Docker containers. The Web UI links a service to its Dozzle page.
 
+## Backups
+
+Before a site is deleted, docker-env copies its database to `.env-core/data/backups/<site>`, so the last copy outlives the site. **System → Backups** shows how much they take and clears them:
+
+- **Clear backups of deleted sites**: the folders of sites that are no longer in your site list. Your current sites keep theirs.
+- **Clear all backups**: every site's folder, current sites too.
+
+Each asks for a yes first; deleted backups cannot be brought back. The Web UI has the same on **System → docker-env storage → Backups → Clear…**.
+
 ## Mail (WordPress / Bedrock)
 
 Outgoing mail is caught by Mailhog at `https://{DOMAIN_FULL}.mail`. Add that name to hosts (the extra hosts line includes it).
