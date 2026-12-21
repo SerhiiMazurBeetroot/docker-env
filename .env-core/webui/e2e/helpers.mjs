@@ -28,10 +28,16 @@ export function webuiToken() {
 
 // Signs the browser in with the Bearer header, as scripts do, rather than the login
 // page: that would leave a new sign-in session in webui-sessions.json on every run.
+// Only requests to the Web UI's own origin get it: setExtraHTTPHeaders would send the
+// token to every host the page loads from (web fonts too, whose CORS check then fails).
 export async function signIn(context) {
 	const token = webuiToken();
 	if (!token) throw new Error("No WEBUI_TOKEN in the environment or .env-core/data/settings.log");
-	await context.setExtraHTTPHeaders({ Authorization: `Bearer ${token}` });
+	const origin = new URL(BASE_URL).origin;
+	await context.route(
+		(url) => url.origin === origin,
+		(route) => route.continue({ headers: { ...route.request().headers(), authorization: `Bearer ${token}` } }),
+	);
 }
 
 // The site list and feature flags, from the running Web UI.
