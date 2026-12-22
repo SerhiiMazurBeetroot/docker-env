@@ -3,14 +3,82 @@
 # shellcheck disable=SC1091
 source "${ENV_DIR}/.env-core/sh/common.sh"
 
-# Get the last *.sql file
-get_db_file() {
-	SQL_FILES=("$PROJECT_DATABASE_DIR"/*.sql)
+# The file is one docker-env wrote itself: a Stop / Back up now backup
+# (DATABASE_BACKUP_GLOB) or a scheduled one (DATABASE_SCHEDULED_GLOB, when that exists).
+db_file_is_backup() {
+	local name
+	name="$(basename "$1")"
 
-	for file in "${SQL_FILES[@]}"; do
+	# shellcheck disable=SC2053 # the globs are patterns on purpose
+	if [[ -n "${DATABASE_BACKUP_GLOB:-}" && "$name" == ${DATABASE_BACKUP_GLOB} ]]; then
+		return 0
+	fi
+	# shellcheck disable=SC2053
+	if [[ -n "${DATABASE_SCHEDULED_GLOB:-}" && "$name" == ${DATABASE_SCHEDULED_GLOB} ]]; then
+		return 0
+	fi
+	return 1
+}
+
+# get_db_file [imported]
+# Sets DB_FILE to the dump the terminal actions read (Import, Replace project from DB,
+# the WordPress theme lookup): the newest *.sql someone put into the dump folder, such as
+# a production dump. docker-env's own backups (dump-<db>-<stamp>.sql, …-scheduled.sql) are
+# used only when there is nothing else, and never with "imported".
+# DB_FILE is empty when no file fits.
+get_db_file() {
+	local mode="${1:-}"
+	local file newest_backup=""
+
+	DB_FILE=""
+	while IFS= read -r file; do
+		[[ -n "$file" ]] || continue
+		if db_file_is_backup "$file"; then
+			[[ -n "$newest_backup" ]] || newest_backup="$file"
+			continue
+		fi
 		DB_FILE="$(basename "$file")"
+		break
+	done < <(database_backups_newest_first "$PROJECT_DATABASE_DIR" '*.sql')
+
+	if [[ -z "$DB_FILE" && -n "$newest_backup" && "$mode" != "imported" ]]; then
+		DB_FILE="$(basename "$newest_backup")"
+	fi
+
+	if [[ -n "$DB_FILE" ]]; then
+		ECHO_KEY_VALUE "Dump file:" "$DB_FILE"
 		db_file_find_and_replace
-	done
+	fi
+}
+
+# database_dump_db_name <file>
+# Prints the database name from a dump's header, or nothing. Reads:
+#   -- Host: 127.0.0.1    Database: db        (mariadb-dump, mysqldump)
+#   -- Database: `db`                          (phpMyAdmin, older dumps)
+#   -- Current Database: `db`                  (mysqldump --databases)
+#   -- База данных: `db`                       (phpMyAdmin in Russian)
+# Only names made of letters, digits, _ . $ - are accepted: the name goes into .env and
+# instances.json as it is.
+database_dump_db_name() {
+	local file="$1"
+	local line name
+	local valid='^[A-Za-z0-9_.$-]+$'
+
+	[[ -f "$file" ]] || return 0
+	line=$(grep -E -m 1 '^-- .*(Database|База данных):' < <(head -n 100 "$file") || true)
+	[[ -n "$line" ]] || return 0
+
+	line="${line//$'\r'/}"
+	case "$line" in
+	*Database:*) line="${line##*Database:}" ;;
+	*) line="${line##*данных:}" ;;
+	esac
+	line="${line//\`/}"
+	read -r name _ <<<"$line" || true
+
+	if [[ "${name:-}" =~ $valid ]]; then
+		printf '%s' "$name"
+	fi
 }
 
 get_db_name() {

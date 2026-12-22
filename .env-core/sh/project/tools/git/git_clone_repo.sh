@@ -45,7 +45,7 @@ git_clone_project() {
 
 		if ask_yes_no "Start importing DB?"; then
 			git_switch_branch
-			database_replace_project_from_db
+			database_replace_project_from_db || return 1
 			docker_rebuild
 			docker_restart
 			database_import

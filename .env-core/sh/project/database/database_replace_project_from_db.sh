@@ -12,20 +12,25 @@ database_replace_project_from_db() {
 
 		PREV_INSTANCES=$(instances_line)
 
-		# DB_FILE
-		get_db_file
-
-		# DB_NAME case 1
-		NEW_DB_NAME=$(grep 'Database:' "$PROJECT_DATABASE_DIR/$DB_FILE" | head -n 1 | grep -o '[A-Za-z0-9.,-_]\+[`]' | tr -d \` || true)
-
-		# DB_NAME case 2 (Cyrillic letters)
-		if [[ "$NEW_DB_NAME" == '' ]]; then
-			NEW_DB_NAME=$(grep -e 'База данных:' "$PROJECT_DATABASE_DIR/$DB_FILE" | head -n 1 | awk '/''/{print $4}' | tr -d \` || true)
+		# The dump to read: the newest one put into the folder, never docker-env's own
+		# backups. Importing a backup here would replace the site with older data.
+		get_db_file imported
+		if [[ -z "$DB_FILE" ]]; then
+			ECHO_ERROR "No dump to read in $PROJECT_DATABASE_DIR"
+			ECHO_TEXT "Put the project's *.sql dump there. docker-env's own backups (dump-<db>-<date>.sql) are not used."
+			return 1
 		fi
 
-		# DB_NAME case 3 (file without description), get DB_NAME from file name
-		if [[ "$NEW_DB_NAME" == '' ]]; then
-			NEW_DB_NAME="$(basename "$DB_FILE" | sed 's/.sql//g')"
+		# DB_NAME from the dump's header. Without one, the site keeps its current name:
+		# a database is never named after the dump file.
+		NEW_DB_NAME=$(database_dump_db_name "$PROJECT_DATABASE_DIR/$DB_FILE")
+		if [[ -z "$NEW_DB_NAME" ]]; then
+			NEW_DB_NAME=$(instances_get db_name 2>/dev/null || true)
+			if [[ -z "$NEW_DB_NAME" ]]; then
+				ECHO_ERROR "No database name in $DB_FILE and none set for the site"
+				return 1
+			fi
+			ECHO_YELLOW "No database name in $DB_FILE, keeping '$NEW_DB_NAME'"
 		fi
 
 		# TABLE_PREFIX
@@ -42,6 +47,6 @@ database_replace_project_from_db() {
 		ECHO_KEY_VALUE "NEW_INSTANCES:" "$(instances_line)"
 	else
 		ECHO_ERROR "DB DIR doesn't exists"
-
+		return 1
 	fi
 }

@@ -55,6 +55,12 @@ App container: `{shortname}-wordpress`.
 
 - **Open site**, **Start** / **Stop**, **Shell**
 - **Database** — import, export, search-replace, replace project from DB
+  - Import and Replace project from DB read the newest `.sql` you put into `wp-database/`
+    (for example a production dump). docker-env's own backups (`dump-<db>-<date>.sql` and
+    `…-scheduled.sql`) are skipped. Import uses the newest of them only when there is no
+    other dump. Replace project from DB never uses them.
+  - Replace project from DB takes the database name from the dump's header. If the dump has
+    no header, the site keeps its current database name.
 - **WordPress** — Composer install (theme), Composer package, delete site data, convert to multisite
 - **More** — restart, rebuild, Git, archive, remove
 
