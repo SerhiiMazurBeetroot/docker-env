@@ -49,7 +49,7 @@ const TABS = [
 	{ id: "settings", label: "Settings" },
 ];
 
-// Sections the PRO plugin adds (app/lib/pro.js), before Settings, with an active license.
+// Sections the PRO plugin adds (app/lib/pro.js), in their own group after Settings, with an active license.
 const PRO_TABS = proSiteTabs(TABS.map((item) => item.id));
 
 export default function SitePage(props) {
@@ -88,8 +88,10 @@ function SiteView({ project, tab, onTab, history, taken }) {
 	const { features } = useSnapshot();
 	// PRO is developer-only for now (the "pro" WIP feature).
 	const license = useLicense(Boolean(features?.pro));
-	const allTabs = license.status === "active" && PRO_TABS.length ? [...TABS.slice(0, -1), ...PRO_TABS, TABS[TABS.length - 1]] : TABS;
+	const allTabs = license.status === "active" && PRO_TABS.length ? [...TABS, ...PRO_TABS] : TABS;
 	const tabs = allTabs.filter((item) => !item.when || item.when(project));
+	// Group headings only when there is a PRO tab to tell apart.
+	const grouped = tabs.some((item) => item.pro);
 	const current = tabs.some((item) => item.id === tab) ? tab : "overview";
 	const ProTab = tabs.find((item) => item.pro && item.id === current)?.Component;
 
@@ -116,7 +118,8 @@ function SiteView({ project, tab, onTab, history, taken }) {
 						current={current}
 						items={tabs.map((item) => ({
 							id: item.id,
-							label: item.pro ? `${item.label} · PRO` : item.label,
+							label: item.label,
+							group: grouped ? (item.pro ? "PRO" : "Site") : "",
 							onClick: () => onTab(item.id),
 							count:
 								item.id === "containers" && project.services?.length
