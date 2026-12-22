@@ -210,6 +210,7 @@ env_helpers_git_menu() {
 		ECHO_GREEN "[2] git_user_info"
 		ECHO_GREEN "[3] empty commit"
 		ECHO_GREEN "[4] git gc (compact this repository)"
+		ECHO_GREEN "[5] Commit author (name and email per account or repository)"
 
 		actions=$(GET_USER_INPUT "select_one_of")
 
@@ -241,6 +242,9 @@ env_helpers_git_menu() {
 			git gc --prune=now || true
 			after=$(disk_size_kb "$git_dir")
 			ECHO_SUCCESS ".git: $(disk_human_kb "$before") -> $(disk_human_kb "$after")"
+			;;
+		5)
+			git_author_menu
 			;;
 		*)
 			ECHO_RED "Invalid option. Try again."

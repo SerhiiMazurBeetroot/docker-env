@@ -109,6 +109,16 @@ If you are not changing the Web UI code, switch to the production image with **S
 
 The short domain is unique. Pick another name, or delete the old site (**3 Sites → pick the site → More → 10 Remove site**, or Delete in the Web UI).
 
+## Commits have the wrong name or email
+
+Git uses the default author from your home folder unless a repository says otherwise. **4 Helpers → 3 Git Tools → 5 Commit author** in the terminal sets another one. Start `docker-env` inside the repository: the menu shows that repository, the author its commits get, and where that is set.
+
+- **Set for an account**: every repository under, say, `github.com/owner` gets that name and email, new clones too. Needs Git 2.36 or newer. A new repository needs its remote before the first commit.
+- **Set for this repository**: only the one you are in. This wins over the account's rule. Outside a repository, it asks for the folder.
+- **Remove an account's rule**: its repositories use the default again.
+
+Commits you already made keep their author. Which GitHub account a push uses is a separate thing: your SSH key or token.
+
 ## Helpers that destroy Docker data
 
 **4 Helpers → 1 Docker** can stop all containers or prune volumes/images. That is machine-wide, not only docker-env. Do not use it to “fix one site”.
