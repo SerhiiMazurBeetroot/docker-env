@@ -122,12 +122,16 @@ if command -v openssl >/dev/null 2>&1; then
 	pro_load
 	assert_eq "loaded" "$(pro_status)" "loaded"
 	assert_true "its menu is there" pro_menu_available
+	assert_false "a plugin without Web UI commands answers none" pro_webui_dispatch hello
+	pro_webui() { printf 'ran %s' "$*"; }
+	assert_eq "ran hello blog" "$(pro_webui_dispatch hello blog)" "Web UI commands reach the plugin"
 	unset ENV_PRO_LOADED
 	ENV_MODE="production"
 	pro_load
 	assert_false "not loaded for users, even with a license" pro_menu_available
+	assert_false "no Web UI commands without the plugin" pro_webui_dispatch hello blog
 
-	unset -f pro_menu
+	unset -f pro_menu pro_webui
 	unset ENV_PRO_LOADED ENV_DEV_LICENSE
 	rm -f "$lic_dir/payload" "$lic_dir/signature" "$FILE_LICENSE.bak"
 else

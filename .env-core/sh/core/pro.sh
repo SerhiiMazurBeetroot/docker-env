@@ -11,6 +11,7 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # What a plugin may define (the contract, version ENV_PRO_API):
 #   pro_menu            main menu item "[5] PRO" opens it
 #   pro_menu_hint       optional one line shown next to that item
+#   pro_webui           optional: commands of its Web UI part, "webui_cli.sh pro <command> ..."
 #
 # While "pro" is listed in wip_features.ids, PRO is developer-only: outside developer mode
 # there is no PRO menu, no license check and no plugin. Take "pro" out of that file to ship
@@ -79,4 +80,13 @@ pro_load() {
 
 pro_menu_available() {
 	[[ ${ENV_PRO_LOADED:-0} -eq 1 ]] && declare -F pro_menu >/dev/null
+}
+
+# webui_cli.sh pro <command> ...: only a loaded plugin (so with an active license) answers.
+pro_webui_dispatch() {
+	if [[ ${ENV_PRO_LOADED:-0} -ne 1 ]] || ! declare -F pro_webui >/dev/null; then
+		ECHO_ERROR "The PRO plugin is not available"
+		return 1
+	fi
+	pro_webui "$@"
 }

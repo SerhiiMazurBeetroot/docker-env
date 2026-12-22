@@ -57,6 +57,7 @@ The scripts may define:
 | --- | --- |
 | `pro_menu` | Opened by main menu item **5 PRO** |
 | `pro_menu_hint` | Optional: prints a short line shown next to that item |
+| `pro_webui` | Optional: commands for the plugin's Web UI part, run with `webui_cli.sh pro <command> …` |
 
 They can use everything docker-env's scripts use, and `license_has_feature <id>` for a
 plan that unlocks only some features.
@@ -98,6 +99,11 @@ active license (403 otherwise). Ids already used by docker-env's own sections ar
 
 In the browser, `useLicense()` from `app/lib/license.js` gives the license
 (`{ status, license: { email, plan, expires, features } }`) and `licenseHasFeature(value, id)`.
+
+To run a shell command from `server.js`, use docker-env's own runner, which locks the site
+and streams the output: `streamLockedCli(["pro", "<command>", domain], …)` from
+`../lib/cli/stream.js`. It ends in the plugin's `pro_webui`. Both folders may use
+docker-env's components and helpers (`../app/…`, `../lib/…`).
 
 ### Licenses
 

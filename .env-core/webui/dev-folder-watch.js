@@ -8,13 +8,13 @@
 // Turbopack's own polling (watchOptions.pollIntervalMs) is no answer: it also sees its
 // build output in .next/dev and recompiles in a loop, reloading every open page.
 //
-// So: list the folders under app, lib and public every 2 s (folders only; what the
+// So: list the folders under app, lib, public and pro every 2 s (folders only; what the
 // server builds from, so test output or a new docs folder does not count) and, when a new one appears, touch next.config.js. Next restarts its dev server
 // on that, in well under a second, and the new watchers include the new folder.
 const fs = require("fs");
 const path = require("path");
 
-const ROOTS = ["app", "lib", "public"];
+const ROOTS = ["app", "lib", "public", "pro"];
 const SKIP = new Set(["node_modules", ".next", ".git"]);
 const INTERVAL_MS = 2000;
 
