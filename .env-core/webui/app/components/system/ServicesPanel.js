@@ -133,8 +133,8 @@ function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, 
 				<Metric label="Memory" value={usage?.mem || "—"} />
 			</div>
 
-			<div>
-				<p className="m-0 mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Ports</p>
+			<div className="flex items-baseline gap-3">
+				<p className="m-0 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Ports</p>
 				<ul className="m-0 flex min-h-[22px] list-none flex-wrap gap-1.5 p-0">
 					{ports.length ? (
 						ports.map((port) => (
@@ -230,7 +230,7 @@ export default function ServicesPanel({
 				</span>
 			}
 		>
-			<ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-2.5 p-3">
+			<ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-2.5 p-2 sm:p-3">
 				{services.map((service) => (
 					<ServiceCard
 						key={service.id || service.container}

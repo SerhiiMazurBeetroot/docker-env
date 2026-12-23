@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useSiteActions } from "../actions/SiteActionsProvider";
 import { sitePath } from "../../lib/commands";
 import Skeleton from "../ui/Skeleton";
 import { Panel } from "../site/pageParts";
-import { IconCheck, IconWarn } from "../ui/Icons";
+import { IconCheck, IconChevron, IconWarn } from "../ui/Icons";
 
 const SMALL_BUTTON =
 	"inline-flex h-7 shrink-0 items-center rounded-lg border border-line bg-panel px-2.5 text-[12px] font-semibold text-fg no-underline hover:border-accent/50 hover:text-accent disabled:opacity-50";
@@ -89,33 +90,57 @@ function CheckRow({ item }) {
 }
 
 /*
- * System page: every check docker-env makes on this computer, as a checklist in two
- * columns on wide screens. Failing ones come first, tinted, with the problem and its fix
- * under the name; a passing one shows its result on the right.
+ * System page: the checks docker-env makes on this computer. Only failing ones show at
+ * first, tinted, with the problem and its fix under the name; when all pass, the panel is
+ * one line. The button opens the whole checklist (two columns on wide screens), failing
+ * ones first, a passing one with its result on the right.
  */
 export default function HealthPanel({ setup, loading }) {
+	const [open, setOpen] = useState(false);
 	const items = setup?.items || [];
+	const reading = loading || !items.length;
 	const failing = items.filter((item) => !item.ok);
-	const sorted = [...failing, ...items.filter((item) => item.ok)];
-	const meta = items.length ? (
-		<span className={`text-[12px] ${failing.length ? "font-semibold text-warn" : "text-muted"}`}>
-			{failing.length
-				? `${failing.length} of ${items.length} ${failing.length === 1 ? "needs" : "need"} attention`
-				: `All ${items.length} checks pass`}
-		</span>
-	) : null;
+	const shown = open ? [...failing, ...items.filter((item) => item.ok)] : failing;
+	const allFail = items.length > 0 && failing.length === items.length;
+	const meta = reading ? null : (
+		<div className="flex shrink-0 items-center gap-2.5">
+			<span className={`flex items-center gap-1.5 text-[12px] ${failing.length ? "font-semibold text-warn" : "text-muted"}`}>
+				{failing.length ? null : <IconCheck className="h-3.5 w-3.5 text-ok" />}
+				{failing.length
+					? `${failing.length} of ${items.length} ${failing.length === 1 ? "needs" : "need"} attention`
+					: `All ${items.length} checks pass`}
+			</span>
+			{allFail ? null : (
+				<button
+					type="button"
+					aria-expanded={open}
+					aria-controls="health-checks"
+					aria-label={open ? "Hide passing checks" : "Show all checks"}
+					onClick={() => setOpen((value) => !value)}
+					className={`${SMALL_BUTTON} gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
+				>
+					{open ? "Hide" : "Show all"}
+					<IconChevron className={`h-3 w-3 transition ${open ? "rotate-180" : ""}`} />
+				</button>
+			)}
+		</div>
+	);
 
 	return (
 		<Panel title="Health" action={meta}>
-			{/* -mb-px hides the last row's border under the panel's edge, in one column or two. */}
-			<ul className="-mb-px grid list-none grid-cols-1 p-0 lg:grid-cols-2 lg:[&>li:nth-child(odd)]:border-r">
-				{loading || !items.length
-					? [0, 1, 2, 3].map((index) => (
-							<li key={index} className="border-b border-line px-4 py-3">
-								<Skeleton className="h-9 rounded-lg" />
-							</li>
-						))
-					: sorted.map((item) => <CheckRow key={item.id} item={item} />)}
+			{/* -mb-px hides the last row's border under the panel's edge, in one column or two;
+			    with no rows it hides the header's own. */}
+			<ul
+				id="health-checks"
+				className={`-mb-px grid list-none grid-cols-1 p-0 ${shown.length > 1 ? "lg:grid-cols-2 lg:[&>li:nth-child(odd)]:border-r" : ""}`}
+			>
+				{reading ? (
+					<li className="border-b border-line px-4 py-3">
+						<Skeleton className="h-5 rounded-lg" />
+					</li>
+				) : (
+					shown.map((item) => <CheckRow key={item.id} item={item} />)
+				)}
 			</ul>
 		</Panel>
 	);

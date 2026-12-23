@@ -80,6 +80,7 @@ The CI `webui` job runs install, lint, tests and `npm run build`.
 
 - the main pages (Sites, System, Docs, and Updates and the developer docs in development mode) show their header;
 - every Settings section, and every section tab of every site page, opens;
+- **Health** on System opens its whole list of checks and closes it again;
 - on a phone, a docs page starts on the first screen, and its guide list and **On this page** list open, lead to the right place and close;
 - the ⌘K command palette opens (shortcut and Search button), finds a settings section and a site by typed words, keeps recent commands, moves with the arrow keys, and fits a 400 px screen. It never runs site actions, so your sites are not touched;
 - a theme and layout choice on Settings → Appearance applies, survives a reload and reaches another open tab, and the accent colour, narrow sidebar, reduced motion and glow switches apply and survive a reload (in Playwright's own browser profile, not yours);

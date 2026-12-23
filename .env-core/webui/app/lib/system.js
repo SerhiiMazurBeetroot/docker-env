@@ -23,14 +23,17 @@ export function parseSize(text) {
 }
 
 // `docker ps` Status → how long it has been up: "Up 3 days (healthy)" → "3 days",
-// "Up About an hour" → "about an hour", "Up Less than a second" → "under a second".
-// "" when it is not up.
+// "Up 16 minutes" → "16 min", "Up About an hour" → "1 hour", "Up Less than a second" →
+// "under 1 s". Short, so it fits a phone's column; "" when it is not up.
 export function uptimeFromStatus(status) {
 	const match = String(status || "").match(/^Up\s+(.+?)(\s+\((?:healthy|unhealthy|health: starting|starting|Paused)\))?$/i);
 	if (!match) return "";
 	const text = match[1].trim();
-	if (/^less than a second$/i.test(text)) return "under a second";
-	return text.charAt(0).toLowerCase() + text.slice(1);
+	if (/^less than a second$/i.test(text)) return "under 1 s";
+	return text
+		.replace(/^about an? /i, "1 ")
+		.replace(/ minutes?$/, " min")
+		.replace(/ seconds?$/, " s");
 }
 
 // `docker ps` Ports → the host ports it publishes, each once, in order:

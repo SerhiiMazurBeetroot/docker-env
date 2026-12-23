@@ -27,8 +27,11 @@ test("parseSize reads docker's sizes", () => {
 test("uptimeFromStatus keeps how long a container is up", () => {
 	assert.equal(uptimeFromStatus("Up 3 days"), "3 days");
 	assert.equal(uptimeFromStatus("Up 3 days (healthy)"), "3 days");
-	assert.equal(uptimeFromStatus("Up About an hour (unhealthy)"), "about an hour");
-	assert.equal(uptimeFromStatus("Up Less than a second"), "under a second");
+	assert.equal(uptimeFromStatus("Up About an hour (unhealthy)"), "1 hour");
+	assert.equal(uptimeFromStatus("Up About a minute"), "1 min");
+	assert.equal(uptimeFromStatus("Up 16 minutes (healthy)"), "16 min");
+	assert.equal(uptimeFromStatus("Up 30 seconds"), "30 s");
+	assert.equal(uptimeFromStatus("Up Less than a second"), "under 1 s");
 	assert.equal(uptimeFromStatus("Exited (0) 2 hours ago"), "");
 	assert.equal(uptimeFromStatus(""), "");
 });

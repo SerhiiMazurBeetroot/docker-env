@@ -16,9 +16,9 @@ const PARTS = [
 // A boxed figure with a short line under it that says what the number is.
 function Figure({ label, value, note }) {
 	return (
-		<div className="min-w-0 rounded-xl border border-line bg-raised/40 px-3 py-2.5">
-			<p className="m-0 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{label}</p>
-			<p className="m-0 mt-0.5 truncate font-mono text-[17px] tabular-nums">{value}</p>
+		<div className="min-w-0 rounded-xl border border-line bg-raised/40 px-2 py-2.5 sm:px-3">
+			<p className="m-0 font-mono text-[10px] uppercase tracking-[0.06em] text-muted sm:tracking-[0.12em]">{label}</p>
+			<p className="m-0 mt-0.5 truncate font-mono text-[15px] tabular-nums sm:text-[17px]">{value}</p>
 			<p className="m-0 truncate text-[11px] text-muted">{note}</p>
 		</div>
 	);
@@ -81,9 +81,9 @@ export default function DockerCard({ docker, loading, error }) {
 					<>
 						<p className="m-0 text-[12px] text-muted">All of Docker on this computer, not only docker-env.</p>
 						<div className="grid grid-cols-3 gap-2.5">
-							<Figure label="CPUs" value={docker.cpus || "—"} note="Docker can use" />
-							<Figure label="Memory" value={formatBytes(docker.memory) || "—"} note="Docker can use" />
-							<Figure label="Containers" value={`${docker.running} running`} note={`of ${docker.containers} in all`} />
+							<Figure label="CPUs" value={docker.cpus || "—"} note="for Docker" />
+							<Figure label="Memory" value={formatBytes(docker.memory) || "—"} note="for Docker" />
+							<Figure label="Containers" value={docker.running} note={`of ${docker.containers} running`} />
 						</div>
 						{disk ? (
 							<div>

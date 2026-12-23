@@ -195,7 +195,7 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 
 **System** in the sidebar shows everything on one page: a line of facts beside the title (what needs attention, services up, Docker's and docker-env's disk use), then Health, Services, and Docker and storage side by side. When a check fails, the sidebar shows how many next to **System** (amber when they are only warnings).
 
-- **Health**: the checks docker-env makes on this computer. A checklist: each check says what it looks at, with its result on the right. Failing ones come first, tinted amber or red, with the problem and its fix under the name where the Web UI has one.
+- **Health**: the checks docker-env makes on this computer. When all pass it is one line; when some fail, those show, tinted amber or red, with the problem and its fix under the name where the Web UI has one. **Show all** opens the whole list: each check says what it looks at, with its result on the right.
   - **Nginx**: the proxy is running.
   - **Local CA**: `rootCA.pem` exists, and when it expires (amber a month before, red once expired; then run **Reset SSL** in the terminal).
   - **Hosts**: every site's name is in the hosts file (**Add hosts** when one is missing).
