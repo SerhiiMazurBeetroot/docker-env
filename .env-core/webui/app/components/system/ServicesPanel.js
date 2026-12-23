@@ -102,7 +102,8 @@ const ABOUT = {
 // has been up, CPU, memory and published ports, and its actions along the bottom. Each
 // button says what it opens: Logs (the console here), Dozzle (its logs there), Open (its
 // own page, for Dozzle). Nginx's menu sits in the header, so the buttons of every card fit
-// one row and line up.
+// one row and line up. The four parts of a card are rows shared with the cards next to it
+// (subgrid), so they stay level when one description wraps.
 function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, onClearLogs, clearing, active, dozzleBase }) {
 	const running = !!service.running;
 	const waiting = !!action || !!pendingExpect;
@@ -115,7 +116,7 @@ function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, 
 	return (
 		<li
 			aria-label={`${service.name}, ${kind}`}
-			className={`flex min-w-0 flex-col gap-3.5 rounded-xl border bg-raised/40 p-3.5 ${active ? "border-accent/50" : "border-line"}`}
+			className={`row-span-4 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-3.5 rounded-xl border bg-raised/40 p-3.5 ${active ? "border-accent/50" : "border-line"}`}
 		>
 			<div>
 				<div className="flex items-center gap-2.5">
@@ -152,7 +153,7 @@ function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, 
 				</ul>
 			</div>
 
-			<div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+			<div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
 				<CardButton label="Logs" onClick={() => onLogs?.(service.container, service.name)} />
 				{service.id === "dozzle" && ui ? (
 					<a href={ui.url} target="_blank" rel="noreferrer" title="Open Dozzle in a new tab" className={LINK_BUTTON}>
