@@ -2,6 +2,7 @@
 
 import { Metric } from "../dashboard/card/parts";
 import GlowChart from "../ui/GlowChart";
+import { cpuScale } from "../../lib/chart";
 import { databaseLabel } from "./database/useDatabaseInfo";
 import { IconDatabase } from "../ui/Icons";
 import { LED, Panel } from "./pageParts";
@@ -23,6 +24,7 @@ function LivePanel({ project, history, onContainers }) {
 	const services = project.services || [];
 	const up = services.filter((item) => item.running).length;
 	const cpu = history?.cpu || [];
+	const scale = cpuScale(cpu);
 
 	return (
 		<Panel
@@ -43,8 +45,8 @@ function LivePanel({ project, history, onContainers }) {
 							<Metric boxed label="Memory" value={resources ? resources.mem : "—"} warn={resources?.high} />
 						</div>
 						<div>
-							<GlowChart values={cpu} tone="c1" height={56} grid />
-							<p className="m-0 mt-1 text-[11px] text-muted">{cpu.length > 1 ? "CPU · last 5 min" : "CPU · collecting samples…"}</p>
+							<GlowChart values={cpu} tone="c1" height={56} max={scale} grid />
+							<p className="m-0 mt-1 text-[11px] text-muted">{cpu.length > 1 ? `CPU · last 5 min · scale 0–${scale}%` : "CPU · collecting samples…"}</p>
 						</div>
 					</div>
 				) : (

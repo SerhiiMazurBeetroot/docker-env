@@ -121,7 +121,8 @@ function DashboardView() {
 				{site || view === "system" ? null : (
 					<PageHeader eyebrow={VIEWS[view].eyebrow} title={VIEWS[view].title}>
 						{view === "sites" ? (
-							<div className="pb-1">
+							// Under the title until there is room for it beside New site.
+							<div className="order-last w-full pb-1 xl:order-none xl:w-auto">
 								<SummaryStats projects={projects} history={history} />
 							</div>
 						) : null}

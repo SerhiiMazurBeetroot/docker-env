@@ -1,6 +1,7 @@
 "use client";
 
 import GlowChart from "../../ui/GlowChart";
+import { cpuScale } from "../../../lib/chart";
 import { LIFT, Metric, STATUS_TEXT, PROGRESS } from "./parts";
 
 // Display → Grid: small tiles, many per row. Tiles in a row share a height.
@@ -34,6 +35,7 @@ export default function GridCard({ card }) {
 		cpuHistory,
 		tone,
 	} = card;
+	const scale = cpuScale(cpuHistory);
 	return (
 		<article
 			aria-label={`${project.domain}, ${statusLabel}${project.xdebug ? ", Xdebug on" : ""}`}
@@ -84,8 +86,8 @@ export default function GridCard({ card }) {
 						<Metric label="CPU" value={resources ? resources.cpu : "—"} warn={resources?.high} />
 						<Metric label="Mem" value={resources ? resources.mem : "—"} warn={resources?.high} />
 					</div>
-					<div className="min-w-0 flex-1" title="CPU · last 5 min">
-						<GlowChart values={cpuHistory} tone={tone} height={34} />
+					<div className="min-w-0 flex-1" title={`CPU · last 5 min · scale 0–${scale}%`}>
+						<GlowChart values={cpuHistory} tone={tone} height={34} max={scale} />
 					</div>
 				</div>
 			) : null}

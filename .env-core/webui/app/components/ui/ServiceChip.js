@@ -11,6 +11,14 @@ const DOTS = {
 	missing: "bg-muted/70",
 };
 
+// One icon button in the chip: 32px on phones, 28px with a mouse.
+const CONTROL =
+	"inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:pointer-events-none disabled:text-fg/20 md:h-7 md:w-7";
+
+/*
+ * A container on a site's card: its name (opens the log), Dozzle, and Start or Stop,
+ * whichever its state allows, so the two never sit side by side.
+ */
 export default function ServiceChip({
 	service,
 	name,
@@ -49,7 +57,7 @@ export default function ServiceChip({
 					type="button"
 					title={`Logs: ${title}`}
 					onClick={onLogs}
-					className="inline-flex min-w-0 items-center gap-1.5 hover:text-accent"
+					className="inline-flex h-8 min-w-0 items-center gap-1.5 hover:text-accent md:h-7"
 				>
 					<span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[kind] || DOTS.stopped}`} />
 					<span className="truncate font-mono text-[11px] text-chip">{label}</span>
@@ -66,38 +74,46 @@ export default function ServiceChip({
 				</span>
 			)}
 			{isBusy ? (
-				<Spinner className="mx-1 h-3 w-3 text-accent" />
+				<span className={CONTROL}>
+					<Spinner className="h-3.5 w-3.5 text-accent" />
+				</span>
 			) : (
-				<span className="ml-0.5 inline-flex">
+				<span className="ml-1 inline-flex items-center gap-1">
 					{dozzleUrl ? (
 						<a
 							href={dozzleUrl}
 							target="_blank"
 							rel="noreferrer"
-							title="Open in Dozzle"
-							className="rounded p-0.5 text-muted hover:bg-accent/15 hover:text-accent"
+							title={`Open ${label} in Dozzle`}
+							aria-label={`Open ${label} in Dozzle`}
+							className={`${CONTROL} text-muted hover:bg-accent/15 hover:text-accent`}
 						>
-							<IconExternal className="h-3 w-3" />
+							<IconExternal className="h-3.5 w-3.5" />
 						</a>
 					) : null}
-					<button
-						type="button"
-						title={`compose start ${service}`}
-						disabled={!canStart}
-						onClick={onStart}
-						className="rounded p-0.5 text-ok hover:bg-ok/15 disabled:pointer-events-none disabled:text-fg/20"
-					>
-						<IconPlay className="h-3 w-3" />
-					</button>
-					<button
-						type="button"
-						title={`compose stop ${service}`}
-						disabled={!canStop}
-						onClick={onStop}
-						className="rounded p-0.5 text-danger hover:bg-danger/15 disabled:pointer-events-none disabled:text-fg/20"
-					>
-						<IconStop className="h-3 w-3" />
-					</button>
+					{running ? (
+						<button
+							type="button"
+							title={`Stop ${label}`}
+							aria-label={`Stop ${label}`}
+							disabled={!canStop}
+							onClick={onStop}
+							className={`${CONTROL} text-danger hover:bg-danger/15`}
+						>
+							<IconStop className="h-3.5 w-3.5" />
+						</button>
+					) : (
+						<button
+							type="button"
+							title={`Start ${label}`}
+							aria-label={`Start ${label}`}
+							disabled={!canStart}
+							onClick={onStart}
+							className={`${CONTROL} text-ok hover:bg-ok/15`}
+						>
+							<IconPlay className="h-3.5 w-3.5" />
+						</button>
+					)}
 				</span>
 			)}
 		</span>

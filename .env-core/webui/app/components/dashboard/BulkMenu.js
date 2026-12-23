@@ -41,7 +41,9 @@ export default function BulkMenu({ projects, types = [], loading = false, busy =
 	}
 
 	return (
-		<div className="relative" ref={root}>
+		// On phones the menu lines up with the toolbar's right edge (its parent), not with this
+		// button: it is wider than the space to the button's left.
+		<div className="sm:relative" ref={root}>
 			<button
 				type="button"
 				aria-haspopup="menu"

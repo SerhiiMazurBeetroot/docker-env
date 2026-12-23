@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import GlowChart from "../../ui/GlowChart";
+import { cpuScale } from "../../../lib/chart";
 import { LIFT, Metric, STATUS_TEXT, PROGRESS } from "./parts";
 
 // Display → Comfortable: one wide card per row, with a CPU chart, containers and links.
@@ -36,11 +37,12 @@ export default function WideCard({ card }) {
 		cpuHistory,
 		tone,
 	} = card;
+	const scale = cpuScale(cpuHistory);
 	const chart = (
 		<div>
-			<GlowChart values={cpuHistory} tone={tone} height={96} grid />
+			<GlowChart values={cpuHistory} tone={tone} height={96} max={scale} grid />
 			<p className="m-0 mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-				{cpuHistory.length > 1 ? "CPU · last 5 min" : "CPU · collecting samples…"}
+				{cpuHistory.length > 1 ? `CPU · last 5 min · scale 0–${scale}%` : "CPU · collecting samples…"}
 			</p>
 		</div>
 	);

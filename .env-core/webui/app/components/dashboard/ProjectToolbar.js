@@ -72,7 +72,7 @@ export default function ProjectToolbar({
 			<div ref={marker} aria-hidden className="-mb-px h-px" />
 			{/* Padding plus matching negative margin: same place at rest, room for the background when stuck. */}
 			<div
-				className={`-mx-4 mb-8 px-4 pb-2 sm:-mx-8 sm:px-8 md:sticky md:top-0 md:z-30 md:-mt-2 md:pt-2 md:transition-[background-color,box-shadow] ${
+				className={`-mx-4 mb-4 px-4 md:mb-8 pb-2 sm:-mx-8 sm:px-8 md:sticky md:top-0 md:z-30 md:-mt-2 md:pt-2 md:transition-[background-color,box-shadow] ${
 					stuck ? "md:bg-ink/85 md:shadow-[inset_0_-1px_0_var(--line)] md:backdrop-blur-xl" : ""
 				}`}
 			>
@@ -104,7 +104,7 @@ export default function ProjectToolbar({
 						<TypeMenu typeCounts={typeCounts} activeTypes={activeTypes} onToggle={onToggleType} onClear={onClearTypes} />
 					) : null}
 
-					<div className="ml-auto flex items-center gap-2">
+					<div className="relative ml-auto flex items-center gap-2">
 						<BulkMenu projects={projects} types={types} loading={loading} busy={busy} onBulk={onBulk} />
 						<ViewMenu canGroup={typeCounts.length > 1} />
 					</div>
@@ -245,7 +245,7 @@ function TypeMenu({ typeCounts, activeTypes, onToggle, onClear }) {
 				}`}
 			>
 				<IconFilter />
-				<span className="text-muted">Type:</span>
+				<span className="sr-only text-muted sm:not-sr-only">Type:</span>
 				<span className={active && activeTypes.length === 1 ? "font-mono text-[12px]" : ""}>{typeFilterLabel(activeTypes)}</span>
 				<IconChevron className={`h-3 w-3 text-muted transition ${open ? "rotate-180" : ""}`} />
 			</button>
@@ -321,7 +321,7 @@ function ViewMenu({ canGroup }) {
 				}`}
 			>
 				<IconSliders />
-				View
+				<span className="sr-only sm:not-sr-only">View</span>
 				<IconChevron className={`h-3 w-3 text-muted transition ${open ? "rotate-180" : ""}`} />
 			</button>
 			{open ? (
