@@ -216,6 +216,8 @@ webui_create_project() {
 			project_arg_check "$key" "$value" || return 1
 			printf -v "$key" '%s' "$value"
 			export "${key?}"
+			# Finding the site's folder resets DB_NAME; set_project_args reads this one.
+			[[ "$key" == "DB_NAME" ]] && CREATE_DB_NAME="$value"
 		fi
 	done
 

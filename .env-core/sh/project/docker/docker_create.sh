@@ -168,7 +168,10 @@ docker_create_project() {
 		export PORT_FRONT=$PORT
 	fi
 
+	# get_project_dir sets DB_NAME back to the type's default: keep the chosen one.
+	local db_name="${DB_NAME:-}"
 	get_project_dir "skip_question"
+	DB_NAME="${db_name:-${DB_NAME:-}}"
 	print_to_file_instances "building"
 	# Retry install repeats them (instances.sh).
 	instances_set_create_choices || true

@@ -9,6 +9,7 @@
 unit_source "core/core_security.sh"
 unit_source "project/database/database_helpers.sh"
 unit_source "project/setup/args_methods.sh"
+unit_source "project/docker/docker_create.sh"
 unit_source "system/webui/webui_projects.sh"
 
 # The prefix the create step goes on with, or nothing when it stops.
@@ -77,5 +78,42 @@ for tp_bad in 'DB_NAME=db|x' 'TABLE_PREFIX=wp-'; do
 	assert_contains "$(tp_create "$tp_bad")" "Invalid ${tp_bad%%=*}" "Web UI: '${tp_bad}' says why"
 done
 
-unset -f tp_options tp_custom db_options db_custom tp_create
+# A chosen name stays through the steps that find the site's folder, which set DB_NAME back
+# to the default. Prints the name the site is registered with.
+db_registered() (
+	get_all_ports() { return 0; }
+	get_project_dir() { DB_NAME=db; }
+	print_to_file_instances() { printf '%s' "$DB_NAME" >"$UNIT_TMP/db-registered"; }
+	instances_set_create_choices() { return 0; }
+	docker_create_copy_local_template() { return 1; }
+	docker_create_rollback() { return 0; }
+	CREATE_TEMPLATE_SOURCE=local DOMAIN_FULL=dev.blog.local PROJECT_ROOT_DIR="$UNIT_TMP/db-site"
+	DB_NAME="$1"
+	docker_create_project >/dev/null 2>&1
+	cat "$UNIT_TMP/db-registered"
+)
+assert_eq "shop" "$(db_registered shop)" "create registers the chosen database name"
+assert_eq "db" "$(db_registered "")" "create registers the default without one"
+
+# The create command's option, after get_project_dir has set the default.
+db_create_option() (
+	webui_cli_boot() { :; }
+	env_mode() { :; }
+	build_visible_projects() { AVAILABLE_PROJECTS=(wordpress directus); }
+	get_domain_default_name() { DOMAIN_NAME_DEFAULT=dev.blog.local; }
+	version_catalog_reject_unknown() { return 0; }
+	get_project_args() { ARGS=(DB_NAME); }
+	create_project_by_type() {
+		DB_NAME="$db_default"
+		set_project_args && echo "name=${DB_NAME}"
+	}
+	db_default="$2"
+	webui_create_project "$1" blog ${3:+"$3"} 2>&1
+)
+assert_contains "$(db_create_option wordpress db DB_NAME=shop)" "name=shop" "the DB_NAME option is used"
+assert_contains "$(db_create_option wordpress db)" "name=db" "without it, the default"
+assert_contains "$(db_create_option directus directus DB_NAME=shop)" "name=directus" "Directus keeps its template's name"
+assert_contains "$(db_create_option directus directus DB_NAME=shop)" "DB_NAME is not used" "and says so"
+
+unset -f tp_options tp_custom db_options db_custom tp_create db_registered db_create_option
 unset tp_bad tp_good tp_bad_names

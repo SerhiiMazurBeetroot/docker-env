@@ -195,6 +195,13 @@ set_project_args() {
 	for arg in "${ARGS[@]}"; do
 		case $arg in
 		'DB_NAME')
+			# CREATE_DB_NAME: the DB_NAME option of the create command (webui_create_project).
+			# DB_NAME itself holds the type's default by now, set by get_project_dir.
+			if [[ ${PROJECT_TYPE:-} == "directus" && "${CREATE_DB_NAME:-directus}" != "directus" ]]; then
+				ECHO_WARN_YELLOW "The Directus template always names its database directus: DB_NAME is not used."
+				CREATE_DB_NAME=""
+			fi
+			DB_NAME="${CREATE_DB_NAME:-${DB_NAME:-}}"
 			if [[ ${PROJECT_TYPE:-} == "directus" || ${PROJECT_TYPE:-} == "directus_nextjs" ]]; then
 				DB_NAME=${DB_NAME:-"directus"}
 			else
