@@ -64,8 +64,11 @@ for (const width of WIDTHS) {
 			await expect(links.first()).toBeVisible();
 			const hrefs = await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")));
 			expect(hrefs.length, "settings sections").toBeGreaterThan(3);
+			// After a code change next dev compiles every section again, so the time allowed grows
+			// with their number. A section that hangs still fails within a minute, by its address.
+			test.setTimeout(60_000 + hrefs.length * 30_000);
 			for (const href of hrefs) {
-				const response = await page.goto(href);
+				const response = await page.goto(href, { timeout: 60_000 });
 				expect(response?.status(), `${href} status`).toBeLessThan(400);
 				await expect(page.locator("main h3").first()).toBeVisible();
 				await settle(page);
