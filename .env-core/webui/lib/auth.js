@@ -149,7 +149,7 @@ export function isAuthorizedRequest(request) {
 }
 
 export const AUTH_NOT_CONFIGURED_ERROR =
-	"Web UI auth is not configured. Run System → Web UI → Show sign-in token in the CLI, then restart the Web UI.";
+	"Web UI auth is not configured. Run System → Web UI → Sign-in token in the CLI, then restart the Web UI.";
 
 export function unauthorizedJson() {
 	return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });

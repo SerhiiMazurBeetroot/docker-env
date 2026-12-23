@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BUTTON_PRIMARY } from "../components/ui/Dialog";
 import { safeRedirectPath } from "../lib/redirect";
 
 export default function LoginPage() {
@@ -37,7 +38,7 @@ export default function LoginPage() {
 	}
 
 	return (
-		<div className="flex min-h-screen items-center justify-center px-6">
+		<main className="flex min-h-screen items-center justify-center px-6">
 			<div className="w-full max-w-md rounded-2xl border border-line bg-panel/90 p-6 shadow-lg">
 				<h1 className="m-0 text-xl font-bold tracking-tight">docker-env Web UI</h1>
 				<p className="mt-3 text-sm leading-relaxed text-fg/80">
@@ -46,7 +47,7 @@ export default function LoginPage() {
 					{" → "}
 					<span className="font-medium text-fg">Web UI</span>
 					{" → "}
-					<span className="font-medium text-fg">Show sign-in token</span>
+					<span className="font-medium text-fg">Sign-in token</span>
 					, then paste the printed value below.
 				</p>
 				<p className="mt-2 text-sm">
@@ -60,22 +61,22 @@ export default function LoginPage() {
 						<input
 							type="password"
 							autoComplete="off"
-							className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm"
+							className="mt-1 h-9 w-full rounded-xl border border-line bg-raised px-3 text-sm outline-none focus:border-accent/50"
 							value={token}
 							onChange={(event) => setToken(event.target.value)}
 							placeholder="Paste WEBUI_TOKEN"
 						/>
 					</label>
-					{error ? <p className="text-sm text-danger">{error}</p> : null}
+					{error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
 					<button
 						type="submit"
 						disabled={busy || !token.trim()}
-						className="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+						className={`${BUTTON_PRIMARY} w-full justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50`}
 					>
 						{busy ? "Signing in…" : "Sign in"}
 					</button>
 				</form>
 			</div>
-		</div>
+		</main>
 	);
 }
