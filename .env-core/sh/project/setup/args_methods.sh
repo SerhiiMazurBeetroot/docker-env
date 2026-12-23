@@ -80,6 +80,22 @@ get_project_args() {
 	esac
 }
 
+# project_arg_check NAME VALUE: fails with a message when VALUE can not be used for NAME.
+project_arg_check() {
+	case "$1" in
+	DB_NAME)
+		database_name_is_safe "$2" && return 0
+		ECHO_ERROR "Invalid DB_NAME. Use letters, digits, _ and - only (up to 63, not starting with -)."
+		return 1
+		;;
+	TABLE_PREFIX)
+		database_table_prefix_is_safe "$2" && return 0
+		ECHO_ERROR "Invalid TABLE_PREFIX. Use letters, digits and _ only."
+		return 1
+		;;
+	esac
+}
+
 set_custom_args() {
 	get_project_args
 	local skip_user_input=false
@@ -155,6 +171,10 @@ set_custom_args() {
 				echo
 			else
 				read -rp "$(ECHO_ENTER "Enter $arg [default '$default_value']")" user_input
+				while [[ -n "$user_input" ]] && ! project_arg_check "$arg" "$user_input"; do
+					user_input=""
+					read -rp "$(ECHO_ENTER "Enter $arg [default '$default_value']")" user_input || break
+				done
 			fi
 			if [[ -n "$user_input" ]]; then
 				printf -v "$arg" '%s' "$user_input"
@@ -180,9 +200,11 @@ set_project_args() {
 			else
 				DB_NAME=${DB_NAME:-"db"}
 			fi
+			project_arg_check DB_NAME "$DB_NAME" || return 1
 			;;
 		'TABLE_PREFIX')
 			TABLE_PREFIX=${TABLE_PREFIX:-"wp_"}
+			project_arg_check TABLE_PREFIX "$TABLE_PREFIX" || return 1
 			;;
 		'WP_VERSION')
 			if [[ -z "${WP_VERSION:-}" ]]; then

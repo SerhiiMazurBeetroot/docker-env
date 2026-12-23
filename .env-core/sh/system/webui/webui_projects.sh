@@ -152,7 +152,7 @@ webui_compose_service() {
 	fi
 
 	names=$(docker_compose_output "config --services" "$PROJECT_DOCKER_DIR" 2>/dev/null || true)
-	if ! printf '%s\n' "$names" | grep -qxF "$service"; then
+	if ! grep -qxF "$service" <<<"$names"; then
 		ECHO_ERROR "Unknown compose service: ${service}"
 		return 1
 	fi
@@ -192,7 +192,7 @@ webui_create_project() {
 		return 1
 	fi
 
-	if ! printf '%s\n' "${AVAILABLE_PROJECTS[@]}" | grep -qx "$type"; then
+	if ! grep -qx "$type" < <(printf '%s\n' "${AVAILABLE_PROJECTS[@]}"); then
 		ECHO_ERROR "Unknown or unavailable project type: $type"
 		return 1
 	fi
@@ -213,6 +213,7 @@ webui_create_project() {
 			return 1
 		fi
 		if [[ -n "$value" ]]; then
+			project_arg_check "$key" "$value" || return 1
 			printf -v "$key" '%s' "$value"
 			export "${key?}"
 		fi

@@ -88,12 +88,16 @@ database_table_prefix_is_safe() {
 	[[ "${1:-}" =~ ^[A-Za-z0-9_]+$ ]]
 }
 
-# database_dump_table_prefix <file.sql | file.sql.gz>
-# Prints the WordPress table prefix of a dump, or nothing. A prefix counts when the dump
-# has its options, posts and users tables: plugins and multisite sub-sites (wp_2_options)
-# lack at least one. With several WordPress sites in one database, wp_ is taken when it is
-# one of them (the default of a new site), else the shortest.
-database_dump_table_prefix() {
+# A database name for a new site: letters, digits, _ and -, not starting with -, up to 63
+# characters (the PostgreSQL limit; MySQL takes 64). It goes into .env through sed, and into
+# commands run in the database container, where $ or a quote would be read by the shell.
+database_name_is_safe() {
+	local LC_ALL=C
+	[[ "${1:-}" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,62}$ ]]
+}
+
+# Names of the tables a dump creates (.sql or .sql.gz), one per line.
+database_dump_tables() {
 	local file="$1"
 	local -a reader=(cat)
 
@@ -102,8 +106,17 @@ database_dump_table_prefix() {
 	{
 		"${reader[@]}" "$file" 2>/dev/null |
 			LC_ALL=C grep -aoE '^CREATE TABLE (IF NOT EXISTS )?`[A-Za-z0-9_]+`' || true
-	} | LC_ALL=C awk -F'`' '
-		{ table[$2] = 1 }
+	} | cut -d '`' -f 2
+}
+
+# database_dump_table_prefix <file.sql | file.sql.gz>
+# Prints the WordPress table prefix of a dump, or nothing. A prefix counts when the dump
+# has its options, posts and users tables: plugins and multisite sub-sites (wp_2_options)
+# lack at least one. With several WordPress sites in one database, wp_ is taken when it is
+# one of them (the default of a new site), else the shortest.
+database_dump_table_prefix() {
+	database_dump_tables "$1" | LC_ALL=C awk '
+		{ table[$0] = 1 }
 		END {
 			best = ""
 			for (name in table) {
@@ -155,7 +168,7 @@ check_db_exists() {
 			sh -c "$MYSQL_CMD -h 127.0.0.1 -uroot --silent --execute 'SHOW DATABASES'" | grep -Eo "$DB_NAME" || true)
 		;;
 	"POSTGRES")
-		DB_EXISTS=$(docker exec -i "$DOCKER_CONTAINER_DB" psql -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT 1 FROM pg_database WHERE datname='$DB_NAME'" | grep -q "1" && echo true || echo false)
+		DB_EXISTS=$(grep -q "1" < <(docker exec -i "$DOCKER_CONTAINER_DB" psql -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT 1 FROM pg_database WHERE datname='$DB_NAME'") && echo true || echo false)
 		;;
 	esac
 }
