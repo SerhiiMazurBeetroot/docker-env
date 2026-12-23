@@ -10,12 +10,13 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 #                              .env-core/data/imports/ (where the Web UI puts uploads).
 #
 # An export file is a plain tar (its parts are compressed already) with exactly:
-#   site.json         format, docker-env version, name, type, address, versions, database type
+#   site.json         format, docker-env version, name, type, address, versions, database type,
+#                     and tablePrefix for WordPress types (files made before it have none)
 #   files.tar.gz      the type's content folder, as Clone copies it (webui_clone_paths)
 #   database.sql.gz   a dump of the database, when the site has one
 # The site's docker settings are not in it: import makes the site with the normal create
-# step (ports, certificate, hosts entry), with the exported versions, then fills it in
-# like Clone does, replacing the old address in the database with the new one.
+# step (ports, certificate, hosts entry), with the exported versions and table prefix,
+# then fills it in like Clone does, replacing the old address in the database with the new one.
 
 WEBUI_EXPORT_FORMAT="docker-env-site"
 WEBUI_EXPORT_FORMAT_VERSION=1
@@ -39,7 +40,7 @@ webui_export_member_ok() {
 }
 
 webui_export_site() {
-	local domain="${1:-}" dir id tmp file full size
+	local domain="${1:-}" dir id tmp file full size prefix dump=""
 	webui_cli_boot
 	webui_select_project "$domain" || return 1
 	CLI_NONINTERACTIVE=1
@@ -57,6 +58,8 @@ webui_export_site() {
 	fi
 
 	full=$(instances_get domain_full "$DOMAIN_NAME" 2>/dev/null || true)
+	[[ -f "$tmp/database.sql.gz" ]] && dump="$tmp/database.sql.gz"
+	prefix=$(webui_clone_table_prefix "$PROJECT_TYPE" "${PROJECT_DOCKER_DIR}/.env" "$dump")
 	jq -n \
 		--arg format "$WEBUI_EXPORT_FORMAT" \
 		--argjson formatVersion "$WEBUI_EXPORT_FORMAT_VERSION" \
@@ -67,10 +70,12 @@ webui_export_site() {
 		--arg domainFull "${full:-${DOMAIN_FULL:-}}" \
 		--arg files "$(webui_clone_paths "$PROJECT_TYPE" | head -n 1)" \
 		--arg database "$WEBUI_PACK_DB" \
+		--arg tablePrefix "$prefix" \
 		--argjson versions "$(webui_snapshot_versions)" \
 		'{format: $format, formatVersion: $formatVersion, envVersion: $envVersion, exported: $exported,
 		  name: $name, type: $type, domainFull: $domainFull, files: $files, database: $database,
-		  versions: $versions}' >"$tmp/site.json" || {
+		  versions: $versions}
+		  + (if $tablePrefix == "" then {} else {tablePrefix: $tablePrefix} end)' >"$tmp/site.json" || {
 		rm -rf "$tmp"
 		ECHO_ERROR "Could not write the export's details."
 		return 1
@@ -101,7 +106,8 @@ webui_import_path() {
 	fi
 }
 
-# Unpacks an export file into DIR after checking it, and prints its site.json.
+# Unpacks an export file into DIR after checking it, and prints its site.json. On failure
+# it prints the error instead: a caller that captures the output has to show it.
 webui_import_open() {
 	local file="$1" dir="$2" member list format version
 	if [[ ! -f "$file" ]]; then
@@ -154,8 +160,26 @@ webui_import_open() {
 	cat "$dir/site.json"
 }
 
+# The table prefix for an unpacked export in DIR (META is its site.json): the tablePrefix
+# field, or for a file made before that field, the prefix of the tables in its dump. Prints
+# nothing when there is none. A prefix WordPress would not accept is refused.
+webui_import_table_prefix() {
+	local dir="$1" type="$2" meta="$3" prefix
+	webui_clone_has_prefix "$type" || return 0
+	prefix=$(jq -r '.tablePrefix // ""' <<<"$meta")
+	if [[ -z "$prefix" ]]; then
+		database_dump_table_prefix "$dir/database.sql.gz"
+		return 0
+	fi
+	if ! database_table_prefix_is_safe "$prefix"; then
+		ECHO_ERROR "This export file is damaged (its table prefix may only have letters, digits and _)." >&2
+		return 1
+	fi
+	printf '%s' "$prefix"
+}
+
 webui_import_site() {
-	local given="${1:-}" name="${2:-}" file tmp meta type old_full db options_line rel status=0
+	local given="${1:-}" name="${2:-}" file tmp meta type old_full db prefix options_line rel status=0
 	local -a options=()
 
 	webui_cli_boot
@@ -166,6 +190,8 @@ webui_import_site() {
 	file=$(webui_import_path "$given")
 	tmp="$(webui_import_dir)/.tmp-$(date +%s)-$$"
 	if ! meta=$(webui_import_open "$file" "$tmp"); then
+		# What it printed is then the reason, not a site.json.
+		printf '%s\n' "$meta"
 		rm -rf "$tmp"
 		return 1
 	fi
@@ -195,6 +221,11 @@ webui_import_site() {
 	while IFS= read -r options_line; do
 		[[ -n "$options_line" ]] && options+=("$options_line")
 	done < <(webui_version_options_from_json "$(jq -c '.versions // {}' <<<"$meta")" "imported site")
+	if ! prefix=$(webui_import_table_prefix "$tmp" "$type" "$meta"); then
+		rm -rf "$tmp"
+		return 1
+	fi
+	[[ -n "$prefix" ]] && options+=("TABLE_PREFIX=${prefix}")
 
 	ECHO_YELLOW "Creating ${name} (${type}) with ${options[*]:-default versions}..."
 	if ! _webui_clone_cli create "$type" "$name" "${options[@]}"; then

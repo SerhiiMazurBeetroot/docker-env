@@ -5,7 +5,8 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 
 # Clone a site (Web UI, site page → Clone):  clone <source> <new name>
 # The new site is made by the normal create step (ports, certificate, hosts entry, site
-# list), with the source's versions. Then the source's own content is copied in:
+# list), with the source's versions and table prefix. Then the source's own content is
+# copied in:
 #   files     the type's content folders (webui_clone_paths), with tar
 #   database  a fresh backup of the source, restored into the new site, with the old
 #             address replaced by the new one
@@ -74,6 +75,29 @@ webui_version_options_from_json() {
 	done
 }
 
+# Types whose database tables have a WordPress prefix. The create step writes it into the
+# site's docker/.env as TABLE_PREFIX; Compose hands it to the container as
+# WORDPRESS_TABLE_PREFIX, or as DB_PREFIX on Bedrock, where it wins over app/.env.
+webui_clone_has_prefix() {
+	case "${1:-}" in
+	wordpress | projects | bedrock) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+# The source's table prefix: TABLE_PREFIX from its docker .env, else read from its DUMP.
+# Prints nothing when neither has a usable one (the new site then gets the default, wp_).
+webui_clone_table_prefix() {
+	local type="$1" env_file="$2" dump="${3:-}" prefix
+	webui_clone_has_prefix "$type" || return 0
+	prefix=$(env_file_value TABLE_PREFIX "$env_file" 2>/dev/null || true)
+	if ! database_table_prefix_is_safe "$prefix"; then
+		prefix=""
+		[[ -n "$dump" ]] && prefix=$(database_dump_table_prefix "$dump")
+	fi
+	printf '%s' "$prefix"
+}
+
 # Each step runs as a fresh CLI with a clean environment. Selecting the source loaded its
 # settings (MYSQL_HOST, DOMAIN_NAME, ...) into this shell, and Docker Compose prefers the
 # environment over a site's .env: without the clean start, the new site's containers
@@ -90,7 +114,7 @@ _webui_clone_cli() {
 
 webui_clone_site() {
 	local source="${1:-}" name="${2:-}"
-	local type src_root src_full src_env db_type dump="" new_full rel
+	local type src_root src_full src_env db_type dump="" prefix new_full rel
 	local -a options=()
 
 	webui_cli_boot
@@ -134,6 +158,9 @@ webui_clone_site() {
 	while IFS= read -r rel; do
 		[[ -n "$rel" ]] && options+=("$rel")
 	done < <(webui_clone_version_options "$src_env")
+	# The restored tables keep the source's prefix, so the new site must look for it.
+	prefix=$(webui_clone_table_prefix "$type" "$src_env" "$dump")
+	[[ -n "$prefix" ]] && options+=("TABLE_PREFIX=${prefix}")
 
 	ECHO_YELLOW "Creating ${name} (${type}) with ${options[*]:-default versions}..."
 	if ! _webui_clone_cli create "$type" "$name" "${options[@]}"; then

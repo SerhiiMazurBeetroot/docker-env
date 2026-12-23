@@ -4,6 +4,8 @@
 # shellcheck disable=SC2329
 
 unit_source "project/instances/instances.sh"
+unit_source "project/setup/env_file.sh"
+unit_source "project/database/database_helpers.sh"
 unit_source "project/setup/versions/catalog.sh"
 unit_source "system/webui/webui_versions.sh"
 unit_source "system/webui/webui_clone.sh"
@@ -47,6 +49,69 @@ DOMAIN_NAME=blog
 cl_out=$(webui_clone_version_options "$cl/none.env" 2>"$cl/warn")
 assert_eq "WP_VERSION=7.0.4" "$cl_out" "offered versions are kept"
 assert_true "a version no longer offered is reported" grep -q "PHP 8.1 is no longer offered" "$cl/warn"
+
+# --- table prefix for the create step ---
+# A dump with the tables of one WordPress site per given prefix.
+cl_dump() {
+	local p t
+	for p in "$@"; do
+		for t in commentmeta options posts users; do
+			printf 'CREATE TABLE `%s%s` (\n  `id` bigint(20)\n);\nINSERT INTO `%s%s` VALUES (1);\n' "$p" "$t" "$p" "$t"
+		done
+	done
+}
+cl_dump shop_ >"$cl/shop.sql"
+assert_eq "shop_" "$(database_dump_table_prefix "$cl/shop.sql")" "prefix read from a dump"
+gzip -c "$cl/shop.sql" >"$cl/shop.sql.gz"
+assert_eq "shop_" "$(database_dump_table_prefix "$cl/shop.sql.gz")" "prefix read from a gzipped dump"
+{
+	printf 'CREATE TABLE IF NOT EXISTS `a_options` (\n);\n'
+	printf 'CREATE TABLE `x_2_%s` (\n);\n' options posts
+	cl_dump x_
+} >"$cl/multi.sql"
+assert_eq "x_" "$(database_dump_table_prefix "$cl/multi.sql")" "sub-sites and plugin tables are not taken for the prefix"
+cl_dump a_ wp_ >"$cl/two.sql"
+assert_eq "wp_" "$(database_dump_table_prefix "$cl/two.sql")" "wp_ is taken when several sites share the database"
+printf 'CREATE TABLE `directus_users` (\n);\n' >"$cl/other.sql"
+assert_eq "" "$(database_dump_table_prefix "$cl/other.sql")" "no prefix in a dump without WordPress"
+assert_eq "" "$(database_dump_table_prefix "$cl/none.sql")" "no prefix without a dump"
+
+assert_true "letters, digits and _ are a prefix" database_table_prefix_is_safe "Shop_2_"
+assert_false "an empty prefix is refused" database_table_prefix_is_safe ""
+assert_false "a sed separator is refused" database_table_prefix_is_safe 'wp_|e id|'
+assert_false "a quote is refused" database_table_prefix_is_safe "wp_'"
+assert_false "a second line is refused" database_table_prefix_is_safe $'wp_\nX=1'
+
+printf "TABLE_PREFIX='blog_'\n" >"$cl/prefix.env"
+printf "TABLE_PREFIX='bad-prefix'\n" >"$cl/bad.env"
+assert_eq "blog_" "$(webui_clone_table_prefix wordpress "$cl/prefix.env" "$cl/shop.sql")" "WordPress: the site's own setting comes first"
+assert_eq "blog_" "$(webui_clone_table_prefix bedrock "$cl/prefix.env")" "Bedrock: the same setting"
+assert_eq "shop_" "$(webui_clone_table_prefix wordpress "$cl/none.env" "$cl/shop.sql")" "without the setting, the dump's"
+assert_eq "shop_" "$(webui_clone_table_prefix wordpress "$cl/bad.env" "$cl/shop.sql")" "an unusable setting falls back to the dump"
+assert_eq "" "$(webui_clone_table_prefix directus "$cl/prefix.env" "$cl/shop.sql")" "other types have no prefix"
+
+# The whole Clone, with its steps stubbed: what the create step is given.
+cl_site_create() (
+	webui_cli_boot() { :; }
+	webui_select_project() {
+		PROJECT_TYPE="$CL_TYPE" PROJECT_ROOT_DIR="$cl/site" PROJECT_DOCKER_DIR="$cl/site/docker"
+		PROJECT_DATABASE_DIR="$cl/site/database" DB_TYPE=MYSQL DOCKER_CONTAINER_DB=blog-mysql
+	}
+	container_is_running() { return 0; }
+	webui_db_backup() { DUMP_FILE=dump.sql; }
+	webui_clone_fill() { return 0; }
+	_webui_clone_cli() { [[ "$1" == "create" ]] && echo "$*" >"$cl/create-args"; }
+	webui_clone_site blog copy >/dev/null 2>&1
+)
+mkdir -p "$cl/site/docker" "$cl/site/database"
+cp "$cl/prefix.env" "$cl/site/docker/.env"
+for CL_TYPE in wordpress bedrock; do
+	: >"$cl/create-args"
+	cl_site_create
+	assert_eq "create ${CL_TYPE} copy WP_VERSION=7.0.4 TABLE_PREFIX=blog_" "$(cat "$cl/create-args")" "${CL_TYPE}: the new site is made with the source's prefix"
+done
+unset CL_TYPE
+unset -f cl_dump cl_site_create
 
 # --- each step starts with a clean environment ---
 # The source's settings must not reach the new site's create step (Compose prefers the

@@ -81,6 +81,42 @@ database_dump_db_name() {
 	fi
 }
 
+# A table prefix WordPress accepts: letters, digits and underscore only. It goes into .env
+# and into sed as it is, and may come from an import file.
+database_table_prefix_is_safe() {
+	local LC_ALL=C
+	[[ "${1:-}" =~ ^[A-Za-z0-9_]+$ ]]
+}
+
+# database_dump_table_prefix <file.sql | file.sql.gz>
+# Prints the WordPress table prefix of a dump, or nothing. A prefix counts when the dump
+# has its options, posts and users tables: plugins and multisite sub-sites (wp_2_options)
+# lack at least one. With several WordPress sites in one database, wp_ is taken when it is
+# one of them (the default of a new site), else the shortest.
+database_dump_table_prefix() {
+	local file="$1"
+	local -a reader=(cat)
+
+	[[ -f "$file" ]] || return 0
+	[[ "$file" == *.gz ]] && reader=(gzip -dc)
+	{
+		"${reader[@]}" "$file" 2>/dev/null |
+			LC_ALL=C grep -aoE '^CREATE TABLE (IF NOT EXISTS )?`[A-Za-z0-9_]+`' || true
+	} | LC_ALL=C awk -F'`' '
+		{ table[$2] = 1 }
+		END {
+			best = ""
+			for (name in table) {
+				if (name !~ /options$/) continue
+				prefix = substr(name, 1, length(name) - 7)
+				if (prefix == "" || !((prefix "posts") in table) || !((prefix "users") in table)) continue
+				if (prefix == "wp_") { best = prefix; break }
+				if (best == "" || length(prefix) < length(best) || (length(prefix) == length(best) && prefix < best)) best = prefix
+			}
+			printf "%s", best
+		}'
+}
+
 get_db_name() {
 	DB_NAME=$(instances_get db_name)
 

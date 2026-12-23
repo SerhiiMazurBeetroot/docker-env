@@ -2,7 +2,15 @@
 
 # Export files: what import accepts before it makes anything.
 
+# SC2329: the stubs are called by the code under test.
+# shellcheck disable=SC2329
+
 unit_source "core/disk_helpers.sh"
+unit_source "core/core_security.sh"
+unit_source "project/instances/instances.sh"
+unit_source "project/setup/env_file.sh"
+unit_source "project/database/database_helpers.sh"
+unit_source "system/webui/webui_versions.sh"
 unit_source "system/webui/webui_clone.sh"
 unit_source "system/webui/webui_snapshots.sh"
 unit_source "system/webui/webui_export.sh"
@@ -30,7 +38,7 @@ ex_make() {
 	rm -rf "$ex_tmp/parts" && mkdir -p "$ex_tmp/parts/src/themes"
 	printf 'hello' >"$ex_tmp/parts/src/themes/style.css"
 	tar -C "$ex_tmp/parts/src" -czf "$ex_tmp/parts/files.tar.gz" .
-	printf 'SELECT 1;\n' | gzip -c >"$ex_tmp/parts/database.sql.gz"
+	printf '%s\n' "${EX_SQL:-SELECT 1;}" | gzip -c >"$ex_tmp/parts/database.sql.gz"
 	printf '%s\n' "$meta" >"$ex_tmp/parts/site.json"
 	tar -C "$ex_tmp/parts" -cf "$out" site.json files.tar.gz database.sql.gz
 }
@@ -66,4 +74,76 @@ printf 'not gzip' >"$ex_tmp/b/files.tar.gz"
 tar -C "$ex_tmp/b" -cf "$ex_tmp/broken.tar" site.json files.tar.gz database.sql.gz
 assert_false "damaged files are refused" webui_import_open "$ex_tmp/broken.tar" "$ex_tmp/out/broken"
 
+# --- table prefix ---
+ex_saved_instances="$FILE_INSTANCES"
+export FILE_INSTANCES="$ex_tmp/instances.json"
+printf '%s\n' '{"sites":[]}' >"$FILE_INSTANCES"
+ex_shop_sql=$(printf 'CREATE TABLE `shop_%s` (\n);\n' options posts users)
+
+# The whole Import, with its steps stubbed: what the create step is given, or nothing.
+ex_import() (
+	webui_cli_boot() { :; }
+	env_mode() { :; }
+	build_visible_projects() { AVAILABLE_PROJECTS=(wordpress bedrock php); }
+	version_catalog_has() { return 0; }
+	webui_import_fill() { return 0; }
+	_webui_clone_cli() { [[ "$1" == "create" ]] && echo "$*" >"$ex_tmp/create-args"; }
+	: >"$ex_tmp/create-args"
+	webui_import_site "$1" copy >"$ex_tmp/import-out" 2>&1
+	local status=$?
+	cat "$ex_tmp/create-args"
+	return "$status"
+)
+ex_with() { jq -c "$1" <<<"$ex_meta"; }
+
+EX_SQL="$ex_shop_sql" ex_make "$ex_tmp/prefix.tar" "$(ex_with '.tablePrefix = "blog_"')"
+assert_eq "create wordpress copy PHP_VERSION=8.4 TABLE_PREFIX=blog_" "$(ex_import "$ex_tmp/prefix.tar")" "the exported prefix is used"
+EX_SQL="$ex_shop_sql" ex_make "$ex_tmp/bedrock.tar" "$(ex_with '.tablePrefix = "blog_" | .type = "bedrock"')"
+assert_eq "create bedrock copy PHP_VERSION=8.4 TABLE_PREFIX=blog_" "$(ex_import "$ex_tmp/bedrock.tar")" "Bedrock too"
+EX_SQL="$ex_shop_sql" ex_make "$ex_tmp/older.tar" "$ex_meta"
+assert_eq "create wordpress copy PHP_VERSION=8.4 TABLE_PREFIX=shop_" "$(ex_import "$ex_tmp/older.tar")" "an older export: the prefix is read from its dump"
+assert_eq "create wordpress copy PHP_VERSION=8.4" "$(ex_import "$ex_tmp/good.tar")" "no prefix found: the import still works, with the default"
+ex_make "$ex_tmp/php.tar" "$(ex_with '.tablePrefix = "blog_" | .type = "php"')"
+assert_eq "create php copy PHP_VERSION=8.4" "$(ex_import "$ex_tmp/php.tar")" "a type without a prefix gets none"
+
+for ex_bad in '"wp_|e id|"' '"wp_'"'"'"' '"a b"' '"wp_\nX=1"' '["wp_"]'; do
+	ex_make "$ex_tmp/bad-prefix.tar" "$(ex_with ".tablePrefix = ${ex_bad}")"
+	assert_false "prefix ${ex_bad} is refused" ex_import "$ex_tmp/bad-prefix.tar"
+	assert_eq "" "$(cat "$ex_tmp/create-args")" "and no site is made for ${ex_bad}"
+	assert_true "and it says why" grep -q "table prefix" "$ex_tmp/import-out"
+done
+
+# A refused file: the reason is shown, not only a failure.
+ex_refused() {
+	assert_false "$1: refused" ex_import "$ex_tmp/$1.tar"
+	assert_contains "$(cat "$ex_tmp/import-out")" "$2" "$1: says why"
+}
+ex_refused newer "from a newer docker-env (format 2)"
+ex_refused other "not a docker-env export file (site.json)"
+ex_refused plain "not a tar archive"
+ex_refused broken "damaged (files.tar.gz)"
+ex_refused none "File not found"
+
+# Export writes the site's prefix, without a new format version.
+ex_export() (
+	ex_type="$1"
+	webui_cli_boot() { :; }
+	webui_select_project() { DOMAIN_NAME=blog PROJECT_TYPE="$ex_type" PROJECT_DOCKER_DIR="$ex_tmp/docker"; }
+	webui_snapshot_build() {
+		mkdir -p "$1"
+		cp "$ex_tmp/parts/files.tar.gz" "$ex_tmp/parts/database.sql.gz" "$1/"
+		WEBUI_PACK_DB=MYSQL
+	}
+	rm -rf "$DIR_DATA/exports"
+	webui_export_site blog >/dev/null 2>&1
+	tar -xOf "$DIR_DATA"/exports/blog-*.docker-env.tar site.json
+)
+mkdir -p "$ex_tmp/docker"
+printf "TABLE_PREFIX='blog_'\n" >"$ex_tmp/docker/.env"
+assert_eq "blog_ 1" "$(ex_export wordpress | jq -r '"\(.tablePrefix) \(.formatVersion)"')" "export writes the prefix, same format version"
+assert_eq "false" "$(ex_export php | jq -r 'has("tablePrefix")')" "a type without a prefix has no such field"
+
+unset -f ex_import ex_export ex_with ex_refused
+unset EX_SQL
+export FILE_INSTANCES="$ex_saved_instances"
 DIR_DATA="$ex_saved_data"

@@ -126,7 +126,7 @@ If the link can not be made (the site is still starting, or has no administrator
 
 ### Clone a site
 
-**Clone…** in the site page's **⋯** menu makes a new site from this one: same type and versions, a copy of its content, its own name and address. Enter the new name (it suggests `<name>-copy`) and click **Clone site**. Progress shows in the console, and the new site's page opens when it is done. The original keeps running and is not changed.
+**Clone…** in the site page's **⋯** menu makes a new site from this one: same type, versions and database table prefix, a copy of its content, its own name and address. Enter the new name (it suggests `<name>-copy`) and click **Clone site**. Progress shows in the console, and the new site's page opens when it is done. The original keeps running and is not changed.
 
 | Site type | What is copied |
 | --- | --- |
@@ -168,11 +168,11 @@ For `github.com` and `gitlab.com` a saved token is used. Save it in **Settings �
 
 ### Export and import a site
 
-**Export…** in the site page's **⋯** menu packs the site into one file, `<name>-<date>-<time>.docker-env.tar`, to move it to another computer or keep as a copy. It holds the same content Clone copies (see the table above), the database, and the site's type and versions. Click **Export now**; progress shows in the console, then the file is listed with **Download** and **Delete**. A site with a database must be running. Exports are kept in `.env-core/data/exports/`, outside the site's files.
+**Export…** in the site page's **⋯** menu packs the site into one file, `<name>-<date>-<time>.docker-env.tar`, to move it to another computer or keep as a copy. It holds the same content Clone copies (see the table above), the database, and the site's type, versions and database table prefix. Click **Export now**; progress shows in the console, then the file is listed with **Download** and **Delete**. A site with a database must be running. Exports are kept in `.env-core/data/exports/`, outside the site's files.
 
-**Import from a file…** at the bottom of **New site** makes a site from such a file, on this computer or another one with docker-env. Choose the file; the name is filled in from it (change it to keep both sites). **Import site** uploads the file, then creates the site the normal way with the exported versions (a version that is no longer offered falls back to the default, with a warning), puts back its files and database, and changes the old address in the database to the new one. The new site's page opens when it is done. If a step fails after the new site exists, it is deleted again. The uploaded file is removed when the import ends.
+**Import from a file…** at the bottom of **New site** makes a site from such a file, on this computer or another one with docker-env. Choose the file; the name is filled in from it (change it to keep both sites). **Import site** uploads the file, then creates the site the normal way with the exported versions (a version that is no longer offered falls back to the default, with a warning) and table prefix (read from the database when the file was made by an older docker-env), puts back its files and database, and changes the old address in the database to the new one. The new site's page opens when it is done. If a step fails after the new site exists, it is deleted again. The uploaded file is removed when the import ends.
 
-The file is a plain tar with three parts: `site.json` (type, versions, address, format version), `files.tar.gz` and `database.sql.gz`. An import checks it before changing anything: every part must be one of those three names, the parts must be valid gzip, and the format must be one this docker-env reads. Anyone with the file has the site's content and database, so treat it like a backup.
+The file is a plain tar with three parts: `site.json` (type, versions, table prefix, address, format version), `files.tar.gz` and `database.sql.gz`. An import checks it before changing anything: every part must be one of those three names, the parts must be valid gzip, and the format must be one this docker-env reads. Anyone with the file has the site's content and database, so treat it like a backup.
 
 In the terminal: **3 Sites → pick the site → More → 9 Export site** saves an export, and **2 New site → Import a site from a file** (the last item) asks for the file (drag it into the terminal) and a name.
 
