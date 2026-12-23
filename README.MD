@@ -93,6 +93,15 @@ You can also skip the menu:
 docker-env create --type wordpress --name blog
 ```
 
+In a site's folder, work on that site directly:
+
+```bash
+docker-env wp plugin list
+docker-env logs -f
+```
+
+Also `start`, `stop`, `shell`, `composer`, `artisan` and `npm`: [Commands for the site you are in](./.env-core/docs/getting-started.md#commands-for-the-site-you-are-in).
+
 More detail: [Getting started](./.env-core/docs/getting-started.md).
 
 ## Project types

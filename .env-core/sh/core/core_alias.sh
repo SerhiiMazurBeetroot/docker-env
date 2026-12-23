@@ -9,7 +9,6 @@ add_alias() {
 	ALIAS_EXISTS=$(awk -F= '/^ALIAS_CMD=/{print $2}' "$FILE_SETTINGS" 2>/dev/null || true)
 	[[ -n "$ALIAS_EXISTS" ]] && return
 
-	ENV_DIR="$PWD"
 	SCRIPT_PATH="$ENV_DIR/setup.sh"
 	local logExist="Alias '$ALIAS_CMD' already exists."
 	local logAdded="Alias '$ALIAS_CMD' added"

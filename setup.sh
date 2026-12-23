@@ -3,7 +3,8 @@
 # shellcheck disable=SC1091
 
 export CORE_VERSION=3.0.0
-export ENV_DIR="${DOCKER_ENV_DIR:-.}"
+# Without the alias (an IDE task, a script), DOCKER_ENV_DIR is not set: this file's folder.
+export ENV_DIR="${DOCKER_ENV_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 
 source "${ENV_DIR}/.env-core/sh/common.sh"
 

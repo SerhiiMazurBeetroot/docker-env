@@ -77,16 +77,47 @@ docker-env create --type wordpress --name blog --domain dev.blog.local
 
 | Goal | CLI | Web UI |
 | --- | --- | --- |
-| Start or stop a site | **3 Sites** → pick the site | Card actions |
+| Start or stop a site | **3 Sites** → pick the site, or `docker-env start` / `stop` in its folder | Card actions |
 | Restart or rebuild | Site → **More** | Card actions |
 | Import / export / search-replace DB | Site → **Database** | — |
-| Shell in the app container | Site → **Shell** | — |
+| Shell in the app container | Site → **Shell**, or `docker-env shell` in its folder | — |
 | Zip a site | Site → **More → Archive** | — |
 | Restore a zip | **3 Sites → [r]** when an archive exists | — |
-| Container logs | Dozzle | Card → logs |
+| Container logs | Dozzle, or `docker-env logs` in the site's folder | Card → logs |
 | See or free a busy port | `docker-env port list`, `docker-env port kill 3001` | — |
 
 Dozzle: [http://127.0.0.1:7007](http://127.0.0.1:7007)
+
+### Commands for the site you are in
+
+In a site's folder, or any folder inside it, these work on that site without the menu:
+
+```bash
+cd wordpress/dev.blog.local
+docker-env start
+docker-env wp plugin list
+```
+
+| Command | What it does | Site types |
+| --- | --- | --- |
+| `docker-env start`, `docker-env stop` | Start or stop the site. Stop backs up the database first, as in the menu | all |
+| `docker-env shell` | Shell in the app container. `docker-env shell -c "ls -la"` runs one command | all |
+| `docker-env logs` | Last 80 lines of the app container. Takes `docker logs` options: `-f`, `--tail 200`, `--since 10m` | all |
+| `docker-env wp …` | WP-CLI | WordPress, Bedrock |
+| `docker-env composer …` | Composer | WordPress, Bedrock, PHP, Laravel |
+| `docker-env artisan …` | Artisan | Laravel |
+| `docker-env npm …` | npm in the app container | Next.js, Node.js API |
+
+- Everything after the command goes to it unchanged, so `docker-env wp --help` is WP-CLI's help.
+- `wp`, `composer`, `npm` and `shell` start in the folder you are in, when the container has that folder. For example, run `docker-env composer install` in a theme's folder to install that theme's packages.
+- The site has to be running for `wp`, `artisan`, `npm` and `shell`, and for `composer` in WordPress and Bedrock. In PHP and Laravel sites Composer runs in its own container (`composer:2`), so it also works while the site is stopped.
+- `docker-env npm install` installs into the container's own `node_modules`, which the site uses. Your editor uses the `node_modules` in the project folder: run plain `npm install` for that one.
+
+They also work in scripts, IDE tasks and AI agents: only the command's own output goes to standard output, and its exit code is kept. The `docker-env` alias does not exist there, so use the full path, with the site's folder as the working folder:
+
+```bash
+/path/to/docker-env/setup.sh wp option get home
+```
 
 ## What you should see
 

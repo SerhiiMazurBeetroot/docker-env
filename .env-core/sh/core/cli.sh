@@ -27,6 +27,16 @@ cli_usage() {
 	echo "  docker-env port kill"
 	echo "  docker-env port kill 3001"
 	echo
+	echo "In a site's folder:"
+	echo "  docker-env start"
+	echo "  docker-env stop"
+	echo "  docker-env shell"
+	echo "  docker-env logs -f"
+	echo "  docker-env wp plugin list"
+	echo "  docker-env composer install"
+	echo "  docker-env artisan migrate"
+	echo "  docker-env npm install"
+	echo
 	echo "Types:"
 
 	build_visible_projects
@@ -138,6 +148,15 @@ cli_dispatch() {
 		;;
 	port)
 		cli_port "$@"
+		;;
+	wp | composer | artisan | npm | shell)
+		cli_site_exec "$cmd" "$@"
+		;;
+	logs)
+		cli_site_logs "$@"
+		;;
+	start | stop)
+		cli_site_power "$cmd" "$@"
 		;;
 	*)
 		ECHO_ERROR "Unknown command: $cmd"
