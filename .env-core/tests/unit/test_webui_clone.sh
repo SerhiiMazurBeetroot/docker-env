@@ -110,6 +110,18 @@ for CL_TYPE in wordpress bedrock; do
 	cl_site_create
 	assert_eq "create ${CL_TYPE} copy WP_VERSION=7.0.4 TABLE_PREFIX=blog_" "$(cat "$cl/create-args")" "${CL_TYPE}: the new site is made with the source's prefix"
 done
+
+# A network (multisite) stays one. Bedrock sets it up in app/config, which is copied.
+printf "TABLE_PREFIX='blog_'\nWP_ALLOW_MULTISITE=1\n" >"$cl/site/docker/.env"
+CL_TYPE=wordpress
+cl_site_create
+assert_eq "create wordpress copy WP_VERSION=7.0.4 TABLE_PREFIX=blog_ MULTISITE=2" "$(cat "$cl/create-args")" "the clone of a multisite is a multisite"
+CL_TYPE=bedrock
+cl_site_create
+assert_eq "create bedrock copy WP_VERSION=7.0.4 TABLE_PREFIX=blog_" "$(cat "$cl/create-args")" "Bedrock gets no multisite option"
+printf 'WP_ALLOW_MULTISITE=0\n' >"$cl/single.env"
+assert_false "0 is a single site" webui_clone_is_multisite wordpress "$cl/single.env"
+assert_false "no setting is a single site" webui_clone_is_multisite wordpress "$cl/none.env"
 unset CL_TYPE
 unset -f cl_dump cl_site_create
 

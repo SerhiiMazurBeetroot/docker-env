@@ -106,6 +106,18 @@ assert_eq "create wordpress copy PHP_VERSION=8.4" "$(ex_import "$ex_tmp/good.tar
 ex_make "$ex_tmp/php.tar" "$(ex_with '.tablePrefix = "blog_" | .type = "php"')"
 assert_eq "create php copy PHP_VERSION=8.4" "$(ex_import "$ex_tmp/php.tar")" "a type without a prefix gets none"
 
+# Multisite: the field, or for an older file the network's tables in its dump.
+ex_network_sql=$(printf 'CREATE TABLE `shop_%s` (\n);\n' options posts users blogs site)
+ex_ms="create wordpress copy PHP_VERSION=8.4 TABLE_PREFIX=shop_"
+EX_SQL="$ex_network_sql" ex_make "$ex_tmp/ms-old.tar" "$ex_meta"
+assert_eq "$ex_ms MULTISITE=2" "$(ex_import "$ex_tmp/ms-old.tar")" "an older export of a network is imported as one"
+EX_SQL="$ex_network_sql" ex_make "$ex_tmp/ms-off.tar" "$(ex_with '.multisite = false')"
+assert_eq "$ex_ms" "$(ex_import "$ex_tmp/ms-off.tar")" "the field wins over the dump"
+EX_SQL="$ex_shop_sql" ex_make "$ex_tmp/ms-on.tar" "$(ex_with '.multisite = true')"
+assert_eq "$ex_ms MULTISITE=2" "$(ex_import "$ex_tmp/ms-on.tar")" "an exported network is imported as one"
+EX_SQL="$ex_shop_sql" ex_make "$ex_tmp/ms-odd.tar" "$(ex_with '.multisite = "x; id"')"
+assert_eq "$ex_ms" "$(ex_import "$ex_tmp/ms-odd.tar")" "only true turns it on"
+
 for ex_bad in '"wp_|e id|"' '"wp_'"'"'"' '"a b"' '"wp_\nX=1"' '["wp_"]'; do
 	ex_make "$ex_tmp/bad-prefix.tar" "$(ex_with ".tablePrefix = ${ex_bad}")"
 	assert_false "prefix ${ex_bad} is refused" ex_import "$ex_tmp/bad-prefix.tar"
@@ -141,7 +153,11 @@ ex_export() (
 mkdir -p "$ex_tmp/docker"
 printf "TABLE_PREFIX='blog_'\n" >"$ex_tmp/docker/.env"
 assert_eq "blog_ 1" "$(ex_export wordpress | jq -r '"\(.tablePrefix) \(.formatVersion)"')" "export writes the prefix, same format version"
-assert_eq "false" "$(ex_export php | jq -r 'has("tablePrefix")')" "a type without a prefix has no such field"
+assert_eq "false" "$(ex_export php | jq -r 'has("tablePrefix") or has("multisite")')" "a type that is not WordPress has neither field"
+assert_eq "false" "$(ex_export wordpress | jq -r '.multisite')" "a single site is exported as one"
+assert_eq "false" "$(ex_export bedrock | jq -r 'has("multisite")')" "Bedrock's network is in its app folder"
+printf 'WP_ALLOW_MULTISITE=1\n' >>"$ex_tmp/docker/.env"
+assert_eq "true" "$(ex_export wordpress | jq -r '.multisite')" "a network is exported as one"
 
 unset -f ex_import ex_export ex_with ex_refused
 unset EX_SQL

@@ -5,7 +5,7 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 
 # Clone a site (Web UI, site page → Clone):  clone <source> <new name>
 # The new site is made by the normal create step (ports, certificate, hosts entry, site
-# list), with the source's versions and table prefix. Then the source's own content is
+# list), with the source's versions, table prefix and multisite setting. Then the source's own content is
 # copied in:
 #   files     the type's content folders (webui_clone_paths), with tar
 #   database  a fresh backup of the source, restored into the new site, with the old
@@ -98,6 +98,21 @@ webui_clone_table_prefix() {
 	printf '%s' "$prefix"
 }
 
+# Types whose multisite setting is in the docker .env (WP_ALLOW_MULTISITE). A Bedrock
+# network is set up in app/config, which is copied with the app folder.
+webui_clone_has_multisite() {
+	case "${1:-}" in
+	wordpress | projects) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+# The site is a WordPress network (multisite), by its docker .env.
+webui_clone_is_multisite() {
+	webui_clone_has_multisite "$1" || return 1
+	[[ "$(env_file_value WP_ALLOW_MULTISITE "$2" 2>/dev/null || true)" == "1" ]]
+}
+
 # Each step runs as a fresh CLI with a clean environment. Selecting the source loaded its
 # settings (MYSQL_HOST, DOMAIN_NAME, ...) into this shell, and Docker Compose prefers the
 # environment over a site's .env: without the clean start, the new site's containers
@@ -161,6 +176,8 @@ webui_clone_site() {
 	# The restored tables keep the source's prefix, so the new site must look for it.
 	prefix=$(webui_clone_table_prefix "$type" "$src_env" "$dump")
 	[[ -n "$prefix" ]] && options+=("TABLE_PREFIX=${prefix}")
+	# 2 is "yes" in the create options (set_project_args).
+	webui_clone_is_multisite "$type" "$src_env" && options+=("MULTISITE=2")
 
 	ECHO_YELLOW "Creating ${name} (${type}) with ${options[*]:-default versions}..."
 	if ! _webui_clone_cli create "$type" "$name" "${options[@]}"; then
