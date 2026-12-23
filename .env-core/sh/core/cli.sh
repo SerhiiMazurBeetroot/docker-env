@@ -36,6 +36,9 @@ cli_usage() {
 	echo "  docker-env composer install"
 	echo "  docker-env artisan migrate"
 	echo "  docker-env npm install"
+	echo "  docker-env db import dump.sql"
+	echo "  docker-env db export"
+	echo "  docker-env db snapshot"
 	echo
 	echo "Types:"
 
@@ -151,6 +154,9 @@ cli_dispatch() {
 		;;
 	wp | composer | artisan | npm | shell)
 		cli_site_exec "$cmd" "$@"
+		;;
+	db)
+		cli_db "$@"
 		;;
 	logs)
 		cli_site_logs "$@"

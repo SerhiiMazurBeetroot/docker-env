@@ -30,7 +30,7 @@ The `/login` form asks for an email. The account created with the site is `devel
 
 CLI: **3 Sites → pick the site → Laravel** runs Artisan and Composer (`migrate`, `migrate:fresh`, `optimize:clear`, `storage:link`, a custom Artisan command, or `composer require`). Restart, git, archive, and remove are under **More**.
 
-Without the menu, in the site's folder: `docker-env artisan …`, `docker-env composer …`. See [Commands for the site you are in](../getting-started.md#commands-for-the-site-you-are-in).
+Without the menu, in the site's folder: `docker-env artisan …`, `docker-env composer …`, `docker-env db import dump.sql`. See [Commands for the site you are in](../getting-started.md#commands-for-the-site-you-are-in).
 
 ## Debugging
 

@@ -79,7 +79,7 @@ docker-env create --type wordpress --name blog --domain dev.blog.local
 | --- | --- | --- |
 | Start or stop a site | **3 Sites** → pick the site, or `docker-env start` / `stop` in its folder | Card actions |
 | Restart or rebuild | Site → **More** | Card actions |
-| Import / export / search-replace DB | Site → **Database** | — |
+| Import / export / search-replace DB | Site → **Database**, or `docker-env db import` / `export` in its folder | — |
 | Shell in the app container | Site → **Shell**, or `docker-env shell` in its folder | — |
 | Zip a site | Site → **More → Archive** | — |
 | Restore a zip | **3 Sites → [r]** when an archive exists | — |
@@ -113,7 +113,26 @@ docker-env wp plugin list
 - The site has to be running for `wp`, `artisan`, `npm` and `shell`, and for `composer` in WordPress and Bedrock. In PHP and Laravel sites Composer runs in its own container (`composer:2`), so it also works while the site is stopped.
 - `docker-env npm install` installs into the container's own `node_modules`, which the site uses. Your editor uses the `node_modules` in the project folder: run plain `npm install` for that one.
 
-They also work in scripts, IDE tasks and AI agents: only the command's own output goes to standard output, and its exit code is kept. The `docker-env` alias does not exist there, so use the full path, with the site's folder as the working folder:
+#### Database
+
+The site has to be running. These work for sites with a database (WordPress, Bedrock, Laravel, Directus).
+
+| Command | What it does |
+| --- | --- |
+| `docker-env db import dump.sql` | Replaces the site's database with the dump. The current database is saved first, as with `db snapshot`; skip that with `--no-backup` |
+| `docker-env db export` | Saves the database in the folder you are in, as `<site>-<date>.sql` |
+| `docker-env db export prod.sql.gz` | The same with your file name; `.gz` compresses it. An existing file is only replaced with `--force` |
+| `docker-env db export -` | Writes the SQL to standard output, for example `docker-env db export - \| grep siteurl` |
+| `docker-env db snapshot` | Saves a copy in the site's dump folder as `dump-<db>-<date>.sql`, the same as **Back up now** in the Web UI. The newest 5 are kept |
+
+- Files can be `.sql` or `.sql.gz`, and for PostgreSQL (Directus) also `.dump`, the `pg_dump` custom format.
+- `db import` looks for the file in the folder you are in, then in the site's dump folder. So `docker-env db import dump-db-2026-12-24-101500.sql` goes back to a saved copy from any folder of the site.
+- `db import` does not change addresses in the data. After importing a live WordPress site's dump, run `docker-env wp search-replace https://example.com https://dev.blog.local`.
+- `db snapshot` saves only the database. A site's [Snapshots](web-ui.md#snapshots) in the Web UI and the menu save its files too.
+
+#### In scripts
+
+All of these also work in scripts, IDE tasks and AI agents: only the command's own output goes to standard output, and its exit code is kept. The `docker-env` alias does not exist there, so use the full path, with the site's folder as the working folder:
 
 ```bash
 /path/to/docker-env/setup.sh wp option get home

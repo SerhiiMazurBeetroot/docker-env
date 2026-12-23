@@ -64,7 +64,7 @@ App container: `{shortname}-wordpress`.
 - **WordPress** — Composer install (theme), Composer package, delete site data, convert to multisite
 - **More** — restart, rebuild, Git, archive, remove
 
-Without the menu, in the site's folder: `docker-env wp …`, `docker-env composer …`. See [Commands for the site you are in](../getting-started.md#commands-for-the-site-you-are-in).
+Without the menu, in the site's folder: `docker-env wp …`, `docker-env composer …`, `docker-env db import dump.sql`. See [Commands for the site you are in](../getting-started.md#commands-for-the-site-you-are-in).
 
 ## Debugging
 

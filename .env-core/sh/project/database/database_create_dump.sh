@@ -126,11 +126,43 @@ database_snapshot_before_delete() {
 	ECHO_SUCCESS "Snapshot saved: $dest/$DUMP_FILE"
 }
 
+# database_dump_stdout sql|tar|custom
+# Writes the selected site's database to stdout. The site's .env has to be loaded
+# (env_file_load). The format is PostgreSQL's (pg_dump -F); MySQL dumps are always SQL text.
+database_dump_stdout() {
+	local format="${1:-sql}" db_target letter="p"
+
+	case "${DB_TYPE:-}" in
+	"MYSQL")
+		get_mysql_cmd
+		db_target="${MYSQL_DATABASE:-${DB_NAME:-}}"
+		if [[ -z "$db_target" ]]; then
+			ECHO_ERROR "No database name for dump" >&2
+			return 1
+		fi
+
+		# mariadb-dump/mysqldump without -h uses the socket, which is often absent.
+		docker exec -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" -i "$DOCKER_CONTAINER_DB" \
+			sh -c "$MYSQL_DUMP_CMD -h 127.0.0.1 -uroot -- \"$db_target\"" </dev/null
+		;;
+	"POSTGRES")
+		case "$format" in
+		tar) letter="t" ;;
+		custom) letter="c" ;;
+		esac
+		docker exec -i "$DOCKER_CONTAINER_DB" pg_dump -U "$DB_USER" -d "$DB_NAME" -F "$letter" </dev/null
+		;;
+	*)
+		ECHO_ERROR "Unsupported database type: ${DB_TYPE:-}" >&2
+		return 1
+		;;
+	esac
+}
+
 database_create_dump() {
-	local file partial status db_target
+	local file partial status
 
 	env_file_load
-	get_mysql_cmd
 
 	mkdir -p "$PROJECT_DATABASE_DIR/temp"
 
@@ -138,28 +170,7 @@ database_create_dump() {
 	partial="$PROJECT_DATABASE_DIR/temp/.dump-partial.sql"
 	status=0
 
-	case "${DB_TYPE:-}" in
-	"MYSQL")
-		db_target="${MYSQL_DATABASE:-${DB_NAME:-}}"
-		if [[ -z "$db_target" ]]; then
-			rm -f "$partial"
-			ECHO_ERROR "No database name for dump"
-			return 1
-		fi
-
-		# mariadb-dump/mysqldump without -h uses the socket, which is often absent.
-		docker exec -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" -i "$DOCKER_CONTAINER_DB" \
-			sh -c "$MYSQL_DUMP_CMD -h 127.0.0.1 -uroot -- \"$db_target\"" >"$partial" </dev/null || status=$?
-		;;
-	"POSTGRES")
-		docker exec -i "$DOCKER_CONTAINER_DB" pg_dump -U "$DB_USER" -d "$DB_NAME" -F t >"$partial" </dev/null || status=$?
-		;;
-	*)
-		rm -f "$partial"
-		ECHO_ERROR "Unsupported database type: ${DB_TYPE:-}"
-		return 1
-		;;
-	esac
+	database_dump_stdout tar >"$partial" || status=$?
 
 	# A failed dump still creates an empty file through the redirect.
 	if [[ "$status" -ne 0 || ! -s "$partial" ]]; then

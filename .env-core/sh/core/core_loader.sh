@@ -7,6 +7,8 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 source_files_in() {
 	local dir="$1"
 	local skip_dir="${2:-}"
+	# Local, or loading modules inside a function would overwrite that function's "file".
+	local file
 
 	if [[ -r "$dir" && -x "$dir" ]]; then
 		for file in "$dir"/*; do
