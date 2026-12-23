@@ -106,6 +106,47 @@ docker_compose_output() {
 	)
 }
 
+# docker_site_anonymous_volumes [MOUNT]
+# Names of the unnamed (anonymous) volumes of the site's containers, one per line; with
+# MOUNT, only those mounted at that path in the container. An image's
+# VOLUME that the compose file does not map gets one: WordPress core lives in such a volume.
+# Docker gives them a random 64-digit name with no link to the site, so they can only be
+# found while the containers exist: read this before "down".
+docker_site_anonymous_volumes() {
+	local mount="${1:-}" ids
+	ids=$(docker_compose_output "ps -aq" 2>/dev/null) || return 0
+	[[ -n "$ids" ]] || return 0
+	# shellcheck disable=SC2086 # one id per word
+	docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name .Destination}}{{end}}{{end}}' $ids 2>/dev/null |
+		awk -v mount="$mount" '
+			length($1) == 64 && $1 !~ /[^0-9a-f]/ && (mount == "" || substr($0, 66) == mount) { print $1 }
+		' | sort -u || true
+}
+
+# docker_volumes_remove NAME...: removes the ones that still exist and says so.
+docker_volumes_remove() {
+	local item
+	for item in "$@"; do
+		docker volume inspect "$item" >/dev/null 2>&1 || continue
+		if docker volume rm "$item" >/dev/null; then
+			ECHO_YELLOW "Deleted volume $item"
+		else
+			ECHO_WARN_YELLOW "Could not delete volume $item"
+		fi
+	done
+}
+
+# Stops the site: "down", then its unnamed volume with WordPress core, which nothing can use
+# again (the next start gets a new one and fills it from the image). Only that one: another
+# unnamed volume may hold data, such as a database image's, and is left for Delete.
+docker_site_down() {
+	local core
+	core=$(docker_site_anonymous_volumes /var/www/html)
+	docker_compose_runner "down" || return 1
+	# shellcheck disable=SC2086 # one name per word
+	docker_volumes_remove $core
+}
+
 # docker_names_matching NAME: read "name [id]" lines on stdin, print the last field of each match.
 # A match is NAME itself or a Compose-prefixed name ending in _NAME or -NAME (blog_db_data, x-blog_db_data).
 # Plain string compare, so dots in NAME are not regex wildcards. Each result is printed once.

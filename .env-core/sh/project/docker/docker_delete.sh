@@ -14,6 +14,8 @@ docker_delete_project() {
 	INSTANCES_STATUS="remove"
 	ECHO_YELLOW "Deleting site [$PROJECT_ROOT_DIR]"
 	fix_permissions || true
+	local anonymous_volumes
+	anonymous_volumes=$(docker_site_anonymous_volumes)
 	docker_stop || true
 	nextjs_local_remove || true
 
@@ -42,15 +44,11 @@ docker_delete_project() {
 		volumes=$(docker volume ls --format '{{.Name}}' 2>/dev/null | docker_names_matching "$DOCKER_VOLUME_DB" || true)
 	fi
 
+	volumes=$(printf '%s\n' "$volumes" "$anonymous_volumes" | sed '/^$/d')
+
 	if [[ -n "$volumes" ]]; then
-		while IFS= read -r item; do
-			[[ -n "$item" ]] || continue
-			if docker volume rm "$item" >/dev/null; then
-				ECHO_YELLOW "Deleted volume $item"
-			else
-				ECHO_WARN_YELLOW "Could not delete volume $item"
-			fi
-		done <<<"$volumes"
+		# shellcheck disable=SC2086 # one name per word
+		docker_volumes_remove $volumes
 	else
 		ECHO_YELLOW "No project volume to delete"
 	fi

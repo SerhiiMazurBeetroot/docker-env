@@ -20,7 +20,7 @@ docker_stop() {
 		if declare -F share_stop_selected >/dev/null; then
 			share_stop_selected quiet || true
 		fi
-		docker_compose_runner "down" || true
+		docker_site_down || true
 		if [[ "$was_running" -eq 1 ]]; then
 			docker_nginx_restart || true
 			ECHO_SUCCESS "Docker container stopped [${DOCKER_CONTAINER_APP}]"

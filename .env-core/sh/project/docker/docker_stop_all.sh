@@ -39,7 +39,7 @@ docker_stop_all() {
 
 		ECHO_YELLOW "Stopping [${DOMAIN_NAME}]"
 		if [[ -f "${PROJECT_DOCKER_DIR:-}/docker-compose.yml" ]]; then
-			if docker_compose_runner "down"; then
+			if docker_site_down; then
 				ECHO_SUCCESS "Docker container stopped [${PROJECT_ROOT_DIR}]"
 			else
 				ECHO_ERROR "Failed to stop [${DOMAIN_NAME}]"
