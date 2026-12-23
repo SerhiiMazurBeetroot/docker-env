@@ -100,7 +100,7 @@ docker-env wp plugin list
 docker-env logs -f
 ```
 
-Also `start`, `stop`, `shell`, `composer`, `artisan`, `npm` and `db import` / `db export` / `db snapshot`: [Commands for the site you are in](./.env-core/docs/getting-started.md#commands-for-the-site-you-are-in).
+Also `describe` (addresses, database login, ports), `start`, `stop`, `shell`, `composer`, `artisan`, `npm` and `db import` / `db export` / `db snapshot`: [Commands for the site you are in](./.env-core/docs/getting-started.md#commands-for-the-site-you-are-in).
 
 More detail: [Getting started](./.env-core/docs/getting-started.md).
 

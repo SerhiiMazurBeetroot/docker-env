@@ -28,6 +28,8 @@ cli_usage() {
 	echo "  docker-env port kill 3001"
 	echo
 	echo "In a site's folder:"
+	echo "  docker-env describe"
+	echo "  docker-env describe --json"
 	echo "  docker-env start"
 	echo "  docker-env stop"
 	echo "  docker-env shell"
@@ -154,6 +156,9 @@ cli_dispatch() {
 		;;
 	wp | composer | artisan | npm | shell)
 		cli_site_exec "$cmd" "$@"
+		;;
+	describe)
+		cli_describe "$@"
 		;;
 	db)
 		cli_db "$@"

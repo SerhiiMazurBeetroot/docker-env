@@ -100,6 +100,7 @@ docker-env wp plugin list
 
 | Command | What it does | Site types |
 | --- | --- | --- |
+| `docker-env describe` | The site at a glance: folder, versions, addresses, database login, containers and ports. See [below](#site-details) | all |
 | `docker-env start`, `docker-env stop` | Start or stop the site. Stop backs up the database first, as in the menu | all |
 | `docker-env shell` | Shell in the app container. `docker-env shell -c "ls -la"` runs one command | all |
 | `docker-env logs` | Last 80 lines of the app container. Takes `docker logs` options: `-f`, `--tail 200`, `--since 10m` | all |
@@ -129,6 +130,37 @@ The site has to be running. These work for sites with a database (WordPress, Bed
 - `db import` looks for the file in the folder you are in, then in the site's dump folder. So `docker-env db import dump-db-2026-12-24-101500.sql` goes back to a saved copy from any folder of the site.
 - `db import` does not change addresses in the data. After importing a live WordPress site's dump, run `docker-env wp search-replace https://example.com https://dev.blog.local`.
 - `db snapshot` saves only the database. A site's [Snapshots](web-ui.md#snapshots) in the Web UI and the menu save its files too.
+
+#### Site details
+
+`docker-env describe` shows what you need to connect to the site, also while it is stopped:
+
+```text
+blog · WordPress · running
+  Folder        /path/to/docker-env/wordpress/dev.blog.local
+  Versions      PHP 8.3, WordPress 7.0
+
+Addresses
+  Site          https://dev.blog.local
+  Admin         https://dev.blog.local/wp-admin
+
+Database
+  Type          MySQL / MariaDB
+  Name          db
+  User          root
+  Password      …
+  From here     127.0.0.1:3310
+  In containers blog-mysql:3306
+  Dumps         /path/to/docker-env/wordpress/dev.blog.local/wp-database
+
+Containers
+  blog-mysql      running             127.0.0.1:3310 → 3306
+  blog-wordpress  running
+```
+
+- **From here** is for programs on your computer (TablePlus, DBeaver). **In containers** is for code that runs in the site. When **From here** is missing, the site does not publish its database port.
+- `docker-env describe --json` prints the same as JSON, for example `docker-env describe --json | jq -r .database.port`.
+- The output has the database password in plain text. It is the local one from the site's `.env`; remove it before you share the output.
 
 #### In scripts
 
