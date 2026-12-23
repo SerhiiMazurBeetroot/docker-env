@@ -76,7 +76,7 @@ _webui_list_row() {
 	if get_project_dir "skip_question" >/dev/null 2>&1; then
 		# Same match as container_is_running, against the names read once for the whole list.
 		if [[ -n "$DOCKER_CONTAINER_APP" ]] &&
-			printf '%s\n' "$WEBUI_RUNNING_NAMES" | grep -qE "(^|_|-)${DOCKER_CONTAINER_APP}($)"; then
+			grep -qE "(^|_|-)${DOCKER_CONTAINER_APP}($)" <<<"$WEBUI_RUNNING_NAMES"; then
 			running=true
 		fi
 	fi

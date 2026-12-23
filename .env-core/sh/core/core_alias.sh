@@ -16,7 +16,7 @@ add_alias() {
 
 	if [[ "$OSTYPE" == "windows" ]]; then
 		# Command Prompt or PowerShell
-		if doskey /macros | grep -q "$ALIAS_CMD"; then
+		if grep -q "$ALIAS_CMD" < <(doskey /macros); then
 			ECHO_INFO "$logExist"
 		else
 			# Define the alias using doskey command in Command Prompt

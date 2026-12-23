@@ -109,7 +109,7 @@ docker_nginx_site_hosts() {
 docker_nginx_wait_certs() {
 	local timeout="${1:-${NGINX_CERT_WAIT:-60}}" hosts host missing waited=0 said=0
 
-	docker ps --format '{{.Names}}' 2>/dev/null | grep -qx 'nginx-mkcert' || return 0
+	grep -qx 'nginx-mkcert' < <(docker ps --format '{{.Names}}' 2>/dev/null) || return 0
 	hosts=$(docker_nginx_site_hosts)
 	[[ -n "$hosts" ]] || return 0
 
@@ -187,7 +187,7 @@ docker_nginx_rebuild() {
 }
 
 docker_nginx_container() {
-	if docker ps --format '{{.Names}}' | grep -qE '(^)nginx-proxy($)'; then
+	if grep -qE '(^)nginx-proxy($)' < <(docker ps --format '{{.Names}}'); then
 		NGINX_EXISTS=1
 	else
 		NGINX_EXISTS=0
@@ -213,7 +213,7 @@ docker_nginx_env() {
 	if [[ ! -f "$DIR_SYSTEM/.env" && -f "$DIR_SYSTEM/.env.example" ]]; then
 		EMPTY_LINE
 		ECHO_YELLOW "creating NGINX .env file..."
-		cp -rf "$DIR_SYSTEM/.env.example" "$DIR_SYSTEM/.env"
+		cp -Rf "$DIR_SYSTEM/.env.example" "$DIR_SYSTEM/.env"
 	fi
 
 	docker_nginx_set_env_key "${FILE_ENV:-$DIR_SYSTEM/.env}" "ENV_DIR" "${ENV_DIR:-}"
@@ -300,7 +300,7 @@ docker_nginx_ensure_webui() {
 
 	webui_sync_auth_env || true
 
-	if docker ps --format '{{.Names}}' 2>/dev/null | grep -qE "^${WEBUI_CONTAINER:-nginx-webui}$"; then
+	if grep -qE "^${WEBUI_CONTAINER:-nginx-webui}$" < <(docker ps --format '{{.Names}}' 2>/dev/null); then
 		ECHO_INFO "Web UI already running at http://${WEBUI_HOST:-127.0.0.1}:${WEBUI_PORT:-7777}"
 		return 0
 	fi
@@ -312,7 +312,7 @@ docker_nginx_ensure_webui() {
 	}
 
 	sleep 0.4
-	if docker ps --format '{{.Names}}' 2>/dev/null | grep -qE "^${WEBUI_CONTAINER:-nginx-webui}$"; then
+	if grep -qE "^${WEBUI_CONTAINER:-nginx-webui}$" < <(docker ps --format '{{.Names}}' 2>/dev/null); then
 		ECHO_SUCCESS "Web UI running at http://${WEBUI_HOST:-127.0.0.1}:${WEBUI_PORT:-7777}"
 		return 0
 	fi

@@ -32,7 +32,7 @@ nginx_menu() {
 		local -a labels=() keys=() hints=() colors=()
 
 		docker_nginx_container
-		if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "nginx-dozzle"; then
+		if grep -qx "nginx-dozzle" < <(docker ps --format '{{.Names}}' 2>/dev/null); then
 			dozzle="running"
 		else
 			dozzle="stopped"

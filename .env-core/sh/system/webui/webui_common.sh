@@ -137,5 +137,5 @@ webui_emit_urls() {
 }
 
 webui_service_running() {
-	docker ps --format '{{.Names}}' 2>/dev/null | grep -qE "^${1}$"
+	grep -qE "^${1}$" < <(docker ps --format '{{.Names}}' 2>/dev/null)
 }

@@ -221,7 +221,7 @@ version_catalog_refresh_write() {
 		wp="${wp%%-php*}"
 		matched=()
 		for php in "${php_list[@]}"; do
-			if printf '%s\n' "$tags" | grep -qx "${wp}-php${php}-apache"; then
+			if grep -qx "${wp}-php${php}-apache" <<<"$tags"; then
 				matched+=("$php")
 			fi
 		done

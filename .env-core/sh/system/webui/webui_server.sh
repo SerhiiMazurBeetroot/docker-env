@@ -38,12 +38,11 @@ webui_stop_host_process() {
 }
 
 webui_server_is_running() {
-	docker ps --format '{{.Names}}' 2>/dev/null | grep -qE "^${WEBUI_CONTAINER:-nginx-webui}$"
+	grep -qE "^${WEBUI_CONTAINER:-nginx-webui}$" < <(docker ps --format '{{.Names}}' 2>/dev/null)
 }
 
 webui_is_dev() {
-	docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${WEBUI_CONTAINER:-nginx-webui}" 2>/dev/null \
-		| grep -qx 'WEBUI_DEV=1'
+	grep -qx 'WEBUI_DEV=1' < <(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${WEBUI_CONTAINER:-nginx-webui}" 2>/dev/null)
 }
 
 webui_compose_webui() {

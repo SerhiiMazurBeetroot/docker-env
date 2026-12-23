@@ -39,8 +39,10 @@ docker_require_project_context() {
 	return 0
 }
 
+# grep reads from < <(…), not a pipe: with pipefail on, grep -q ends at the first match and
+# docker ps can then fail with a broken pipe, which would report a running site as stopped.
 container_is_running() {
 	local name="${1:-$DOCKER_CONTAINER_APP}"
 
-	[[ -n "$name" ]] && docker ps --format '{{.Names}}' | grep -qE "(^|_|-)${name}($)"
+	[[ -n "$name" ]] && grep -qE "(^|_|-)${name}($)" < <(docker ps --format '{{.Names}}')
 }

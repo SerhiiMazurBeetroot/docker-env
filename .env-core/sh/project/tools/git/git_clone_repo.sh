@@ -20,24 +20,24 @@ git_clone_project() {
 		ECHO_INFO "Please wait, copying themes and plugins..."
 
 		if [[ -d "$PROJECT_ROOT_DIR/repository/wp-content" || -d "$PROJECT_ROOT_DIR/repository/wp-admin" || -d "$PROJECT_ROOT_DIR/repository/wp-includes" ]]; then
-			cp -rf "$PROJECT_ROOT_DIR/repository/." "$PROJECT_ROOT_DIR/"
+			cp -Rf "$PROJECT_ROOT_DIR/repository/." "$PROJECT_ROOT_DIR/"
 		fi
 
 		if [ -d "$PROJECT_ROOT_DIR/repository/themes" ]; then
-			cp -rf "$PROJECT_ROOT_DIR/repository/themes/." "$PROJECT_ROOT_DIR/wp-content/themes/"
+			cp -Rf "$PROJECT_ROOT_DIR/repository/themes/." "$PROJECT_ROOT_DIR/wp-content/themes/"
 		fi
 
 		if [ -d "$PROJECT_ROOT_DIR/repository/plugins" ]; then
-			cp -rf "$PROJECT_ROOT_DIR/repository/plugins/." "$PROJECT_ROOT_DIR/wp-content/plugins/"
+			cp -Rf "$PROJECT_ROOT_DIR/repository/plugins/." "$PROJECT_ROOT_DIR/wp-content/plugins/"
 		fi
 
 		if [ -d "$PROJECT_ROOT_DIR/repository/uploads" ]; then
-			cp -rf "$PROJECT_ROOT_DIR/repository/uploads/." "$PROJECT_ROOT_DIR/wp-content/uploads/"
+			cp -Rf "$PROJECT_ROOT_DIR/repository/uploads/." "$PROJECT_ROOT_DIR/wp-content/uploads/"
 		fi
 
 		#Bedrock
 		if [[ -d "$PROJECT_ROOT_DIR/repository/config" && -d "$PROJECT_ROOT_DIR/repository/web" ]]; then
-			cp -rf "$PROJECT_ROOT_DIR/repository/." "$PROJECT_ROOT_DIR/app/"
+			cp -Rf "$PROJECT_ROOT_DIR/repository/." "$PROJECT_ROOT_DIR/app/"
 		fi
 
 		rm -rf "$PROJECT_ROOT_DIR/repository"

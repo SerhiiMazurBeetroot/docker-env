@@ -48,7 +48,7 @@ tests_container_running() {
 	local name="$1"
 
 	[[ -n "$name" ]] || return 1
-	docker ps --format '{{.Names}}' | grep -qE "(^|_|-)${name}($)"
+	grep -qE "(^|_|-)${name}($)" < <(docker ps --format '{{.Names}}')
 }
 
 tests_wait_http() {

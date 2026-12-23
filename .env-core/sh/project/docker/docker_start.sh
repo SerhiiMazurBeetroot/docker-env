@@ -49,7 +49,7 @@ docker_start_project() {
 		return 1
 	fi
 
-	if find "$PROJECT_DOCKER_DIR" -type f -name 'docker-compose.yml' | grep -q .; then
+	if grep -q . < <(find "$PROJECT_DOCKER_DIR" -type f -name 'docker-compose.yml'); then
 		echo "Starting Container"
 		docker_compose_runner "up -d" || return 1
 		docker_nginx_restart || true

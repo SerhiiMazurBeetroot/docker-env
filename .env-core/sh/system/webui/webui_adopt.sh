@@ -92,7 +92,7 @@ webui_adopt_site() {
 	[[ -n "$DB_NAME" ]] || DB_NAME="db"
 
 	status="inactive"
-	if docker ps --format '{{.Names}}' 2>/dev/null | grep -qE "^${domain//./\\.}(-|$)"; then
+	if grep -qE "^${domain//./\\.}(-|$)" < <(docker ps --format '{{.Names}}' 2>/dev/null); then
 		status="active"
 	fi
 

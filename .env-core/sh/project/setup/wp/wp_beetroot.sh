@@ -69,7 +69,7 @@ edit_file_env_setup_beetroot() {
 	if [[ -f "$PROJECT_THEME_DIR/.env.example" ]]; then
 		EMPTY_LINE
 		ECHO_YELLOW "eidt .env file..."
-		cp -rf "$PROJECT_THEME_DIR/.env.example" "$PROJECT_THEME_DIR/.env"
+		cp -Rf "$PROJECT_THEME_DIR/.env.example" "$PROJECT_THEME_DIR/.env"
 
 		sed_inplace "s~http://site.local~https://${DOMAIN_FULL}~g" "$PROJECT_THEME_DIR/.env"
 		sed_inplace "s/dbname/${DB_NAME}/g" "$PROJECT_THEME_DIR/.env"

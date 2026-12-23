@@ -18,7 +18,7 @@ laravel_select_project() {
 		return 1
 	fi
 
-	if ! docker ps --format '{{.Names}}' | grep -qx "$DOCKER_CONTAINER_APP"; then
+	if ! grep -qx "$DOCKER_CONTAINER_APP" < <(docker ps --format '{{.Names}}'); then
 		ECHO_ERROR "Container not running: $DOCKER_CONTAINER_APP"
 		return 1
 	fi

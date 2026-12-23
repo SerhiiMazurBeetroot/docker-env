@@ -37,7 +37,7 @@ git_clone_theme() {
 				ECHO_INFO "Please wait, copying themes..."
 
 				if [ -d "$PROJECT_ROOT_DIR/repository/themes" ]; then
-					cp -rf "$PROJECT_ROOT_DIR/repository/themes/." "$PROJECT_ROOT_DIR/wp-content/themes/$THEME_NAME"
+					cp -Rf "$PROJECT_ROOT_DIR/repository/themes/." "$PROJECT_ROOT_DIR/wp-content/themes/$THEME_NAME"
 				fi
 
 				rm -rf "$PROJECT_ROOT_DIR/repository"
