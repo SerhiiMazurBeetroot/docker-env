@@ -59,7 +59,7 @@ function NginxMenu({ busy, onRebuild, onClearLogs }) {
 	}
 
 	return (
-		<div className="relative" ref={root}>
+		<div className="relative -my-1.5 -ml-1 -mr-2" ref={root}>
 			<button
 				ref={button}
 				type="button"
@@ -101,7 +101,8 @@ const ABOUT = {
 // One of docker-env's own containers, as a card: what it does and its state, how long it
 // has been up, CPU, memory and published ports, and its actions along the bottom. Each
 // button says what it opens: Logs (the console here), Dozzle (its logs there), Open (its
-// own page, for Dozzle).
+// own page, for Dozzle). Nginx's menu sits in the header, so the buttons of every card fit
+// one row and line up.
 function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, onClearLogs, clearing, active, dozzleBase }) {
 	const running = !!service.running;
 	const waiting = !!action || !!pendingExpect;
@@ -120,6 +121,9 @@ function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, 
 				<div className="flex items-center gap-2.5">
 					<h4 className="m-0 min-w-0 flex-1 truncate font-display text-[15px] font-semibold">{service.name}</h4>
 					<StatusBadge running={running} compact waiting={waiting} label={waiting ? waitLabel(pendingExpect, action) : kind} kind={kind} />
+					{service.id === "nginx" ? (
+						<NginxMenu busy={waiting || clearing} onRebuild={() => onAction("rebuild", "nginx")} onClearLogs={onClearLogs} />
+					) : null}
 				</div>
 				{ABOUT[service.id] ? <p className="m-0 mt-0.5 text-[12px] text-muted">{ABOUT[service.id]}</p> : null}
 				<p className="m-0 mt-1 truncate font-mono text-[11px] text-muted/80" title="Container name">
@@ -194,12 +198,11 @@ function ServiceCard({ service, usage, action, pendingExpect, onAction, onLogs, 
 								onClick={() => onAction("start", service.id)}
 							/>
 						)}
-						{service.id === "nginx" ? (
-							<NginxMenu busy={waiting || clearing} onRebuild={() => onAction("rebuild", "nginx")} onClearLogs={onClearLogs} />
-						) : null}
 					</div>
 				) : (
-					<span className="ml-auto text-right text-[11px] leading-tight text-muted">Restart it in the terminal: System → Web UI</span>
+					<span className="min-w-0 flex-1 text-right text-[11px] leading-tight text-muted">
+						Restart in terminal: <span className="block">System → Web UI</span>
+					</span>
 				)}
 			</div>
 		</li>
@@ -230,7 +233,7 @@ export default function ServicesPanel({
 				</span>
 			}
 		>
-			<ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-2.5 p-2 sm:p-3">
+			<ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2.5 p-2 sm:p-3">
 				{services.map((service) => (
 					<ServiceCard
 						key={service.id || service.container}
