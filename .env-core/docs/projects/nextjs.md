@@ -33,6 +33,8 @@ You choose Next.js and Node versions (Enter accepts the listed defaults). Confir
 
 Docker create runs `npm i` in the project folder after containers are up, for your editor. The dev container keeps its own `node_modules`.
 
+The image installs its own packages from `package.json`, so **Rebuild** the site after you change them. `docker/Dockerfile.dev.dockerignore` and `docker/Dockerfile.prod.dockerignore` keep your computer's `node_modules` and `.next` out of the image. A site made before the template had these files can crash after a Rebuild on a mix of two Next.js versions: add both files to its `docker/` folder, each with the lines `node_modules` and `.next`, and Rebuild again.
+
 ## URLs
 
 | What | Example |
