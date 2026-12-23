@@ -14,6 +14,7 @@ export function waitLabel(expect, action) {
 	if (action === "import") return "importing";
 	if (action === "restore snapshot") return "restoring";
 	if (action === "snapshot") return "saving snapshot";
+	if (action === "limits") return "applying limits";
 	if (action === "share") return "opening link";
 	if (action === "stop sharing") return "closing link";
 	if (action === "restart") return "restarting";

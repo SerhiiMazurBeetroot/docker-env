@@ -57,6 +57,10 @@ webui_dispatch() {
 		# Xdebug per site: xdebug info | set <domain> [on|off] (webui_xdebug.sh).
 		webui_xdebug "${2:-}" "${3:-}" "${4:-}"
 		;;
+	limits)
+		# CPU and memory limits per site: limits info | set <domain> [cpus=N] [memory=2g] (webui_limits.sh).
+		webui_limits "${@:2}"
+		;;
 	adopt)
 		webui_adopt_site "${2:-}" "${3:-}"
 		;;

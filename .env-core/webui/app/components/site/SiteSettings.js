@@ -3,10 +3,11 @@
 import { useState } from "react";
 import CardButton from "../ui/CardButton";
 import { IconCheck, IconCopy, IconExternal, IconTrash, Spinner } from "../ui/Icons";
+import SiteLimits from "./SiteLimits";
 
 /*
- * Site page → Settings: where the site lives (files, with editor links), its volumes and
- * size, the env key names (never values), the last action, and Delete site at the end.
+ * Site page → Settings: where the site lives (files, with editor links), its CPU and memory
+ * limits, its volumes and size, the env key names (never values), the last action, and Delete site at the end.
  */
 export default function SiteSettings({ project, detail, error, deleting, onDelete }) {
 	if (error) return <p className="m-0 text-sm text-danger">{error}</p>;
@@ -27,6 +28,8 @@ export default function SiteSettings({ project, detail, error, deleting, onDelet
 				<PathRow label="Env file" path={detail.paths?.envFile} href={detail.editor?.env} last />
 				{detail.paths?.composeFile ? null : <p className="m-0 px-4 py-3 text-sm text-warn">No docker-compose.yml found.</p>}
 			</Card>
+
+			<SiteLimits project={project} />
 
 			<Card title="Disk and volumes" aside={detail.disk?.project ? `Project size ${detail.disk.project}` : ""}>
 				{detail.volumes?.length ? (

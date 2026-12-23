@@ -25,4 +25,8 @@ Hosts extras are added on macOS/Linux. Direct ports on the container (if you ins
 
 App container: `{shortname}-elasticsearch`.
 
+## Memory
+
+Elasticsearch takes a large part of the memory Docker has. To keep it from slowing down the computer, set a limit of 2 GB or more in **Settings → CPU and memory limits** on the site page. See [CPU and memory limits](../web-ui.md#cpu-and-memory-limits).
+
 [Getting started](../getting-started.md)

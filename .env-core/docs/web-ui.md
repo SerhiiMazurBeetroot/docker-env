@@ -114,6 +114,17 @@ PHP sites (WordPress, Bedrock, PHP, Laravel, and the WordPress part of WordPress
 
 Xdebug reaches your computer as `host.docker.internal`, which Docker Desktop (macOS, Windows) provides. On Linux, the app service in the site's `docker-compose.yml` needs `extra_hosts: ["host.docker.internal:host-gateway"]`. Current templates have it; add it by hand to a site made before.
 
+### CPU and memory limits
+
+A site that runs away (an endless loop in a Node.js script, an Elasticsearch index that keeps growing) can take all the CPU and memory Docker has and freeze the whole computer. **Settings → CPU and memory limits** on the site page sets the most it may use: pick a value for **CPU**, **Memory** or both, then **Apply**. In the terminal: **3 Sites → pick the site → More → 13 CPU and memory limits**. Sites have no limits until you set them.
+
+- **The limit is for each container**, not for the site as a whole, because that is what Docker can limit. A site with a web server and a database limited to 2 GB can use up to 4 GB together.
+- **Applying** makes the site's containers again, with no rebuild: the site is down for a few seconds. Its files, database and volumes are kept, and a container you stopped stays stopped. On a stopped site, the limits are used from the next start. If the containers do not start with the new limits, the old ones are put back.
+- **CPU** over the limit only slows the container down. **Memory** over the limit stops the container's process: the site restarts it, and a crash alert may say "out of memory". Then pick a higher limit. For WordPress, 1 GB is usually enough; give Elasticsearch 2 GB or more.
+- **The choices** are smaller than what Docker has here (**System → Docker** shows that). To give Docker itself more or less, use the settings of Docker Desktop or OrbStack.
+- **The site's own files are not changed.** The limits are in `.env-core/data/limits/`, and docker-env adds them whenever it starts, rebuilds or updates the site. If you run `docker compose up` in the site's folder yourself, they are not used until docker-env makes the containers again. Clones and exports do not carry them, and deleting the site removes them.
+- A service whose compose file already sets `cpus`, `mem_limit` or `deploy.resources.limits` keeps that value. Limits can not be set for a site whose `.env` sets `COMPOSE_FILE`: put them in its compose files.
+
 ### One-click WP Admin
 
 On a WordPress or Bedrock site page, **Admin** opens wp-admin already signed in as the site's first administrator, with no login form. Each click makes a one-time link that works once, within 60 seconds:
@@ -242,7 +253,7 @@ Each site has its own page: click the site's name on its card, or **Site page** 
 - **Overview**: **At a glance** (an **Install** row with **Retry install** when the create's install failed — see [Create failed after the containers started](troubleshooting.md#create-failed-after-the-containers-started); the address with **Add to hosts file** when it is missing there; when a stopped site was last used, its size on disk, its latest snapshot and database backup, and the last command if it failed, each with a link to its section), then the tools and the folder (copy it or open it in your editor), and the versions (each with a picker, below).
 - **Database**: backups, restore, search and replace, and their activity (sites with a database, see [Database tools](#database-tools)).
 - **Containers** (with how many run, for example `2/2`): each container with its state, uptime and published ports. **Logs** follows its log in the console, **Dozzle** opens it in Dozzle, **Start / Stop** runs just that container.
-- **Settings**: the project folder, compose file and env file (each opens in your editor or copies the path), volumes and the project size, the env key names (values are never shown), the last action, and **Delete site**.
+- **Settings**: the project folder, compose file and env file (each opens in your editor or copies the path), [CPU and memory limits](#cpu-and-memory-limits), volumes and the project size, the env key names (values are never shown), the last action, and **Delete site**.
 
 Beside every section, on wide screens, a sidebar shows the **Live** panel (CPU, memory and the last minutes of CPU while the site runs, and each container's state) and, for sites with one, the **Database** panel. What the open section already shows is left out. On narrower screens it is under the Overview.
 

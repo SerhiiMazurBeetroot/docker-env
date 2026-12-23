@@ -20,3 +20,4 @@ export { streamShareAction } from "./siteShare.js";
 export { GIT_ACTIONS, readGitStatus, streamGitAction } from "./git.js";
 export { readExports, streamExportSite, streamImportSite } from "./siteExport.js";
 export { XDEBUG_TYPES, readXdebugInfo, streamXdebugSet, xdebugOnInEnv, xdebugSupported } from "./xdebug.js";
+export { readSiteLimits, streamLimitsSet } from "./limits.js";

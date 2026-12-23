@@ -296,6 +296,11 @@ export function SiteActionsProvider({ children }) {
 		);
 	}
 
+	// Site page → Settings → CPU and memory limits. onFinish reads them again.
+	function runLimits(domain, changes, onFinish) {
+		return runStream(`/api/projects/${encodeURIComponent(domain)}/limits`, domain, "limits", "limits", [], changes, onFinish);
+	}
+
 	// The new site's page opens when the clone is done.
 	function runClone(domain, name) {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/clone`, domain, "clone", "clone", [], { name }, ({ ok }) => {
@@ -481,6 +486,7 @@ export function SiteActionsProvider({ children }) {
 			delete: runDelete,
 			versions: runVersions,
 			xdebug: runXdebug,
+			limits: runLimits,
 			clone: runClone,
 			snapshot: runSnapshot,
 			git: runGit,

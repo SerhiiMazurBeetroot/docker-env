@@ -65,13 +65,22 @@ docker_compose_runner() {
 		return 1
 	fi
 
+	# The site's CPU and memory limits, whenever its containers are made (tools/limits/limits.sh).
+	local -a limit_args=()
+	local arg
+	if [[ "${COMMAND%% *}" == "up" ]] && declare -F site_limits_compose_args >/dev/null; then
+		while IFS= read -r arg; do
+			limit_args+=("$arg")
+		done < <(site_limits_compose_args "$DIR_DOCKER")
+	fi
+
 	# Subshell: unset empty session exports so Compose reads the project .env.
 	# Parent keeps DOMAIN_NAME / paths for later docker_restart in the same shell.
 	local rc=0
 	# shellcheck disable=SC2086
 	(
 		docker_compose_unset_interpolation_env
-		$DOCKER_COMPOSE_CMD --project-directory "$DIR_DOCKER" $COMMAND
+		$DOCKER_COMPOSE_CMD --project-directory "$DIR_DOCKER" ${limit_args[@]+"${limit_args[@]}"} $COMMAND
 	) || rc=$?
 
 	# Starting or stopping a site counts as using it (the cards' "last used").

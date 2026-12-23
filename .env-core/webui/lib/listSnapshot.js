@@ -7,6 +7,8 @@ import { siteFolderHasEnv, unmanagedGroups } from "./unmanaged.js";
 import { shareFor } from "./share.js";
 import { crashFor } from "./crashes.js";
 import { formatBytes } from "../app/lib/format.js";
+import { savedLimits } from "./siteLimits.js";
+import { highUse } from "../app/lib/limits.js";
 import { xdebugOnInEnv, xdebugSupported } from "../app/lib/xdebug.js";
 import { expectedPorts, parseSize, portCheck, publishedHostPorts } from "../app/lib/system.js";
 
@@ -386,6 +388,7 @@ export async function sampleProjectStats(projects, systemContainers = []) {
 		let cpu = 0;
 		let mem = 0;
 		let limit = 0;
+		let containerPerc = 0;
 		const services = [];
 		for (const row of rows) {
 			const name = containerName(row);
@@ -396,6 +399,7 @@ export async function sampleProjectStats(projects, systemContainers = []) {
 			cpu += cpuPerc;
 			mem += parseSize(used);
 			limit += parseSize(max);
+			if (parseSize(max) > 0) containerPerc = Math.max(containerPerc, (parseSize(used) / parseSize(max)) * 100);
 			services.push({
 				name,
 				cpu: cpuPerc,
@@ -410,7 +414,7 @@ export async function sampleProjectStats(projects, systemContainers = []) {
 			mem: formatBytes(mem),
 			memValue: mem,
 			memPerc: memPerc ? `${memPerc.toFixed(0)}%` : "",
-			high: mem >= 1.2 * 1024 ** 3 || memPerc >= 25 || cpu >= 80,
+			high: highUse({ cpu, mem, memPerc, containerPerc, limited: !!savedLimits(project.domain).memory }),
 		};
 	}
 

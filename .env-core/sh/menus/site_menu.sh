@@ -230,6 +230,7 @@ site_more_menu() {
 		if xdebug_supported_type; then
 			ECHO_GREEN "[12] Xdebug: $(xdebug_mode_saved)"
 		fi
+		ECHO_GREEN "[13] CPU and memory limits: $(site_limits_label)"
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -284,6 +285,9 @@ site_more_menu() {
 				ECHO_WARN_RED "Wrong option"
 			fi
 			;;
+		13)
+			site_limits_menu
+			;;
 		*)
 			ECHO_WARN_RED "Wrong option"
 			;;
@@ -308,6 +312,70 @@ site_xdebug_toggle() {
 		ask_yes_no "Add Xdebug and turn it on?" || return 0
 	fi
 	xdebug_set on
+}
+
+# Asks for one limit from a numbered list; prints the choice, "none", or nothing to keep it.
+# site_limits_pick <title> <current> <text function> <choice>...
+site_limits_pick() {
+	local title="$1" current="$2" text="$3" n i=2 item
+	shift 3
+	{
+		EMPTY_LINE
+		ECHO_CYAN "${title} (now: $("$text" "$current"))"
+		ECHO_YELLOW "[0] Keep it"
+		ECHO_GREEN "[1] No limit"
+		for item in "$@"; do
+			ECHO_GREEN "[${i}] $("$text" "$item")"
+			i=$((i + 1))
+		done
+	} >&2
+	n=$(GET_USER_INPUT "select_one_of")
+	[[ "${n:-0}" == "0" ]] && return 0
+	if [[ ! "$n" =~ ^[0-9]{1,3}$ ]] || ((10#$n > $# + 1)); then
+		ECHO_WARN_RED "Wrong option" >&2
+		return 1
+	fi
+	n=$((10#$n))
+	((n == 0)) && return 0
+	if ((n == 1)); then
+		printf 'none'
+	else
+		n=$((n - 1))
+		printf '%s' "${!n}"
+	fi
+}
+
+# More → CPU and memory limits: the most each container of the site may use
+# (sh/project/tools/limits/limits.sh). The same choices as the Web UI's site page → Settings.
+site_limits_menu() {
+	local info cpus memory item
+	local -a cpu_choices=() memory_choices=() changes=()
+
+	info=$(site_limits_info)
+	while IFS= read -r item; do
+		[[ -n "$item" ]] && cpu_choices+=("$item")
+	done < <(jq -r '.cpuChoices[]' <<<"$info")
+	while IFS= read -r item; do
+		[[ -n "$item" ]] && memory_choices+=("$item")
+	done < <(jq -r '.memoryChoices[]' <<<"$info")
+	if ((${#memory_choices[@]} == 0)); then
+		ECHO_ERROR "Docker did not answer, so its CPUs and memory are not known."
+		return 1
+	fi
+
+	EMPTY_LINE
+	ECHO_TEXT "The most each container of ${DOMAIN_NAME} may use, so one that runs away can not take"
+	ECHO_TEXT "the whole computer. A container that needs more memory than its limit is stopped by Docker."
+	cpus=$(site_limits_pick "CPU" "$(site_limits_get cpus)" site_limits_cpus_text ${cpu_choices[@]+"${cpu_choices[@]}"}) || return 1
+	memory=$(site_limits_pick "Memory" "$(site_limits_get memory)" site_limits_memory_text "${memory_choices[@]}") || return 1
+	[[ -n "$cpus" ]] && changes+=("cpus=${cpus}")
+	[[ -n "$memory" ]] && changes+=("memory=${memory}")
+	((${#changes[@]})) || return 0
+
+	if container_is_running; then
+		ask_yes_no "Apply now? The site is down for a few seconds." y || return 0
+	fi
+	site_limits_set "${changes[@]}"
 }
 
 # The first free "<name>-copy", "<name>-copy-2", ...

@@ -152,6 +152,8 @@ delete_site_data() {
 	# The cards' "last used" time goes with the site.
 	if [[ -n "${DOMAIN_NAME:-}" && "$DOMAIN_NAME" != */* && -n "${DIR_DATA:-}" ]]; then
 		rm -f "${DIR_DATA}/last-used/${DOMAIN_NAME}"
+		# So do its CPU and memory limits: a new site with this name starts without them.
+		rm -f "${DIR_DATA}/limits/${DOMAIN_NAME}.json" "${DIR_DATA}/limits/${DOMAIN_NAME}.compose.yml"
 	fi
 
 	#Remove from /etc/hosts
