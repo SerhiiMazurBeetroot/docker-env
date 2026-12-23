@@ -14,11 +14,12 @@ import SiteXdebug from "./SiteXdebug";
 
 /*
  * Overview → At a glance: what helps decide what to do with a site, most of all a stopped
- * one. When it was last used (amber after a month), its size on disk, its latest snapshot
- * and database backup, and the last command if it failed. Each links to its section.
- * A create whose install failed shows first, with Retry install.
+ * one. When it was last used (stopped sites; amber after a month), its size on disk, its latest
+ * snapshot and database backup, and the last command if it failed. Each links to its section.
+ * What stops the site from working shows first: a create whose install failed, with Retry
+ * install, and an address missing from the hosts file.
  */
-export default function SiteGlance({ project, detail, database, onTab }) {
+export default function SiteGlance({ project, detail, database, busy, onHosts, onTab }) {
 	const now = useMinuteClock();
 	const snapshotsHere = SNAPSHOT_TYPES.has(project.type);
 	const backups = database?.dbType ? database.files || [] : null;
@@ -27,6 +28,7 @@ export default function SiteGlance({ project, detail, database, onTab }) {
 	return (
 		<Panel title="At a glance">
 			{project.installFailed ? <InstallRow project={project} /> : null}
+			<HostsRow project={project} busy={!!busy[`hosts:${project.domain}`]} onHosts={onHosts} />
 			<LastUsed project={project} now={now} />
 			<Row label="Size on disk">
 				{detail?.disk?.project ? (
@@ -87,9 +89,34 @@ function InstallRow({ project }) {
 	);
 }
 
-// Running: "Now". Stopped: when it was last used, amber after a month unused.
+// Only while the site's name is not in the hosts file, so its address does not open.
+function HostsRow({ project, busy, onHosts }) {
+	const missing = !!(project.hosts && project.hosts.readable !== false && !project.hosts.site);
+	if (!missing) return null;
+	return (
+		<Row
+			label="Address"
+			note="Missing from your hosts file, so it does not open yet"
+			warn
+			action={
+				<button
+					type="button"
+					onClick={() => onHosts?.("add", project.domain)}
+					disabled={busy}
+					className="h-8 rounded-lg border border-warn/40 px-2.5 text-[12px] font-semibold text-warn hover:bg-warn/10 disabled:opacity-50"
+				>
+					Add to hosts file
+				</button>
+			}
+		>
+			<span className="break-all font-mono">{project.domainFull || "—"}</span>
+		</Row>
+	);
+}
+
+// When a stopped site was last used, amber after a month. The header says a site is running.
 function LastUsed({ project, now }) {
-	if (project.running) return <Row label="Last used">Now (running)</Row>;
+	if (project.running) return null;
 	const used = now ? lastUsedLine(project, now) : { text: "" };
 	if (!used.text) return null;
 	const text = used.text.replace(/^used /, "");

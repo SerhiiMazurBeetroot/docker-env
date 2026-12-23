@@ -8,12 +8,13 @@ import { IconDatabase } from "../ui/Icons";
 import { LED, Panel } from "./pageParts";
 
 // What runs now: CPU and memory with the last minutes of CPU, and each container's state.
-// What runs now and the database, beside the site's sections.
+// What runs now and the database, beside the site's sections. What the open section shows
+// itself is left out: the container list on Containers, the database panel on Database.
 export default function SiteSidebar({ project, database, history, current, onTab, className = "" }) {
 	return (
 		<aside className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 xl:sticky xl:top-6 ${className}`}>
 			<LivePanel project={project} history={history} onContainers={current === "containers" ? null : () => onTab("containers")} />
-			{database?.dbType ? <DatabasePanel database={database} onOpen={current === "database" ? null : () => onTab("database")} /> : null}
+			{database?.dbType && current !== "database" ? <DatabasePanel database={database} onOpen={() => onTab("database")} /> : null}
 		</aside>
 	);
 }
@@ -53,10 +54,10 @@ function LivePanel({ project, history, onContainers }) {
 					<p className="m-0 border-b border-line px-4 py-3 text-sm text-muted">Stopped. Start the site to see CPU and memory.</p>
 				)}
 				<div className="px-4 py-3">
-					<p className="m-0 mb-2 text-xs text-muted">
+					<p className={`m-0 text-xs text-muted ${onContainers ? "mb-2" : ""}`}>
 						{services.length ? `${up} of ${services.length} containers running` : "No containers yet"}
 					</p>
-					<ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0">
+					<ul className={`m-0 list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0 ${onContainers ? "grid" : "hidden"}`}>
 						{services.map((item) => (
 							<li key={item.service || item.name} className="flex items-center gap-2 text-[13px]">
 								<span
@@ -97,15 +98,13 @@ function DatabasePanel({ database, onOpen }) {
 						</p>
 					</div>
 				</div>
-				{onOpen ? (
-					<button
-						type="button"
-						onClick={onOpen}
-						className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg hover:border-accent/50 hover:text-accent"
-					>
-						Backups, restore and search-replace →
-					</button>
-				) : null}
+				<button
+					type="button"
+					onClick={onOpen}
+					className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-fg hover:border-accent/50 hover:text-accent"
+				>
+					Backups, restore and search-replace →
+				</button>
 			</div>
 		</Panel>
 	);

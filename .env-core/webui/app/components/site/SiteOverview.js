@@ -7,20 +7,45 @@ import SiteGlance from "./SiteGlance";
 import useSiteVersions from "./useSiteVersions";
 import { Panel, Row } from "./pageParts";
 
+/*
+ * Site page → Overview, most needed first: the site's state (At a glance), then its tools
+ * and folder, then the versions, which change rarely. The address is in the page's header.
+ */
 export default function SiteOverview({ project, detail, database, busy, onVersions, onHosts, onTab }) {
 	const versions = useSiteVersions(project.domain, onVersions);
 	const paths = detail?.paths;
 	const siteBusy = !!busy[project.domain];
-	const hostsMissing = !!(project.hosts && project.hosts.readable !== false && !project.hosts.site);
 	const tools = projectUrls(project).filter((item) => item.key !== "DOMAIN_FULL" && item.key !== "DOMAIN_ADMIN");
-
-	const glance = <SiteGlance project={project} detail={detail} database={database} onTab={onTab} />;
 
 	return (
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
 			{versions.confirmDialog}
-			{/* A stopped site leads with what helps decide what to do with it. */}
-			{project.running ? null : glance}
+			<SiteGlance project={project} detail={detail} database={database} busy={busy} onHosts={onHosts} onTab={onTab} />
+			<Panel title="Tools and files">
+				{tools.length ? (
+					<Row label="Tools">
+						<span className="flex flex-wrap gap-1.5">
+							{tools.map((item) => (
+								<a
+									key={item.key}
+									href={item.url}
+									target="_blank"
+									rel="noreferrer"
+									className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[12px] font-semibold text-fg no-underline hover:border-accent/50 hover:text-accent"
+								>
+									{URL_LABELS[item.key] || item.key}{" "}
+									<span aria-hidden className="text-muted">
+										↗
+									</span>
+								</a>
+							))}
+						</span>
+					</Row>
+				) : null}
+				<Row label="Folder" last>
+					{paths?.root ? <PathValue path={paths.root} editor={detail?.editor?.root} /> : <span className="text-muted">…</span>}
+				</Row>
+			</Panel>
 			<Panel title="Versions" hint={versions.rows.length ? "Pick a version and Apply: the site is rebuilt with it." : ""}>
 				{versions.error ? (
 					<Row label="Versions">
@@ -95,58 +120,6 @@ export default function SiteOverview({ project, detail, database, busy, onVersio
 					</div>
 				) : null}
 			</Panel>
-
-			<Panel title="Address and files">
-				<Row
-					label="Address"
-					note={hostsMissing ? "Missing from your hosts file, so it does not open yet" : ""}
-					warn={hostsMissing}
-					action={
-						hostsMissing ? (
-							<button
-								type="button"
-								onClick={() => onHosts?.("add", project.domain)}
-								disabled={!!busy[`hosts:${project.domain}`]}
-								className="h-8 rounded-lg border border-warn/40 px-2.5 text-[12px] font-semibold text-warn hover:bg-warn/10 disabled:opacity-50"
-							>
-								Add to hosts file
-							</button>
-						) : null
-					}
-				>
-					{project.url ? (
-						<a href={project.url} target="_blank" rel="noreferrer" className="font-mono text-fg hover:text-accent hover:underline">
-							{project.domainFull}
-						</a>
-					) : (
-						<span className="font-mono">{project.domainFull || "—"}</span>
-					)}
-				</Row>
-				{tools.length ? (
-					<Row label="Tools">
-						<span className="flex flex-wrap gap-1.5">
-							{tools.map((item) => (
-								<a
-									key={item.key}
-									href={item.url}
-									target="_blank"
-									rel="noreferrer"
-									className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[12px] font-semibold text-fg no-underline hover:border-accent/50 hover:text-accent"
-								>
-									{URL_LABELS[item.key] || item.key}{" "}
-									<span aria-hidden className="text-muted">
-										↗
-									</span>
-								</a>
-							))}
-						</span>
-					</Row>
-				) : null}
-				<Row label="Folder" last>
-					{paths?.root ? <PathValue path={paths.root} editor={detail?.editor?.root} /> : <span className="text-muted">…</span>}
-				</Row>
-			</Panel>
-			{project.running ? glance : null}
 		</div>
 	);
 }

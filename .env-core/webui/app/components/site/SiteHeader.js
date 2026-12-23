@@ -100,87 +100,89 @@ export default function SiteHeader({ project, busy, pending, onAction, onClone, 
 							/>
 						)}
 
-						<div className="inline-flex h-8 overflow-hidden rounded-lg border border-line" role="group" aria-label="Site containers">
-							{running ? (
+						<ShareButton project={project} disabled={waiting} loading={action === "share"} onShare={onShare} />
+						{/* One piece when the buttons wrap: the ⋯ menu opens leftwards and needs the room. */}
+						<div className="flex items-center gap-2">
+							<div className="inline-flex h-8 overflow-hidden rounded-lg border border-line" role="group" aria-label="Site containers">
+								{running ? (
+									<SegmentButton
+										label="Stop"
+										icon={<IconStop />}
+										tone="danger"
+										disabled={waiting}
+										loading={action === "stop"}
+										onClick={() => onAction("stop", project.domain)}
+									/>
+								) : project.url ? null : (
+									<SegmentButton
+										label="Start"
+										icon={<IconPlay />}
+										tone="ok"
+										disabled={waiting}
+										loading={starting}
+										onClick={() => onAction("start", project.domain)}
+									/>
+								)}
 								<SegmentButton
-									label="Stop"
-									icon={<IconStop />}
-									tone="danger"
-									disabled={waiting}
-									loading={action === "stop"}
-									onClick={() => onAction("stop", project.domain)}
+									label="Restart"
+									icon={<IconRestart />}
+									disabled={!running || waiting}
+									loading={action === "restart"}
+									onClick={() => onAction("restart", project.domain)}
 								/>
-							) : project.url ? null : (
 								<SegmentButton
-									label="Start"
-									icon={<IconPlay />}
-									tone="ok"
+									label="Rebuild"
+									icon={<IconRebuild />}
 									disabled={waiting}
-									loading={starting}
-									onClick={() => onAction("start", project.domain)}
+									loading={action === "rebuild"}
+									onClick={() => onAction("rebuild", project.domain)}
 								/>
-							)}
-							<SegmentButton
-								label="Restart"
-								icon={<IconRestart />}
-								disabled={!running || waiting}
-								loading={action === "restart"}
-								onClick={() => onAction("restart", project.domain)}
-							/>
-							<SegmentButton
-								label="Rebuild"
-								icon={<IconRebuild />}
-								disabled={waiting}
-								loading={action === "rebuild"}
-								onClick={() => onAction("rebuild", project.domain)}
+							</div>
+							<PageMenu
+								busy={action === "clone" || action === "delete" || action === "install"}
+								items={[
+									// Only while a create's install failed: runs the missing steps again.
+									project.installFailed && {
+										label: "Retry install",
+										icon: <IconRestart />,
+										onClick: () => onAction("install", project.domain),
+										disabled: waiting || !running,
+										title: running ? "" : "Start the site first",
+									},
+									canClone && {
+										label: "Clone…",
+										icon: <IconCopy className="h-4 w-4" />,
+										onClick: () => setCloning(true),
+										disabled: waiting || !!cloneBlocked,
+										title: cloneBlocked,
+									},
+									EXPORT_TYPES.has(project.type) &&
+										onExport && {
+											label: "Export…",
+											icon: <IconDownload />,
+											onClick: () => setExporting(true),
+										},
+									SNAPSHOT_TYPES.has(project.type) && {
+										label: "Snapshots",
+										icon: <IconCamera />,
+										onClick: () => onTab("snapshots"),
+									},
+									{
+										label: "Containers and logs",
+										icon: <IconLayers />,
+										onClick: () => onTab("containers"),
+									},
+									"-",
+									onDelete && {
+										label: "Delete site…",
+										icon: <IconTrash />,
+										onClick: () => onDelete(project.domain),
+										disabled: waiting,
+										danger: true,
+									},
+								]}
 							/>
 						</div>
-
-						<ShareButton project={project} disabled={waiting} loading={action === "share"} onShare={onShare} />
-						<PageMenu
-							busy={action === "clone" || action === "delete" || action === "install"}
-							items={[
-								// Only while a create's install failed: runs the missing steps again.
-								project.installFailed && {
-									label: "Retry install",
-									icon: <IconRestart />,
-									onClick: () => onAction("install", project.domain),
-									disabled: waiting || !running,
-									title: running ? "" : "Start the site first",
-								},
-								canClone && {
-									label: "Clone…",
-									icon: <IconCopy className="h-4 w-4" />,
-									onClick: () => setCloning(true),
-									disabled: waiting || !!cloneBlocked,
-									title: cloneBlocked,
-								},
-								EXPORT_TYPES.has(project.type) &&
-									onExport && {
-										label: "Export…",
-										icon: <IconDownload />,
-										onClick: () => setExporting(true),
-									},
-								SNAPSHOT_TYPES.has(project.type) && {
-									label: "Snapshots",
-									icon: <IconCamera />,
-									onClick: () => onTab("snapshots"),
-								},
-								{
-									label: "Containers and logs",
-									icon: <IconLayers />,
-									onClick: () => onTab("containers"),
-								},
-								"-",
-								onDelete && {
-									label: "Delete site…",
-									icon: <IconTrash />,
-									onClick: () => onDelete(project.domain),
-									disabled: waiting,
-									danger: true,
-								},
-							]}
-						/>
 					</div>
 				</div>
 			</div>
@@ -243,7 +245,7 @@ function PrimaryButton({ label, icon, loading, disabled, onClick }) {
 	);
 }
 
-// One part of the Stop · Restart · Rebuild group. The label hides on narrow screens.
+// One part of the Stop · Restart · Rebuild group.
 function SegmentButton({ label, icon, tone = "", loading, disabled, onClick }) {
 	const tones = {
 		danger: "text-danger hover:bg-danger/10",
@@ -254,14 +256,12 @@ function SegmentButton({ label, icon, tone = "", loading, disabled, onClick }) {
 			type="button"
 			onClick={onClick}
 			disabled={disabled}
-			title={label}
-			aria-label={label}
 			className={`inline-flex items-center gap-1.5 border-l border-line px-2.5 text-[12px] font-semibold transition first:border-l-0 disabled:pointer-events-none disabled:opacity-40 ${
 				tones[tone] || "text-fg hover:bg-fg/[0.06] hover:text-accent"
 			}`}
 		>
 			{loading ? <Spinner className="h-3.5 w-3.5" /> : icon}
-			<span className="hidden sm:inline">{label}</span>
+			{label}
 		</button>
 	);
 }

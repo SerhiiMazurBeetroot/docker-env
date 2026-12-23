@@ -12,10 +12,12 @@ import DevBadge from "./DevBadge";
  *           `dev` (a developer-only section: the "dev" badge), `icon` (an element shown
  *           before the label) and `group` (a heading over the first item of each group)
  *   current the id of the section shown
+ *   wrap    below `lg`, wrap the tabs onto more lines instead of scrolling, so none is
+ *           hidden (a site page); a new group starts a new line
  * With groups, wide screens show the menu as a card with one block per group; phones keep
  * one row of tabs, with a divider between groups.
  */
-export default function SectionMenu({ label, items, current }) {
+export default function SectionMenu({ label, items, current, wrap = false }) {
 	const nav = useRef(null);
 	const grouped = items.some((item) => item.group);
 
@@ -37,7 +39,9 @@ export default function SectionMenu({ label, items, current }) {
 		<nav
 			ref={nav}
 			aria-label={label}
-			className={`-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4 pb-2 [scrollbar-width:none] lg:sticky lg:top-6 lg:mx-0 lg:mb-0 lg:flex-col lg:overflow-visible lg:border-b-0 ${
+			className={`-mx-4 mb-6 flex gap-1 border-b border-line px-4 pb-2 ${
+				wrap ? "flex-wrap lg:flex-nowrap" : "overflow-x-auto [scrollbar-width:none]"
+			} lg:sticky lg:top-6 lg:mx-0 lg:mb-0 lg:flex-col lg:overflow-visible lg:border-b-0 ${
 				// Grouped (Settings): a boxed list whose items line up with the group headings.
 				grouped ? "lg:gap-0.5 lg:rounded-2xl lg:border lg:border-line lg:bg-panel/90 lg:p-2" : "lg:px-0 lg:pb-0"
 			}`}
@@ -72,7 +76,7 @@ export default function SectionMenu({ label, items, current }) {
 				);
 				return (
 					<Fragment key={item.id}>
-						{heading && index ? <span aria-hidden="true" className="my-1.5 w-px shrink-0 self-stretch bg-line lg:hidden" /> : null}
+						{heading && index ? <span aria-hidden="true" className={`shrink-0 bg-line lg:hidden ${wrap ? "my-1 h-px w-full" : "my-1.5 w-px self-stretch"}`} /> : null}
 						{heading ? (
 							<p
 								className={`m-0 hidden px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted lg:block ${

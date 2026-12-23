@@ -115,6 +115,7 @@ function SiteView({ project, tab, onTab, history, taken }) {
 				menu={
 					<SectionMenu
 						label="Site sections"
+						wrap
 						current={current}
 						items={tabs.map((item) => ({
 							id: item.id,
