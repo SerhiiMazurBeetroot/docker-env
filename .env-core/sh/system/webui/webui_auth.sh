@@ -20,7 +20,7 @@ webui_ensure_auth_token() {
 			token=$(LC_CTYPE=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)
 		fi
 		save_settings "WEBUI_TOKEN=$token"
-		ECHO_INFO "Web UI token saved. Show it with 1 System → 2 Web UI → 4 Show sign-in token."
+		ECHO_INFO "Web UI token saved. Show it with System → Web UI → Sign-in token."
 	fi
 
 	if [[ -n "${DIR_NGINX:-}" ]]; then

@@ -185,7 +185,7 @@ function AccessCard() {
 			<div className="space-y-3 px-4 py-4 text-sm text-muted">
 				<p className="m-0 text-fg/80">
 					API and dashboard actions use the same sign-in token. Get it from{" "}
-					<span className="font-medium text-fg">System → Web UI → Show sign-in token</span> in the CLI, or see the{" "}
+					<span className="font-medium text-fg">System → Web UI → Sign-in token</span> in the CLI, or see the{" "}
 					<Link href="/docs/web-ui#sign-in" className="text-accent underline underline-offset-2 hover:opacity-90">
 						sign-in guide
 					</Link>
