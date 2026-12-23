@@ -55,7 +55,7 @@ If Start says the UI is already running, use the printed URL. Do not treat “al
 - Toggle extra `/etc/hosts` names when the container can write the hosts file
 - Open container logs in Dozzle
 - Create a new project with **New site** (same types as the CLI). Work-in-progress types are listed only when `ENV_MODE=development` and are marked **dev**. Version fields list the published releases in `.env-core/data/catalog.json`. The Web UI refreshes that file once a day. Leave a field on Default to use the type’s default version. A version that is not in that file is rejected before Docker starts.
-- Read these guides from **Documentation** in the header (`/docs`)
+- Read these guides on **Docs** (`/docs`). Longer pages have an **On this page** list of their sections: beside the text on wide screens, above it on narrower ones. On phones the list of guides is closed above the text; tap it to pick another guide
 
 ### Containers docker-env does not manage
 

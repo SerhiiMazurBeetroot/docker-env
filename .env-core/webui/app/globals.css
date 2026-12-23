@@ -435,6 +435,20 @@
 		background: rgb(var(--danger));
 	}
 
+	/* Running text stays at about 80 characters a line; tables, code and images use the full
+	   column. The scroll margin keeps a linked heading clear of the phones' sticky top bar. */
+	.doc-prose > :is(h1, h2, h3, p, ul, ol) {
+		@apply max-w-[40rem];
+	}
+
+	.doc-prose :is(h1, h2, h3) {
+		@apply scroll-mt-32 md:scroll-mt-6;
+	}
+
+	.doc-prose p {
+		@apply my-3;
+	}
+
 	.doc-prose h1 {
 		@apply m-0 text-2xl font-extrabold tracking-tight;
 	}
@@ -458,7 +472,7 @@
 
 	.doc-prose ul,
 	.doc-prose ol {
-		@apply my-3 space-y-1 pl-5;
+		@apply my-3 space-y-2 pl-5;
 	}
 
 	.doc-prose ul {

@@ -251,11 +251,22 @@ function splitRow(line) {
 	return value.split("|");
 }
 
+// A heading as plain text, for the page's contents list.
+function plainText(text) {
+	return text
+		.replace(/!?\[([^\]]*)\]\([^)\s]+\)/g, "$1")
+		.replace(/\*\*([^*]+)\*\*/g, "$1")
+		.replace(/`([^`]+)`/g, "$1")
+		.trim();
+}
+
+// The page as HTML, and its ## and ### headings ({ level, id, title }) for the contents list.
 function renderMarkdown(source, fileDir) {
 	const root = docsRoot();
 	const ctx = { fileDir, root };
 	const lines = String(source).replace(/\r\n/g, "\n").split("\n");
 	const html = [];
+	const headings = [];
 	let i = 0;
 
 	while (i < lines.length) {
@@ -293,6 +304,7 @@ function renderMarkdown(source, fileDir) {
 				.replace(/[^\w\s-]/g, "")
 				.trim()
 				.replace(/\s+/g, "-");
+			if (level > 1) headings.push({ level, id, title: plainText(heading[2]) });
 			html.push(`<h${level} id="${escapeHtml(id)}">${inline(heading[2], ctx)}</h${level}>`);
 			i += 1;
 			continue;
@@ -347,7 +359,7 @@ function renderMarkdown(source, fileDir) {
 		html.push(`<p>${inline(para.join(" "), ctx)}</p>`);
 	}
 
-	return html.join("\n");
+	return { html: html.join("\n"), headings };
 }
 
 export function readDoc(slug) {
@@ -364,7 +376,7 @@ export function readDoc(slug) {
 	return {
 		slug: slugFromRel(rel),
 		title: titleFromMarkdown(source, path.basename(rel, ".md")),
-		html: renderMarkdown(source, path.dirname(full)),
+		...renderMarkdown(source, path.dirname(full)),
 	};
 }
 
