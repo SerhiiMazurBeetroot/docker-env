@@ -13,7 +13,8 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 # repository's files go into it.
 #
 # The file is a small part of YAML, read here without a YAML tool (none is on macOS or in the
-# Web UI image): "key: value", one level under "versions", a list under "services", comments.
+# Web UI image): "key: value", one level under "versions", a list under "services" and under
+# each name in "hooks" (run by project/tools/hooks/hooks.sh), comments.
 
 CLI_CONFIG_FILE=".docker-env.yml"
 
@@ -59,7 +60,7 @@ _cli_config_value() {
 # cli_config_parse FILE: the file as JSON. What it does not know is left out with a warning,
 # so a file from a newer docker-env still works.
 cli_config_parse() {
-	local file="$1" line key value item section="" number=0 rows="" bad=0
+	local file="$1" line key value item section="" hook="" number=0 rows="" bad=0
 	local top='^([A-Za-z_][A-Za-z0-9_-]*):([[:space:]].*)?$'
 	local nested='^ +([A-Za-z_][A-Za-z0-9_-]*):([[:space:]].*)?$'
 	local listed='^ *-([[:space:]].*)$'
@@ -79,6 +80,10 @@ cli_config_parse() {
 				;;
 			versions)
 				[[ -z "$value" || "$value" == "{}" ]] || { bad=1 && break; }
+				;;
+			hooks)
+				[[ -z "$value" || "$value" == "{}" ]] || { bad=1 && break; }
+				hook=""
 				;;
 			services)
 				rows+="services"$'\n'
@@ -108,6 +113,26 @@ cli_config_parse() {
 			else
 				_cli_site_error "${CLI_CONFIG_FILE}: version \"${key}\" is not known to this docker-env, so it is not used."
 			fi
+		elif [[ "$section" == "hooks" && "$line" =~ $nested ]]; then
+			hook="${BASH_REMATCH[1]}"
+			value=$(_cli_config_value "${BASH_REMATCH[2]:-}") || { bad=1 && break; }
+			[[ -z "$value" || "$value" == "[]" ]] || { bad=1 && break; }
+			case "$hook" in
+			post-start | post-import-db | post-create) ;;
+			*)
+				_cli_site_error "${CLI_CONFIG_FILE}: hook \"${hook}\" is not known to this docker-env, so it is not used."
+				hook="?"
+				;;
+			esac
+		elif [[ "$section" == "hooks" && "$hook" == "?" ]]; then
+			continue
+		elif [[ "$section" == "hooks" && -n "$hook" && "$line" =~ $listed ]]; then
+			value=$(_cli_config_value "${BASH_REMATCH[1]}") || { bad=1 && break; }
+			# A block of text ("|", ">") is YAML this reader does not have.
+			case "$value" in
+			"" | "|"* | ">"*) bad=1 && break ;;
+			esac
+			rows+="hook"$'\t'"${hook}"$'\t'"${value//$'\t'/ }"$'\n'
 		elif [[ "$section" == "services" && "$line" =~ $listed ]]; then
 			value=$(_cli_config_value "${BASH_REMATCH[1]}") || { bad=1 && break; }
 			rows+="service"$'\t'"${value}"$'\n'
@@ -124,6 +149,7 @@ cli_config_parse() {
 	printf '%s' "$rows" | jq -Rnc '
 		reduce (inputs | split("\t")) as $row ({versions: {}};
 			if $row[0] == "version" then .versions[$row[1]] = $row[2]
+			elif $row[0] == "hook" then .hooks[$row[1]] += [$row[2]]
 			elif $row[0] == "services" then .services = []
 			elif $row[0] == "service" then .services += [$row[1]]
 			else .[$row[0]] = $row[1] end)'
@@ -279,6 +305,17 @@ cli_config_text() {
 			(if $extra != [] then "services:", $extra[] else "services: []" end)'
 }
 
+# The hooks of FILE as they are written there, with the comments above them: they are yours,
+# not something the site can tell, so docker-env config keeps them.
+_cli_config_hooks_text() {
+	awk '
+		/^hooks:/ { on = 1; printf "%s", held; held = ""; print; next }
+		/^[A-Za-z_]/ { on = 0; held = ""; next }
+		/^[[:space:]]*(#.*)?$/ { held = held $0 "\n"; next }
+		on { printf "%s", held; held = ""; print }
+	' "$1"
+}
+
 # config [--force]
 cli_config() {
 	local force=0 folder text file shown
@@ -316,6 +353,9 @@ cli_config() {
 	[[ "$folder" == "." ]] && file="${PROJECT_ROOT_DIR}/${CLI_CONFIG_FILE}"
 	shown="${file#"${PROJECT_ROOT_DIR}"/}"
 	if [[ -f "$file" ]]; then
+		if grep -q '^hooks:' "$file"; then
+			text+=$'\n'"$(_cli_config_hooks_text "$file")"
+		fi
 		if [[ "$(cat "$file")" == "$text" ]]; then
 			ECHO_SUCCESS "${shown} is up to date"
 			return 0
@@ -439,15 +479,25 @@ _cli_config_finish() (
 		php_composer_install
 		;;
 	# The packages are installed in the image: build it again from the repository's package.json.
-	nextjs) _webui_clone_cli rebuild "$name" ;;
-	directus) _webui_clone_cli restart "$name" ;;
+	# Hooks come after this step (_cli_config_hooks).
+	nextjs) DOCKER_ENV_HOOKS=0 _webui_clone_cli rebuild "$name" ;;
+	directus) DOCKER_ENV_HOOKS=0 _webui_clone_cli restart "$name" ;;
 	esac
+)
+
+# The repository's hooks for a new site that runs: post-create once, then its first post-start.
+_cli_config_hooks() (
+	local status=0
+	webui_select_project "$1" || return 1
+	site_hooks_run post-create || status=1
+	site_hooks_run post-start || true
+	return "$status"
 )
 
 # cli_config_create REPO [NAME] [DOMAIN]: makes the site from the files in REPO.
 cli_config_create() {
 	local repo="$1" name="${2:-}" domain="${3:-}" file="$1/$CLI_CONFIG_FILE"
-	local json type folder old_name old_full new_full root line
+	local json type folder old_name old_full new_full root line status=0
 	local -a options=()
 
 	if [[ ! -f "$file" || -L "$file" ]]; then
@@ -518,7 +568,9 @@ cli_config_create() {
 		esac
 		return 1
 	fi
+	_cli_config_hooks "$name" || status=1
 	ECHO_SUCCESS "Created ${name}: https://${new_full}"
+	((!status)) || ECHO_WARN_YELLOW "Its post-create hooks did not finish (see above). Run the ones that are left yourself: they do not run again."
 	[[ "$folder" == "." ]] || root="${root}/${folder}"
 	ECHO_TEXT "The repository is in ${root}"
 	case "$type" in
@@ -526,6 +578,7 @@ cli_config_create() {
 		ECHO_TEXT "Its database is new. To use another one, run there: docker-env db import dump.sql"
 		;;
 	esac
+	return "$status"
 }
 
 # cli_create_from ADDRESS|FOLDER [NAME] [DOMAIN]

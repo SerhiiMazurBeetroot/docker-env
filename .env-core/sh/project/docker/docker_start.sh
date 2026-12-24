@@ -32,6 +32,7 @@ docker_start_project() {
 			docker_nginx_restart || true
 
 			fix_permissions
+			site_hooks_run post-start || true
 			return 0
 		fi
 
@@ -53,6 +54,7 @@ docker_start_project() {
 		echo "Starting Container"
 		docker_compose_runner "up -d" || return 1
 		docker_nginx_restart || true
+		site_hooks_run post-start || true
 		return 0
 	fi
 

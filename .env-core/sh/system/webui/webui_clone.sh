@@ -120,7 +120,7 @@ webui_clone_is_multisite() {
 _webui_clone_cli() {
 	local -a keep=()
 	local name
-	for name in PATH HOME TZ LANG LC_ALL TERM DOCKER_HOST DOCKER_CONTEXT DOCKER_CONFIG ENV_MODE; do
+	for name in PATH HOME TZ LANG LC_ALL TERM DOCKER_HOST DOCKER_CONTEXT DOCKER_CONFIG ENV_MODE DOCKER_ENV_HOOKS; do
 		[[ -n "${!name:-}" ]] && keep+=("${name}=${!name}")
 	done
 	env -i "${keep[@]}" ENV_DIR="$ENV_DIR" DOCKER_ENV_DIR="${DOCKER_ENV_DIR:-$ENV_DIR}" \
@@ -224,7 +224,8 @@ webui_clone_fill() {
 		mkdir -p "$new_dump_dir"
 		cp "$dump" "$new_dump_dir/" || return 1
 		ECHO_YELLOW "Restoring the database into ${name}..."
-		_webui_clone_cli db import "$name" "$(basename "$dump")" || return 1
+		# Without post-import-db hooks: they already ran on the data that is copied.
+		DOCKER_ENV_HOOKS=0 _webui_clone_cli db import "$name" "$(basename "$dump")" || return 1
 		ECHO_YELLOW "Replacing ${src_full} with ${new_full} in the database..."
 		_webui_clone_cli db replace "$name" "$src_full" "$new_full" || return 1
 	fi

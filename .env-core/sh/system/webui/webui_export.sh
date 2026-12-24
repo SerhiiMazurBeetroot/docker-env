@@ -300,7 +300,8 @@ webui_import_fill() {
 		file="import-$(date +%Y-%m-%d-%H%M%S).sql.gz"
 		cp "$dir/database.sql.gz" "$dump_dir/$file" || return 1
 		ECHO_YELLOW "Restoring the database..."
-		if ! _webui_clone_cli db import "$name" "$file"; then
+		# Without post-import-db hooks: they already ran on the exported data.
+		if ! DOCKER_ENV_HOOKS=0 _webui_clone_cli db import "$name" "$file"; then
 			rm -f "${dump_dir:?}/${file}"
 			return 1
 		fi

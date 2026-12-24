@@ -17,7 +17,7 @@ cli_db_usage() {
 # Selects the site and waits until its database answers: right after "docker-env start" the
 # container runs before the database does.
 _cli_db_select() {
-	local name i
+	local name
 
 	cli_site_select || return 1
 	if [[ "${DB_TYPE:-0}" == "0" || -z "${DOCKER_CONTAINER_DB:-}" ]]; then
@@ -34,16 +34,7 @@ _cli_db_select() {
 	name=$(instances_get db_name) || name=""
 	DB_NAME="${name:-${DB_NAME:-}}"
 
-	if [[ "$DB_TYPE" == "MYSQL" ]]; then
-		database_wait_mysql_ready >&2
-		return
-	fi
-	for ((i = 0; i < 30; i++)); do
-		docker exec "$DOCKER_CONTAINER_DB" pg_isready -q -h 127.0.0.1 >/dev/null 2>&1 && return 0
-		sleep 1
-	done
-	_cli_site_error "The database in ${DOCKER_CONTAINER_DB} does not answer."
-	return 1
+	database_wait_ready >&2
 }
 
 # _cli_db_file_type FILE: sql, sql.gz or dump, from the name; 1 for a name the site's

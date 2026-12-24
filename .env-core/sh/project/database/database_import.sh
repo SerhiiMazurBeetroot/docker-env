@@ -71,6 +71,7 @@ database_import() {
 						if [[ ${CLI_NONINTERACTIVE:-0} -ne 1 && ${TEST_RUNNING:-0} -ne 1 ]]; then
 							database_search_replace
 						fi
+						site_hooks_run post-import-db || true
 					else
 						attempts=$((attempts + 1))
 						if ((attempts >= max_attempts)); then

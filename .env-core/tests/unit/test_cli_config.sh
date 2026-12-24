@@ -66,9 +66,31 @@ assert_eq 'null' "$(cfg_parse 'type: php' | jq -c .services)" "services not name
 assert_eq '"php"' "$(cfg_parse $'type: php\r' | jq -c .type)" "Windows line ends"
 printf 'type: php' >"$cfg_file"
 assert_eq '"php"' "$(cli_config_parse "$cfg_file" | jq -c .type)" "no line end at the end"
-printf 'type: php\nhooks:\n  post-start:\n    - exec: "a: b"\nname: x\n' >"$cfg_file"
+printf 'type: php\ntasks:\n  one:\n    - exec: "a: b"\nname: x\n' >"$cfg_file"
 assert_eq '["php","x"]' "$(cli_config_parse "$cfg_file" 2>/dev/null | jq -c '[.type,.name]')" "an unknown part is skipped"
-assert_contains "$(cli_config_parse "$cfg_file" 2>&1 >/dev/null)" '"hooks" is not known' "and said"
+assert_contains "$(cli_config_parse "$cfg_file" 2>&1 >/dev/null)" '"tasks" is not known' "and said"
+cat >"$cfg_file" <<'YAML'
+type: php
+hooks:
+  post-start:
+    # one
+    - wp cache flush   # with a comment
+    - 'wp option update blogname "My: site"'
+    - test -f a && echo "b #c"
+  post-import-db: []
+  post-create:
+  - npm install
+  post-party:
+    - echo no
+name: x
+YAML
+assert_eq '{"post-create":["npm install"],"post-start":["wp cache flush","wp option update blogname \"My: site\"","test -f a && echo \"b"]}' \
+	"$(cli_config_parse "$cfg_file" 2>/dev/null | jq -cS .hooks)" "hooks, read as YAML reads them"
+assert_eq "x" "$(cli_config_parse "$cfg_file" 2>/dev/null | jq -r .name)" "what follows the hooks"
+assert_contains "$(cli_config_parse "$cfg_file" 2>&1 >/dev/null)" '"post-party" is not known' "a hook with another name is said"
+for cfg_bad in $'hooks:\n  - a' $'hooks:\n  post-start: a' $'hooks:\n  post-start:\n    - |' $'hooks:\n  post-start:\n    -  ' 'hooks: a'; do
+	assert_false "not readable hooks: ${cfg_bad}" cfg_parse "$cfg_bad" >/dev/null
+done
 for cfg_bad in 'type php' $'type: php\n  php: 8' $'versions:\n\tphp: 8' 'name: "x' 'name: "x" y' 'services: a' 'versions: 8'; do
 	assert_false "not readable: ${cfg_bad}" cfg_parse "$cfg_bad" >/dev/null
 done
@@ -231,6 +253,13 @@ assert_false "a changed file is not replaced" cfg_run wordpress/dev.blog.local c
 assert_contains "$(cat "$cfg_site/wp-content/.docker-env.yml")" "# mine" "and stays as it was"
 assert_true "--force replaces it" cfg_run wordpress/dev.blog.local config --force >/dev/null
 assert_eq "" "$(grep '# mine' "$cfg_site/wp-content/.docker-env.yml")" "replaced"
+printf '\n# mine\nhooks:\n  post-start:\n    # why\n    - wp cache flush\n' >>"$cfg_site/wp-content/.docker-env.yml"
+cfg_before=$(cat "$cfg_site/wp-content/.docker-env.yml")
+assert_contains "$(cfg_run wordpress/dev.blog.local config)" "up to date" "hooks are not a difference from the site"
+sed_inplace 's/8\.3/8.1/' "$cfg_site/wp-content/.docker-env.yml"
+cfg_run wordpress/dev.blog.local config --force >/dev/null
+assert_eq "$cfg_before" "$(cat "$cfg_site/wp-content/.docker-env.yml")" "--force keeps the hooks and their comments"
+rm "$cfg_site/wp-content/.docker-env.yml"
 cfg_git "$cfg_site/wp-content/themes/shop"
 cfg_run wordpress/dev.blog.local/wp-content/themes/shop config >/dev/null
 assert_contains "$(cat "$cfg_site/wp-content/themes/shop/.docker-env.yml" 2>/dev/null)" "folder: wp-content/themes/shop" "in a theme's repository"
@@ -252,6 +281,11 @@ cfg_from() (
 	healthcheck() { :; }
 	build_visible_projects() { :; }
 	_cli_config_finish() { [[ "${CFG_FINISH:-ok}" == ok ]]; }
+	webui_select_project() { :; }
+	site_hooks_run() {
+		echo "HOOKS $1"
+		[[ "${CFG_HOOKS:-ok}" == ok ]]
+	}
 	_webui_clone_cli() {
 		printf 'CLI %s\n' "$*"
 		[[ "$1" == "create" ]] || return 0
@@ -271,6 +305,11 @@ cfg_out=$(cfg_from --from "$cfg_repo")
 assert_contains "$cfg_out" "CLI create wordpress shop SERVICES=mail DOMAIN=shop.test" "from a folder: the file's values"
 assert_contains "$cfg_out" "Created shop" "made"
 assert_eq "x" "$(cat "$cfg_env/wordpress/dev.shop.local/wp-content/style.css" 2>/dev/null)" "with the repository's files"
+assert_eq "HOOKS post-create,HOOKS post-start," "$(grep HOOKS <<<"$cfg_out" | tr '\n' ',')" "then its hooks, in this order"
+cfg_out=$(CFG_HOOKS=no cfg_from --from "$cfg_repo" || echo "failed")
+assert_contains "$cfg_out" "Created shop" "a failed post-create hook keeps the site"
+assert_contains "$cfg_out" "post-create hooks did not finish" "says so"
+assert_contains "$cfg_out" "failed" "and is a failure for a script"
 cfg_out=$(cfg_from --from "$cfg_repo" --name other)
 assert_contains "$cfg_out" "CLI create wordpress other SERVICES=mail" "another name"
 assert_eq "" "$(grep 'DOMAIN=' <<<"$cfg_out")" "gets its own address"

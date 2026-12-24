@@ -257,6 +257,22 @@ database_wait_mysql_ready() {
 	return 1
 }
 
+# Waits until the selected site's database answers, MySQL or PostgreSQL.
+database_wait_ready() {
+	local i
+
+	if [[ "${DB_TYPE:-}" == "MYSQL" ]]; then
+		database_wait_mysql_ready
+		return
+	fi
+	for ((i = 0; i < 30; i++)); do
+		docker exec "$DOCKER_CONTAINER_DB" pg_isready -q -h 127.0.0.1 >/dev/null 2>&1 && return 0
+		sleep 1
+	done
+	DOMAIN_NAME="" ECHO_ERROR "The database in ${DOCKER_CONTAINER_DB} does not answer."
+	return 1
+}
+
 wait_for_db() {
 	local db_name
 

@@ -27,13 +27,15 @@ docker_wait_wp_copied() {
 	return 1
 }
 
+# Also the last step of a rebuild.
 docker_restart() {
 	docker_require_project_context "======= RESTART project ========" || return 1
 
 	if container_is_running; then
 		docker_wait_wp_copied || return 1
 		[[ -f "${PROJECT_DOCKER_DIR}/docker-compose.yml" ]] && docker_compose_runner "restart"
-		docker_nginx_restart
+		docker_nginx_restart || return
+		site_hooks_run post-start || true
 	else
 		ECHO_ERROR "Docker container doesn't exist [docker_restart] [${PROJECT_ROOT_DIR:-}]"
 		return 1

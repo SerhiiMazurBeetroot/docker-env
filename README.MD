@@ -100,7 +100,7 @@ docker-env wp plugin list
 docker-env logs -f
 ```
 
-Also `describe` (addresses, database login, ports), `config` (a `.docker-env.yml` for your repository, so `docker-env create --from <address>` makes the same site elsewhere), `start`, `stop`, `shell`, `composer`, `artisan`, `npm` and `db import` / `db export` / `db snapshot`: [Commands for the site you are in](./.env-core/docs/getting-started.md#commands-for-the-site-you-are-in).
+Also `describe` (addresses, database login, ports), `config` (a `.docker-env.yml` for your repository, so `docker-env create --from <address>` makes the same site elsewhere, with [hooks](./.env-core/docs/getting-started.md#hooks) for the steps you repeat), `start`, `stop`, `shell`, `composer`, `artisan`, `npm` and `db import` / `db export` / `db snapshot`: [Commands for the site you are in](./.env-core/docs/getting-started.md#commands-for-the-site-you-are-in).
 
 More detail: [Getting started](./.env-core/docs/getting-started.md).
 

@@ -154,6 +154,7 @@ nextjs_local_start() {
 	done
 	docker_nginx_restart || true
 	ECHO_SUCCESS "Local Next.js is up [${DOMAIN_FULL}]"
+	site_hooks_run post-start || true
 }
 
 nextjs_local_remove() {

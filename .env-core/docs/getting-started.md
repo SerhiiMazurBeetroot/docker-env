@@ -196,6 +196,9 @@ multisite: false
 services:
   - mail
   - phpmyadmin
+hooks:
+  post-start:
+    - wp cache flush
 ```
 
 | Key | Meaning |
@@ -207,13 +210,45 @@ services:
 | `versions` | `php`, `wordpress`, `node`, `nextjs`, `directus`. `"7.0"` means the newest 7.0. When a version is no longer offered, the nearest one is used, or the default, with a warning |
 | `table_prefix`, `multisite` | WordPress only |
 | `services` | The extra containers to keep, such as `mail` and `phpmyadmin`. `[]` means none; without this key the site gets all of its type's |
+| `hooks` | Commands that run by themselves after a start, a database import or the site's creation. See [below](#hooks) |
 
 - **The database is not in the file**, and neither are passwords. The new site starts with a new database; bring yours with `docker-env db import`.
 - The site's `docker` folder (`wp-docker` in WordPress) is always made new, because it has this computer's ports and passwords. Changes you made there do not travel, and neither do services you added yourself: docker-env names them in a warning.
 - In Bedrock and PHP sites the repository's Composer packages are installed; a Next.js site is built from its `package.json`. Packages of a theme or plugin are yours to install.
 - A private repository on GitHub or GitLab uses the token saved in docker-env, or the way git signs in in your terminal.
-- `docker-env config` does not overwrite a file that differs from the site: it shows the difference. `--force` replaces it.
+- `docker-env config` does not overwrite a file that differs from the site: it shows the difference. `--force` replaces it, but keeps your `hooks`.
 - Use `--from` only with repositories you trust: their code runs on your computer.
+
+#### Hooks
+
+Steps you repeat by hand can run by themselves. List them under `hooks` in the site's `.docker-env.yml`:
+
+```yaml
+hooks:
+  post-create:
+    - wp plugin activate woocommerce
+  post-start:
+    - wp cache flush
+  post-import-db:
+    - wp search-replace https://example.com https://dev.blog.local
+    - wp plugin deactivate wp-rocket
+```
+
+| Hook | When it runs |
+| --- | --- |
+| `post-create` | Once, after `docker-env create --from` made the site. A new, cloned or imported site does not run it |
+| `post-start` | After the site starts, restarts or is rebuilt, also as part of another change such as new versions. After `post-create` for a site made with `--from` |
+| `post-import-db` | After a dump is imported: `docker-env db import`, **Database → Import** in the menu, or a restore in the Web UI's Database tab. Not when a site is cloned or imported from a file |
+
+They run the same way from the terminal and the Web UI, where their output is in the console.
+
+- **Commands run inside the site's containers, never directly on your computer.** The first word picks the container: `wp`, `composer`, `artisan` and `npm` work as in `docker-env wp` and the others, for the same site types. Anything else runs in the app container's shell, for example `rm -rf cache`.
+- They start in the folder of the `.docker-env.yml`, when the container has that folder, else in the container's working folder. `artisan` always starts in the app's folder.
+- They run in order, and nobody can answer a question: add options such as `--yes` or `--no-interaction`. A command has to end by itself, so not `npm run dev`.
+- When one fails, the ones after it do not run and you see an error. The start or the import itself still counts as done. `create --from` keeps the site, but ends with an error.
+- The file can be in the site's folder, in its content folder (`wp-content`, `app`, `backend`), or in one theme or plugin. The first one found in that order is used. Any site type can have one with only `hooks` in it.
+- Put a command that starts with a quote, or has a `#` after a space, in single quotes: `- 'wp option update blogname "Shop #1"'`.
+- To skip the hooks once: `DOCKER_ENV_HOOKS=0 docker-env start`.
 
 #### In scripts
 

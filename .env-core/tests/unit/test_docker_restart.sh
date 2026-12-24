@@ -23,6 +23,7 @@ restart_calls() (
 	container_is_running() { return 0; }
 	docker_compose_runner() { echo "$1" >>"$calls"; }
 	docker_nginx_restart() { echo nginx >>"$calls"; }
+	site_hooks_run() { echo "$1" >>"$calls"; return 1; }
 	sleep() { echo wait >>"$calls"; }
 	docker() {
 		local n
@@ -36,6 +37,6 @@ restart_calls() (
 	tr '\n' ' ' <"$calls" | sed 's/ $//'
 )
 
-assert_eq "restart nginx exit 0" "$(restart_calls 0)" "nothing is copied: restarts at once"
-assert_eq "wait wait restart nginx exit 0" "$(restart_calls 2)" "waits for the copy, then restarts"
+assert_eq "restart nginx post-start exit 0" "$(restart_calls 0)" "nothing is copied: restarts at once"
+assert_eq "wait wait restart nginx post-start exit 0" "$(restart_calls 2)" "waits for the copy, then restarts"
 assert_eq "exit 1" "$(restart_calls 1000 | sed 's/wait //g')" "a copy that never ends is not cut off"

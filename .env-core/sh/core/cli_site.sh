@@ -115,8 +115,29 @@ _cli_site_tty() {
 	fi
 }
 
-# Laravel and PHP images have no Composer: it runs in a throwaway container on the app's
-# folder, as the menu's Composer items do, so the site does not have to be running.
+# Sets CLI_SITE_OPTIONS: the docker exec options wp | composer | artisan | npm | shell needs.
+_cli_site_options() {
+	CLI_SITE_OPTIONS=()
+	case "$1" in
+	composer) CLI_SITE_OPTIONS=(-e COMPOSER_ALLOW_SUPERUSER=1) ;;
+	# As you, so the files it makes are yours. That user has no home folder in the image, and
+	# tinker needs one to write to.
+	artisan) CLI_SITE_OPTIONS=(-u "$(_cli_site_user)" -e HOME=/tmp) ;;
+	esac
+}
+
+# You, as uid:gid. The Web UI's container runs as root: there, the owner of the site's folder.
+_cli_site_user() {
+	if [[ "$(id -u)" == "0" ]]; then
+		stat -c '%u:%g' "$PROJECT_ROOT_DIR" 2>/dev/null || stat -f '%u:%g' "$PROJECT_ROOT_DIR"
+		return
+	fi
+	printf '%s:%s' "$(id -u)" "$(id -g)"
+}
+
+# _cli_site_composer_image COMMAND [ARGS...]: Laravel and PHP images have no Composer, so
+# COMMAND runs in a throwaway container on the app's folder, as the menu's Composer items do:
+# the site does not have to be running.
 _cli_site_composer_image() {
 	local dir="$PROJECT_ROOT_DIR" workdir="/app" here app
 
@@ -136,24 +157,24 @@ _cli_site_composer_image() {
 
 	_cli_site_tty
 	docker run --rm "$CLI_SITE_TTY" \
-		-u "$(id -u):$(id -g)" \
+		-u "$(_cli_site_user)" \
 		-e COMPOSER_HOME=/tmp/composer \
 		-v "$dir":/app \
 		-w "$workdir" \
 		composer:2 \
-		composer "$@"
+		"$@"
 }
 
 # cli_site_exec wp|composer|artisan|npm|shell [ARGS...]
 cli_site_exec() {
 	local cmd="$1" container workdir=""
-	local -a options=() run=()
+	local -a run=()
 	shift
 
 	cli_site_select || return 1
 
 	if [[ "$cmd" == "composer" && ("$PROJECT_TYPE" == "laravel" || "$PROJECT_TYPE" == "php") ]]; then
-		_cli_site_composer_image "$@"
+		_cli_site_composer_image composer "$@"
 		return
 	fi
 
@@ -168,26 +189,19 @@ cli_site_exec() {
 
 	case "$cmd" in
 	wp) run=(wp --allow-root) ;;
-	composer)
-		run=(composer)
-		options=(-e COMPOSER_ALLOW_SUPERUSER=1)
-		;;
-	artisan)
-		run=(php artisan)
-		# As you, so the files it makes are yours. That user has no home folder in the
-		# image, and tinker needs one to write to.
-		options=(-u "$(id -u):$(id -g)" -e HOME=/tmp)
-		;;
+	composer) run=(composer) ;;
+	artisan) run=(php artisan) ;;
 	npm) run=(npm) ;;
 	shell) run=(sh) ;;
 	esac
 
+	_cli_site_options "$cmd"
 	# artisan is only in the app's root, which is the container's working folder.
 	[[ "$cmd" == "artisan" ]] || workdir=$(_cli_site_workdir "$container")
-	[[ -n "$workdir" ]] && options+=(-w "$workdir")
+	[[ -n "$workdir" ]] && CLI_SITE_OPTIONS+=(-w "$workdir")
 
 	_cli_site_tty
-	docker exec "$CLI_SITE_TTY" ${options[@]+"${options[@]}"} "$container" "${run[@]}" "$@"
+	docker exec "$CLI_SITE_TTY" ${CLI_SITE_OPTIONS[@]+"${CLI_SITE_OPTIONS[@]}"} "$container" "${run[@]}" "$@"
 }
 
 # cli_site_logs [docker logs options]: the app container's last 80 lines; -f follows them. Also

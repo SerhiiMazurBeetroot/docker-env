@@ -6,7 +6,7 @@ How the CLI is structured, and how to name a new function. Bash has one global n
 
 `setup.sh` sets `CORE_VERSION` and `ENV_DIR`, sources `sh/autoloader.sh`, then either:
 
-- `cli_dispatch` when arguments are present (`create`, `catalog --json`, or a command for the current site such as `wp`: `sh/core/cli_site.sh`, `sh/core/cli_db.sh`, `sh/core/cli_describe.sh`, `sh/core/cli_config.sh`)
+- `cli_dispatch` when arguments are present (`create`, `catalog --json`, or a command for the current site such as `wp`: `sh/core/cli_site.sh`, `sh/core/cli_db.sh`, `sh/core/cli_describe.sh`, `sh/core/cli_config.sh`, whose hooks run from `sh/project/tools/hooks/hooks.sh`)
 - `main_actions` when there are none: healthcheck, startup logo, `primary_menu`
 
 The autoloader sources every `*.sh` under `sh/core` and `sh/menus`. Project and system scripts stay unloaded until `load_project_modules` or `load_system_modules`.
