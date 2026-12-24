@@ -39,6 +39,20 @@ assert_true "the rest of the config is kept" grep -q 'export default nextConfig;
 nextjs_allow_dev_origin "$app" dev.blog.local 16.5.0
 assert_eq "1" "$(grep -c 'allowedDevOrigins' "$app/next.config.mjs")" "added once"
 
+# 15 writes the empty config on one line.
+printf '%s\n' "/** @type {import('next').NextConfig} */" 'const nextConfig = {};' '' 'export default nextConfig;' >"$app/next.config.mjs"
+nextjs_allow_dev_origin "$app" dev.blog.local 15.5.31
+assert_eq "/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Opened at https://dev.blog.local through the docker-env proxy: dev needs it listed.
+  allowedDevOrigins: [\"dev.blog.local\"],
+};
+
+export default nextConfig;" "$(cat "$app/next.config.mjs")" "a one-line config is opened up"
+printf 'const nextConfig = { a: 1 };\n' >"$app/next.config.mjs"
+nextjs_allow_dev_origin "$app" dev.blog.local 15.5.31 >/dev/null 2>&1
+assert_eq "const nextConfig = { a: 1 };" "$(cat "$app/next.config.mjs")" "a one-line config with options is left alone"
+
 printf 'module.exports = {}\n' >"$app/next.config.js"
 rm "$app/next.config.mjs"
 nextjs_allow_dev_origin "$app" dev.blog.local 16.5.0 >/dev/null 2>&1

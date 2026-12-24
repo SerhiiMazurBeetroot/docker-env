@@ -60,7 +60,8 @@ docker_create_nextjs_scaffold() {
 
 # The site is opened at https://<host> through the proxy. Next.js 16 dev blocks its own
 # scripts and live reload for any host but localhost unless the host is listed in
-# allowedDevOrigins (15.2 added the option). Adds it to the generated next.config.
+# allowedDevOrigins (15.2 added the option). Adds it to the generated next.config, where 15
+# writes the empty config on one line ("= {};") and 16 on several.
 nextjs_allow_dev_origin() {
 	local dir="${1:-}" host="${2:-}" version="${3:-}" file major
 	major="${version%%.*}"
@@ -69,12 +70,14 @@ nextjs_allow_dev_origin() {
 	for file in "$dir/next.config.mjs" "$dir/next.config.js" "$dir/next.config.ts"; do
 		[[ -f "$file" ]] || continue
 		grep -q 'allowedDevOrigins' "$file" && return 0
-		if grep -q '^const nextConfig = {' "$file"; then
+		if grep -qE '^const nextConfig = [{](};?)?[[:space:]]*$' "$file"; then
 			awk -v host="$host" '
 				/^const nextConfig = \{/ && !done {
-					print
+					oneline = ($0 ~ /\}/)
+					print "const nextConfig = {"
 					print "  // Opened at https://" host " through the docker-env proxy: dev needs it listed."
 					print "  allowedDevOrigins: [\"" host "\"],"
+					if (oneline) print "};"
 					done = 1
 					next
 				}
