@@ -113,6 +113,18 @@ PROJECT_TYPE=wordpress
 container_is_running() { return 1; }
 assert_false "a stopped database is refused" webui_snapshot_take "" >/dev/null 2>&1
 
-unset -f container_is_running
-unset DOMAIN_NAME PROJECT_TYPE PROJECT_ROOT_DIR DB_TYPE DOCKER_CONTAINER_DB WEBUI_SNAPSHOT_ID
+# --- the database comes back before the files, so the site's hooks do not run then ---
+container_is_running() { return 0; }
+PROJECT_DATABASE_DIR="$sn/database"
+webui_db_import() { printf '%s %s' "${DOCKER_ENV_HOOKS:-1}" "$(cat "$site/wp-content/themes/t/style.css")" >"$sn/import"; }
+printf 'dump' | gzip >"$sn_dir/database.sql.gz"
+jq '.database = "MYSQL"' "$sn_dir/snapshot.json" >"$sn/meta.json" && mv "$sn/meta.json" "$sn_dir/snapshot.json"
+printf 'theme v4\n' >"$site/wp-content/themes/t/style.css"
+assert_true "a snapshot with a database is restored" webui_snapshot_restore_selected "$sn_id" 0 >/dev/null 2>&1
+assert_eq "0 theme v4" "$(cat "$sn/import")" "its database is imported with the hooks off, before the files"
+assert_eq "theme v1" "$(cat "$site/wp-content/themes/t/style.css")" "and the files follow"
+assert_eq "1" "${DOCKER_ENV_HOOKS:-1}" "the hooks are on again after it"
+
+unset -f container_is_running webui_db_import
+unset DOMAIN_NAME PROJECT_TYPE PROJECT_ROOT_DIR PROJECT_DATABASE_DIR DB_TYPE DOCKER_CONTAINER_DB WEBUI_SNAPSHOT_ID
 export FILE_INSTANCES="$sn_saved_instances"

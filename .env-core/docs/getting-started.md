@@ -241,7 +241,7 @@ hooks:
 | --- | --- |
 | `post-create` | Once, after `docker-env create --from` made the site. A new, cloned or imported site does not run it |
 | `post-start` | After the site starts, restarts or is rebuilt, also as part of another change such as new versions. After `post-create` for a site made with `--from` |
-| `post-import-db` | After a dump is imported: `docker-env db import`, **Database → Import** in the menu, or a restore in the Web UI's Database tab. Not when a site is cloned or imported from a file |
+| `post-import-db` | After a dump is imported: `docker-env db import`, **Database → Import** in the menu, or a restore in the Web UI's Database tab. Not when a site is cloned or imported from a file, or a snapshot is restored |
 
 They run the same way from the terminal and the Web UI, where their output is in the console.
 

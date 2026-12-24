@@ -270,7 +270,8 @@ webui_snapshot_restore_selected() {
 		mkdir -p "$PROJECT_DATABASE_DIR"
 		cp "$dir/database.sql.gz" "$PROJECT_DATABASE_DIR/$file" || return 1
 		local status=0
-		webui_db_import "$file" || status=$?
+		# No hooks: the files are not back yet, and they would change the restored database.
+		DOCKER_ENV_HOOKS=0 webui_db_import "$file" || status=$?
 		rm -f "${PROJECT_DATABASE_DIR:?}/${file}"
 		if ((status != 0)); then
 			ECHO_ERROR "The database restore failed. The files were not changed."
