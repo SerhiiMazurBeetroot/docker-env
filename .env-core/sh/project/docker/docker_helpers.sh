@@ -130,21 +130,36 @@ docker_compose_output() {
 	)
 }
 
-# docker_site_anonymous_volumes [MOUNT]
+# docker_site_anonymous_volumes [MOUNT...]
 # Names of the unnamed (anonymous) volumes of the site's containers, one per line; with
-# MOUNT, only those mounted at that path in the container. An image's
-# VOLUME that the compose file does not map gets one: WordPress core lives in such a volume.
+# MOUNTs, only those mounted at such a path in the container ("*/node_modules": in any
+# folder). An image's VOLUME that the compose file does not map gets one: WordPress core
+# lives in such a volume.
 # Docker gives them a random 64-digit name with no link to the site, so they can only be
 # found while the containers exist: read this before "down".
 docker_site_anonymous_volumes() {
-	local mount="${1:-}" ids
+	local ids name path mount
 	ids=$(docker_compose_output "ps -aq" 2>/dev/null) || return 0
 	[[ -n "$ids" ]] || return 0
 	# shellcheck disable=SC2086 # one id per word
 	docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name .Destination}}{{end}}{{end}}' $ids 2>/dev/null |
-		awk -v mount="$mount" '
-			length($1) == 64 && $1 !~ /[^0-9a-f]/ && (mount == "" || substr($0, 66) == mount) { print $1 }
-		' | sort -u || true
+		while read -r name path; do
+			[[ "$name" =~ ^[0-9a-f]{64}$ ]] || continue
+			(($#)) || printf '%s\n' "$name"
+			for mount in "$@"; do
+				# shellcheck disable=SC2053 # a pattern
+				if [[ "$path" == $mount ]]; then
+					printf '%s\n' "$name"
+				fi
+			done
+		done | sort -u || true
+}
+
+# The unnamed volumes that new containers fill again from the image: WordPress core, and a
+# Node site's packages and build. Another unnamed volume may hold data, such as a database
+# image's, and is left for Delete.
+docker_site_generated_volumes() {
+	docker_site_anonymous_volumes /var/www/html '*/node_modules' '*/.next'
 }
 
 # docker_volumes_remove NAME...: removes the ones that still exist and says so.
@@ -160,15 +175,14 @@ docker_volumes_remove() {
 	done
 }
 
-# Stops the site: "down", then its unnamed volume with WordPress core, which nothing can use
-# again (the next start gets a new one and fills it from the image). Only that one: another
-# unnamed volume may hold data, such as a database image's, and is left for Delete.
+# Stops the site: "down", then its generated volumes, which nothing can use again (the next
+# start gets new ones and fills them from the image).
 docker_site_down() {
-	local core
-	core=$(docker_site_anonymous_volumes /var/www/html)
+	local old
+	old=$(docker_site_generated_volumes)
 	docker_compose_runner "down" || return 1
 	# shellcheck disable=SC2086 # one name per word
-	docker_volumes_remove $core
+	docker_volumes_remove $old
 }
 
 # docker_names_matching NAME: read "name [id]" lines on stdin, print the last field of each match.
