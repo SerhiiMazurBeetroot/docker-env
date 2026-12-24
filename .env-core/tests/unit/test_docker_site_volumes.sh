@@ -10,6 +10,7 @@ unit_source "project/docker/docker_helpers.sh"
 unit_source "project/docker/docker_stop.sh"
 unit_source "project/docker/docker_stop_all.sh"
 unit_source "project/docker/docker_delete.sh"
+unit_source "project/tools/services/services.sh"
 
 dv_core=$(printf 'a%.0s' {1..64})
 dv_data=$(printf 'b%.0s' {1..64})
@@ -57,14 +58,15 @@ dv_run() (
 )
 DV_IDS=$'c1\nc2'
 DV_DB=blog_db_data
+dv_extra=$'blog_meilisearch_data\nblog_minio_data'
 assert_eq "$dv_core" "$(dv_run docker_stop)" "Stop removes the core volume only"
 assert_eq "$dv_core" "$(dv_run docker_stop_all)" "Stop all does the same"
 assert_eq "" "$(DV_DOWN_FAILS=1 dv_run docker_stop)" "Stop removes nothing when down fails"
 assert_eq "" "$(DV_IDS="" dv_run docker_stop)" "Stop of a stopped site removes nothing"
-assert_eq "$(printf '%s\n' "$dv_core" blog_db_data "$dv_data")" "$(dv_run docker_delete_project)" "Delete removes the database's and every unnamed one, once"
+assert_eq "$(printf '%s\n' "$dv_core" blog_db_data "$dv_data" "$dv_extra")" "$(dv_run docker_delete_project)" "Delete removes the database's, every unnamed one and the extra services', once"
 assert_false "and warns about none" grep -q "Could not delete" "$UNIT_TMP/dv-out"
-assert_eq "$(printf '%s\n' "$dv_core" "$dv_data")" "$(DV_DB="" dv_run docker_delete_project)" "Delete of a site without a database volume"
-assert_eq "blog_db_data" "$(DV_IDS="" dv_run docker_delete_project)" "Delete without containers: only the named volume"
+assert_eq "$(printf '%s\n' "$dv_core" "$dv_data" "$dv_extra")" "$(DV_DB="" dv_run docker_delete_project)" "Delete of a site without a database volume"
+assert_eq "$(printf '%s\n' blog_db_data "$dv_extra")" "$(DV_IDS="" dv_run docker_delete_project)" "Delete without containers: only the named volumes"
 
 unset -f dv_run
 unset dv_core dv_data dv_other DV_IDS DV_DB

@@ -154,6 +154,8 @@ delete_site_data() {
 		rm -f "${DIR_DATA}/last-used/${DOMAIN_NAME}"
 		# So do its CPU and memory limits: a new site with this name starts without them.
 		rm -f "${DIR_DATA}/limits/${DOMAIN_NAME}.json" "${DIR_DATA}/limits/${DOMAIN_NAME}.compose.yml"
+		# And its extra services.
+		rm -f "${DIR_DATA}/services/${DOMAIN_NAME}.compose.yml"
 	fi
 
 	#Remove from /etc/hosts

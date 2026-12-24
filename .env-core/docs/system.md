@@ -110,6 +110,7 @@ These are per-project virtual hosts, not ports on localhost:
 | --- | --- |
 | WordPress / Bedrock | `https://{DOMAIN_FULL}.phpmyadmin` |
 | Directus | `https://{DOMAIN_FULL}.pgadmin` |
+| Any site with a database, when [Adminer](web-ui.md#extra-services) is on | `https://{DOMAIN_FULL}.adminer` |
 
 ## Git tokens
 

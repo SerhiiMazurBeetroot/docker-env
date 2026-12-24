@@ -3,6 +3,7 @@
 // reached through a short-lived container when the mount is missing or read-only.
 import fs from "fs";
 import { dockerCapture, dockerStdin } from "./docker.js";
+import { savedServices } from "./siteServices.js";
 
 export function extraHostsForType(type, domainFull) {
 	if (!domainFull) return [];
@@ -36,6 +37,11 @@ export function extraHostsForType(type, domainFull) {
 		default:
 			return [];
 	}
+}
+
+// The type's extra hosts, then the ones of the site's extra services (siteServices.js).
+export function extraHostsForSite(type, domainFull, domain) {
+	return [...extraHostsForType(type, domainFull), ...savedServices(domain).links.map(({ key, host }) => ({ key, host }))];
 }
 
 let hostsCache = { at: 0, text: "", ok: false, source: "" };
@@ -218,7 +224,7 @@ export function rewriteHosts(text, action, site, extras) {
 export async function applyHostsExtras(action, domain, row) {
 	if (!row) return { ok: false, log: `Unknown project ${domain}` };
 
-	const extras = extraHostsForType(row.type, row.domainFull).map((item) => item.host);
+	const extras = extraHostsForSite(row.type, row.domainFull, row.domain).map((item) => item.host);
 	if (!extras.length) {
 		return { ok: true, log: `No extra hosts for ${row.type || "this project"}` };
 	}
@@ -257,8 +263,8 @@ export function hostTokenSet(text) {
 	return tokens;
 }
 
-export function hostsStatusFor(type, domainFull, tokens, readable) {
-	const extras = extraHostsForType(type, domainFull);
+export function hostsStatusFor(type, domainFull, tokens, readable, domain = "") {
+	const extras = extraHostsForSite(type, domainFull, domain);
 	const siteHost = String(domainFull || "").split("/")[0].toLowerCase();
 	const site = !!siteHost && tokens.has(siteHost);
 	const extraRows = extras.map((item) => ({

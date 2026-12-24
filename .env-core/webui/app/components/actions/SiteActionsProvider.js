@@ -301,6 +301,19 @@ export function SiteActionsProvider({ children }) {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/limits`, domain, "limits", "limits", [], changes, onFinish);
 	}
 
+	// Site page → Containers → Extra services. onFinish reads them again.
+	function runExtraService(domain, service, on, onFinish) {
+		return runStream(
+			`/api/projects/${encodeURIComponent(domain)}/services`,
+			domain,
+			`${service} ${on ? "on" : "off"}`,
+			"services",
+			[],
+			{ service, on },
+			onFinish,
+		);
+	}
+
 	// The new site's page opens when the clone is done.
 	function runClone(domain, name) {
 		return runStream(`/api/projects/${encodeURIComponent(domain)}/clone`, domain, "clone", "clone", [], { name }, ({ ok }) => {
@@ -493,6 +506,7 @@ export function SiteActionsProvider({ children }) {
 			versions: runVersions,
 			xdebug: runXdebug,
 			limits: runLimits,
+			extraService: runExtraService,
 			clone: runClone,
 			snapshot: runSnapshot,
 			git: runGit,

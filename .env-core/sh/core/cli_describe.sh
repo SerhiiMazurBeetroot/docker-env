@@ -32,15 +32,16 @@ _cli_describe_login() (
 
 # cli_describe_json: the selected site as one JSON object.
 cli_describe_json() {
-	local config="" login="null" row
+	local config="" login="null" row extra
 
+	extra=$(site_services_info) || extra=""
 	config=$(docker_compose_output "config --format json" 2>/dev/null) || config=""
 	[[ -n "$config" ]] || config="{}"
 	[[ "${DB_TYPE:-0}" == "0" || -z "${DOCKER_CONTAINER_DB:-}" ]] || login=$(_cli_describe_login)
 	row=$(instances_line "$DOMAIN_NAME") || row=""
 
-	# The compose config holds every password of the site: stdin, not an argument.
-	printf '%s\n%s\n' "$config" "$login" | jq -s \
+	# These hold the site's passwords: stdin, not arguments.
+	printf '%s\n%s\n%s\n' "$config" "$login" "${extra:-null}" | jq -s \
 		--arg name "$DOMAIN_NAME" \
 		--arg type "$PROJECT_TYPE" \
 		--arg typename "$(project_field label)" \
@@ -53,13 +54,14 @@ cli_describe_json() {
 		--argjson row "${row:-null}" \
 		--argjson urls "$(webui_collect_urls)" \
 		--argjson services "$(webui_collect_services)" '
-		.[0] as $config | .[1] as $login
+		.[0] as $config | .[1] as $login | .[2] as $extra
 		| ($config.services // {}) as $defs
 		# Every address some service answers on. A tool the site does not have (a WordPress
 		# without phpMyAdmin) is left out instead of listed as a dead link.
 		| [$defs[] | .environment.VIRTUAL_HOST // empty | split(",")[] | gsub("^ +| +$"; "")] as $hosts
 		| {DOMAIN_FULL: "site", DOMAIN_FRONT: "front", DOMAIN_ADMIN: "admin", DOMAIN_DB: "database",
-			DOMAIN_MAIL: "mail", DOMAIN_KIBANA: "kibana", DOMAIN_LOGSTASH: "logstash"} as $keys
+			DOMAIN_MAIL: "mail", DOMAIN_KIBANA: "kibana", DOMAIN_LOGSTASH: "logstash",
+			DOMAIN_ADMINER: "adminer", DOMAIN_MEILISEARCH: "meilisearch", DOMAIN_MINIO: "minio"} as $keys
 		| [$services[] | . as $s | ($defs[$s.service] // {}) as $spec | {
 				service: $s.service,
 				name: (if $s.state == "missing" then ($spec.container_name // $s.name) else $s.name end),
@@ -98,6 +100,7 @@ cli_describe_json() {
 				containerPort: ($dbc.ports[0].container // (if $dbtype == "POSTGRES" then 5432 else 3306 end)),
 				dumps: $dumps
 			} end),
+			services: [$extra.services // [] | .[] | select(.on) | {id: .id, label: .label, connect: (.connect | map({name, value}))}],
 			containers: $containers
 		}'
 }
@@ -117,6 +120,7 @@ _cli_describe_text() {
 		def head: "", $t + . + $e;
 		def line($name; $value): "  " + $k + ($name | pad(14)) + $e + ($value | tostring);
 		{site: "Site", front: "Front end", admin: "Admin", mail: "Mail", kibana: "Kibana", logstash: "Logstash",
+			adminer: "Adminer", meilisearch: "Meilisearch", minio: "MinIO",
 			database: (if .database.type == "postgres" then "pgAdmin" else "phpMyAdmin" end)} as $labels
 		| ([.containers[] | .name | length] | max // 0) as $width
 		| $t + .name + " · " + .label + " · " + (if .running then "running" else "stopped" end) + $e,
@@ -136,6 +140,9 @@ _cli_describe_text() {
 				(select(.port) | line("From here"; "\(.host):\(.port)")),
 				line("In containers"; "\(.containerHost):\(.containerPort)"),
 				line("Dumps"; .dumps)),
+			(.services[] |
+				(.label | head),
+				(.connect[] | line(.name; .value))),
 			(select(.containers != []) |
 				("Containers" | head),
 				(.containers[] | "  " + (.name | pad($width + 2))

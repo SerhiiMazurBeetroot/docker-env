@@ -8,6 +8,7 @@ import { shareFor } from "./share.js";
 import { crashFor } from "./crashes.js";
 import { formatBytes } from "../app/lib/format.js";
 import { savedLimits } from "./siteLimits.js";
+import { savedServices } from "./siteServices.js";
 import { highUse } from "../app/lib/limits.js";
 import { xdebugOnInEnv, xdebugSupported } from "../app/lib/xdebug.js";
 import { expectedPorts, parseSize, portCheck, publishedHostPorts } from "../app/lib/system.js";
@@ -142,7 +143,7 @@ export function findComposeDir(root, type, composeRel) {
 	return candidates.find(Boolean) || root;
 }
 
-export function urlsForProject(type, domainFull) {
+export function urlsForProject(type, domainFull, domain = "") {
 	if (!domainFull) return [];
 	const urls = [{ key: "DOMAIN_FULL", url: `https://${domainFull}` }];
 	if (type === "wordpress" || type === "projects") {
@@ -155,6 +156,7 @@ export function urlsForProject(type, domainFull) {
 	for (const extra of extraHostsForType(type, domainFull)) {
 		urls.push({ key: extra.key, url: `https://${extra.host}` });
 	}
+	for (const link of savedServices(domain).links) urls.push({ key: link.key, url: link.url });
 	return urls;
 }
 
@@ -213,7 +215,8 @@ function servicesForProject(row, psRows, catalog) {
 	const root = path.join(/*turbopackIgnore: true*/ envDir(), row.type || "", row.domainFull || domain);
 	const composeDir = findComposeDir(root, row.type, composeRelForType(catalog, row.type));
 	const composeFile = path.join(composeDir, "docker-compose.yml");
-	const defined = composeServiceNames(composeFile);
+	const own = composeServiceNames(composeFile);
+	const defined = own.length ? [...own, ...savedServices(domain).names] : own;
 	const hits = psRows.filter((item) => {
 		const name = containerName(item);
 		return name === domain || name.startsWith(prefix);
@@ -328,7 +331,7 @@ export async function listProjectsFast() {
 	const projects = rows.map((row) => {
 		const services = servicesForProject(row, psRows, catalog);
 		const versions = row.versions && Object.keys(row.versions).length ? row.versions : envVersionsFor(row, catalog);
-		const urls = urlsForProject(row.type, row.domainFull);
+		const urls = urlsForProject(row.type, row.domainFull, row.domain);
 		const url = row.domainFull ? `https://${row.domainFull}` : "";
 		return {
 			domain: row.domain,
@@ -343,7 +346,7 @@ export async function listProjectsFast() {
 			url,
 			urls,
 			services,
-			hosts: hostsStatusFor(row.type, row.domainFull, tokens, hosts.ok),
+			hosts: hostsStatusFor(row.type, row.domainFull, tokens, hosts.ok, row.domain),
 			share: shareFor(row.domain, psRows),
 			xdebug: envXdebugFor(row, catalog),
 			crash: crashFor(row.domain, services),

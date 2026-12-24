@@ -166,7 +166,8 @@ Containers
 
 - **From here** is for programs on your computer (TablePlus, DBeaver). **In containers** is for code that runs in the site. When **From here** is missing, the site does not publish its database port.
 - `docker-env describe --json` prints the same as JSON, for example `docker-env describe --json | jq -r .database.port`.
-- The output has the database password in plain text. It is the local one from the site's `.env`; remove it before you share the output.
+- A site with [extra services](web-ui.md#extra-services) has a section for each, with how to connect.
+- The output has the database password and the services' keys in plain text. They are only for this local site; remove them before you share the output.
 
 #### The same site on another computer
 
@@ -210,7 +211,7 @@ hooks:
 | `folder` | What the repository holds: `.` is the site's whole folder, `wp-content` that folder, `wp-content/themes/shop` one theme |
 | `versions` | `php`, `wordpress`, `node`, `nextjs`, `directus`. `"7.0"` means the newest 7.0. When a version is no longer offered, the nearest one is used, or the default, with a warning |
 | `table_prefix`, `multisite` | WordPress only |
-| `services` | The extra containers to keep, such as `mail` and `phpmyadmin`. `[]` means none; without this key the site gets all of its type's |
+| `services` | The extra containers to keep, such as `mail` and `phpmyadmin`, and the [extra services](web-ui.md#extra-services) to add: `memcached`, `meilisearch`, `minio`, `adminer`. `[]` means none; without this key the site gets all of its type's |
 | `hooks` | Commands that run by themselves after a start, a database import or the site's creation. See [below](#hooks) |
 | `commands` | Commands of your own, to run by name. See [below](#your-own-commands) |
 

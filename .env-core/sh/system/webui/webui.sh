@@ -61,6 +61,10 @@ webui_dispatch() {
 		# CPU and memory limits per site: limits info | set <domain> [cpus=N] [memory=2g] (webui_limits.sh).
 		webui_limits "${@:2}"
 		;;
+	services)
+		# Extra services per site: services info | set <domain> [<id> on|off] (webui_services.sh).
+		webui_services "${@:2}"
+		;;
 	commands)
 		# The sites' own commands: commands list | run <domain> <name> (webui_commands.sh).
 		webui_commands "${@:2}"

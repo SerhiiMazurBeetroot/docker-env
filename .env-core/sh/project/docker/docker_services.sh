@@ -56,9 +56,10 @@ _docker_services_file_is_empty() {
 }
 
 # docker_services_pick WANTED [COMPOSE_DIR]: keeps only the extra services in WANTED (short
-# names with commas, or "none"). Before the first "up" of a new site: nothing runs yet.
+# names with commas, or "none"). One the template does not have but docker-env can add
+# (tools/services/services.sh) is turned on. Before the first "up" of a new site: nothing runs yet.
 docker_services_pick() {
-	local wanted="$1" dir="${2:-${PROJECT_DOCKER_DIR:-}}" services name service file
+	local wanted="$1" dir="${2:-${PROJECT_DOCKER_DIR:-}}" services name service file host
 	local -a files=()
 
 	[[ -n "$wanted" ]] || return 0
@@ -70,6 +71,14 @@ docker_services_pick() {
 
 	while IFS= read -r name; do
 		[[ -n "$name" ]] || continue
+		if site_services_known "$name" && [[ -z "$(site_services_blocked "$name")" ]]; then
+			ECHO_TEXT "With $(site_services_label "$name")"
+			site_services_write "$name" on || return 1
+			# For the new site's line in the hosts file.
+			host=$(site_services_hosts | grep -F -- ".${name}" || true)
+			[[ -z "$host" ]] || HOST_EXTRA="${HOST_EXTRA:+${HOST_EXTRA} }${host}"
+			continue
+		fi
 		ECHO_WARN_YELLOW "The ${PROJECT_TYPE:-} template has no ${name} service: add it to the site yourself if you need it."
 	done < <(jq -r --arg wanted "$wanted" '($wanted | split(",")) - [.[].name] | .[]' <<<"$services")
 

@@ -5,6 +5,7 @@ import DatabaseTools from "./database/DatabaseTools";
 import { useDatabaseInfo } from "./database/useDatabaseInfo";
 import { Spinner } from "../ui/Icons";
 import SiteContainers from "./SiteContainers";
+import SiteServices from "./SiteServices";
 import SiteSettings from "./SiteSettings";
 import SiteSnapshots from "./SiteSnapshots";
 import SiteGit from "./SiteGit";
@@ -28,7 +29,7 @@ import { proSiteTabs } from "../../lib/pro";
  * Database: backups, restore, search and replace, and their activity.
  * Snapshots: the site's files and database saved, to restore later.
  * Git: the site's repository; fetch, pull and push with the saved GitHub/GitLab token.
- * Containers: each service with its state, ports, logs and start/stop.
+ * Containers: each service with its state, ports, logs and start/stop; extra services to add.
  * Settings: files, volumes, env key names, the last action, and Delete site.
  * It is a dashboard view, so the console and running tasks carry on when you go back.
  */
@@ -155,16 +156,19 @@ function SiteView({ project, tab, onTab, history, taken }) {
 						{current === "snapshots" ? <SiteSnapshots project={project} busy={busy} onRun={run.snapshot} /> : null}
 						{current === "git" ? <SiteGit project={project} busy={busy} onRun={run.git} /> : null}
 						{current === "containers" ? (
-							<SiteContainers
-								project={project}
-								detail={detail}
-								busy={busy}
-								pending={pending}
-								logContainer={logContainer}
-								dozzleBase={dozzleBase}
-								onLogs={onLogs}
-								onServiceAction={run.service}
-							/>
+							<div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+								<SiteContainers
+									project={project}
+									detail={detail}
+									busy={busy}
+									pending={pending}
+									logContainer={logContainer}
+									dozzleBase={dozzleBase}
+									onLogs={onLogs}
+									onServiceAction={run.service}
+								/>
+								<SiteServices project={project} />
+							</div>
 						) : null}
 						{ProTab ? <ProTab project={project} busy={busy} /> : null}
 						{current === "settings" ? (

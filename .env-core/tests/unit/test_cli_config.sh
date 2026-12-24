@@ -17,6 +17,8 @@ unit_source "project/instances/instances.sh"
 unit_source "project/database/database_helpers.sh"
 unit_source "project/docker/docker_helpers.sh"
 unit_source "project/docker/docker_services.sh"
+unit_source "project/tools/limits/limits.sh"
+unit_source "project/tools/services/services.sh"
 unit_source "project/setup/env_file.sh"
 unit_source "project/setup/setup_helpers.sh"
 unit_source "project/setup/project_context.sh"
@@ -213,7 +215,10 @@ assert_false "none: an empty override is removed" test -f "$cfg_dir/docker-compo
 assert_contains "$(cat "$cfg_dir/docker-compose.yml")" "blog-redis:" "a needed service stays"
 assert_contains "$(cat "$cfg_dir/docker-compose.yml")" $'volumes:\n  blog-mail:' "a volume of the same name stays"
 cfg_files
-assert_contains "$(cfg_services docker_services_pick "mail,phpmyadmin,memcached" "$cfg_dir")" "has no memcached service" "one the template does not have is said"
+assert_contains "$(cfg_services docker_services_pick "mail,phpmyadmin,mongo" "$cfg_dir")" "has no mongo service" "one the template does not have is said"
+cfg_services docker_services_pick "mail,phpmyadmin,memcached" "$cfg_dir" >/dev/null
+assert_eq "memcached" "$(site_services_on blog)" "one docker-env can add is turned on"
+site_services_remove_file blog
 
 # --- Copying the repository ---
 # cfg_copy "repo files" "site files" TYPE FOLDER, each time in new folders.

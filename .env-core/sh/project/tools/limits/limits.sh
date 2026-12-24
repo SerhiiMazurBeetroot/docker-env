@@ -144,7 +144,7 @@ site_limits_compose_json() {
 # limits, or for another folder (the Nginx stack) while a site is selected. Messages go to
 # stderr: stdout is the arguments.
 site_limits_compose_args() {
-	local dir="${1:-}" file cpus memory config docker content base
+	local dir="${1:-}" file cpus memory config docker content base services=""
 
 	[[ -n "${PROJECT_ROOT_DIR:-}" && "${dir}/" == "${PROJECT_ROOT_DIR}/"* ]] || return 0
 	file=$(site_limits_file json) || return 0
@@ -170,7 +170,8 @@ site_limits_compose_args() {
 		return 0
 	fi
 
-	printf '%s\n' "$base" "$file" | while IFS= read -r file; do
+	declare -F site_services_compose_file >/dev/null && services=$(site_services_compose_file "$dir")
+	printf '%s\n' "$base" ${services:+"$services"} "$file" | while IFS= read -r file; do
 		printf '%s\n' -f "$file"
 	done
 }

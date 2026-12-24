@@ -8,6 +8,9 @@ export const URL_LABELS = {
 	DOMAIN_MAIL: "Mail",
 	DOMAIN_KIBANA: "Kibana",
 	DOMAIN_LOGSTASH: "Logstash",
+	DOMAIN_ADMINER: "Adminer",
+	DOMAIN_MEILISEARCH: "Meilisearch",
+	DOMAIN_MINIO: "MinIO",
 };
 
 // Type badges. The first pair is for the dark and neon grounds; `light:`

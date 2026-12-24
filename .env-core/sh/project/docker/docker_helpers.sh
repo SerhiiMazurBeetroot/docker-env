@@ -66,12 +66,18 @@ docker_compose_runner() {
 	fi
 
 	# The site's CPU and memory limits, whenever its containers are made (tools/limits/limits.sh).
+	# They bring the site's extra services along; other commands get only those.
 	local -a limit_args=()
 	local arg
 	if [[ "${COMMAND%% *}" == "up" ]] && declare -F site_limits_compose_args >/dev/null; then
 		while IFS= read -r arg; do
 			limit_args+=("$arg")
 		done < <(site_limits_compose_args "$DIR_DOCKER")
+	fi
+	if ((${#limit_args[@]} == 0)) && declare -F site_services_compose_args >/dev/null; then
+		while IFS= read -r arg; do
+			limit_args+=("$arg")
+		done < <(site_services_compose_args "$DIR_DOCKER")
 	fi
 
 	# Subshell: unset empty session exports so Compose reads the project .env.
@@ -108,10 +114,19 @@ docker_compose_output() {
 
 	[[ -n "$DIR_DOCKER" && -d "$DIR_DOCKER" ]] || return 1
 
+	# The site's extra services (tools/services/services.sh).
+	local -a file_args=()
+	local arg
+	if declare -F site_services_compose_args >/dev/null; then
+		while IFS= read -r arg; do
+			file_args+=("$arg")
+		done < <(site_services_compose_args "$DIR_DOCKER")
+	fi
+
 	# shellcheck disable=SC2086
 	(
 		docker_compose_unset_interpolation_env
-		$DOCKER_COMPOSE_CMD --project-directory "$DIR_DOCKER" $COMMAND
+		$DOCKER_COMPOSE_CMD --project-directory "$DIR_DOCKER" ${file_args[@]+"${file_args[@]}"} $COMMAND
 	)
 }
 

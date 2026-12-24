@@ -125,6 +125,27 @@ A site that runs away (an endless loop in a Node.js script, an Elasticsearch ind
 - **The site's own files are not changed.** The limits are in `.env-core/data/limits/`, and docker-env adds them whenever it starts, rebuilds or updates the site. If you run `docker compose up` in the site's folder yourself, they are not used until docker-env makes the containers again. Clones and exports do not carry them, and deleting the site removes them.
 - A service whose compose file already sets `cpus`, `mem_limit` or `deploy.resources.limits` keeps that value. Limits can not be set for a site whose `.env` sets `COMPOSE_FILE`: put them in its compose files.
 
+### Extra services
+
+Any site can get more containers than its type has. **Containers → Extra services** on the site page has a switch for each. In the terminal: **3 Sites → pick the site → More → 14 Extra services**.
+
+| Service | What it is | From the site's code | In the browser |
+| --- | --- | --- | --- |
+| Memcached | Cache in memory | `<site>-memcached:11211` | – |
+| Meilisearch | Search engine | `http://<site>-meilisearch:7700` | `https://{DOMAIN_FULL}.meilisearch` |
+| MinIO (Silo) | S3 file storage | `http://<site>-minio:9000` | `https://{DOMAIN_FULL}.minio` |
+| Adminer | Database page for MySQL, MariaDB and PostgreSQL | – | `https://{DOMAIN_FULL}.adminer` |
+
+- **Turning one on** downloads its image the first time, then starts only that container: the rest of the site keeps running. From then on it starts, stops and is rebuilt with the site, and the site's [CPU and memory limits](#cpu-and-memory-limits) count for it too. On a stopped site it starts with the next start. If it does not start, it is turned off again.
+- **How to connect** is under each service that is on: its address for the site's code, and its key or password, made for this site. `docker-env describe` shows the same. docker-env does not change your code or `.env`.
+- **Addresses** go into the hosts file, like phpMyAdmin's. If that fails, use **Add extras** on the site's card.
+- **Turning one off** removes its container. The data of Meilisearch and MinIO stays in a Docker volume, so it is there when you turn the service on again, but the service then gets a new key. Deleting the site deletes the data.
+- **Memcached** needs PHP's `memcached` extension, which docker-env's images do not have. Add it to the site's Dockerfile and rebuild the site. In a WordPress or PHP site made from a Debian image: `RUN apt-get update && apt-get install -y libmemcached-dev zlib1g-dev && pecl install memcached && docker-php-ext-enable memcached`.
+- **MinIO**: its own images are no longer published, so docker-env uses [Silo](https://silo.pgsty.com), a fork with the same settings that is not made by MinIO, Inc. The address opens its console; sign in with the access key and the secret key. The site starts with a private bucket of its own name. In an S3 library, use the endpoint above, region `us-east-1` and path-style addresses.
+- **Adminer** is for sites with a database, and opens on it. Sign in with the site's database password (`docker-env describe`).
+- **The site's own files are not changed.** The services are in `.env-core/data/services/`. If you run `docker compose` in the site's folder yourself, it does not know them. Clones, exports, snapshots and archives (ZIP) do not carry the services or their data; `.docker-env.yml` does carry the list of services (see [the same site on another computer](getting-started.md#the-same-site-on-another-computer)).
+- A site whose `.env` sets `COMPOSE_FILE` can not have them: add the service to its compose files.
+
 ### One-click WP Admin
 
 On a WordPress or Bedrock site page, **Admin** opens wp-admin already signed in as the site's first administrator, with no login form. Each click makes a one-time link that works once, within 60 seconds:
@@ -252,7 +273,7 @@ Each site has its own page: click the site's name on its card, or **Site page** 
 
 - **Overview**: **At a glance** (an **Install** row with **Retry install** when the create's install failed — see [Create failed after the containers started](troubleshooting.md#create-failed-after-the-containers-started); the address with **Add to hosts file** when it is missing there; when a stopped site was last used, its size on disk, its latest snapshot and database backup, and the last command if it failed, each with a link to its section), then the tools and the folder (copy it or open it in your editor), and the versions (each with a picker, below).
 - **Database**: backups, restore, search and replace, and their activity (sites with a database, see [Database tools](#database-tools)).
-- **Containers** (with how many run, for example `2/2`): each container with its state, uptime and published ports. **Logs** follows its log in the console, **Dozzle** opens it in Dozzle, **Start / Stop** runs just that container.
+- **Containers** (with how many run, for example `2/2`): each container with its state, uptime and published ports. **Logs** follows its log in the console, **Dozzle** opens it in Dozzle, **Start / Stop** runs just that container. Below them, [Extra services](#extra-services) adds Memcached, Meilisearch, MinIO or Adminer.
 - **Settings**: the project folder, compose file and env file (each opens in your editor or copies the path), [CPU and memory limits](#cpu-and-memory-limits), volumes and the project size, the env key names (values are never shown), the last action, and **Delete site**.
 
 Beside every section, on wide screens, a sidebar shows the **Live** panel (CPU, memory and the last minutes of CPU while the site runs, and each container's state) and, for sites with one, the **Database** panel. What the open section already shows is left out. On narrower screens it is under the Overview.

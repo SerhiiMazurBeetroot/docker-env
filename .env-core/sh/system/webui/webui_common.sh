@@ -64,6 +64,12 @@ webui_collect_urls() {
 		pairs+="${key}"$'\t'"${url}"$'\n'
 	done
 
+	# Its extra services' pages (sh/project/tools/services/services.sh).
+	if declare -F site_services_urls >/dev/null; then
+		url=$(site_services_urls)
+		[[ -z "$url" ]] || pairs+="${url}"$'\n'
+	fi
+
 	# One jq call for all keys. Each key/url pair is one tab-separated line.
 	jq -nc --arg pairs "$pairs" '
 		[ $pairs | split("\n")[] | select(length > 0) | split("\t") | {key: .[0], url: (.[1:] | join("\t"))} ]

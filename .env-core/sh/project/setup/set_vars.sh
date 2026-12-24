@@ -109,5 +109,13 @@ set_project_vars() {
 		;;
 	esac
 
+	# The addresses of its extra services (tools/services/services.sh).
+	if declare -F site_services_hosts >/dev/null; then
+		local service_host
+		while IFS= read -r service_host; do
+			[[ -n "$service_host" ]] && HOST_EXTRA="${HOST_EXTRA:+${HOST_EXTRA} }${service_host}"
+		done < <(site_services_hosts)
+	fi
+
 	DOCKER_CONTAINER_APP=$(project_container_name) || return 1
 }

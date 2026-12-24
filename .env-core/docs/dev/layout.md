@@ -41,6 +41,7 @@ docker-env/
 | `.env-core/data/diagnostics.jsonl` | CLI errors, one JSON line each, tokens redacted (`record_diagnostic`) |
 | `.env-core/data/webui-last-actions.json` | Last action result per site, shown on Web UI cards |
 | `.env-core/data/limits/` | CPU and memory limits per site: `<name>.json` is what was picked, `<name>.compose.yml` is made from it before each `up` (`sh/project/tools/limits/limits.sh`) |
+| `.env-core/data/services/` | Extra services per site: `<name>.compose.yml` (JSON) has the ones that are on, with their keys; every Compose command of the site reads it (`sh/project/tools/services/services.sh`) |
 | `.env-core/system/nginx/.env` | Compose env for the proxy stack, including `WEBUI_TOKEN` |
 
 `instances.json` is the source of truth for “which sites exist”. Docker state (running or stopped) is read from containers at list time.

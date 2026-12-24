@@ -123,6 +123,8 @@ Every site gets its own URLs for its tools, for example:
 | phpMyAdmin | `https://dev.blog.local.phpmyadmin` |
 | Mail (Mailhog) | `https://dev.blog.local.mail` |
 
+A site can also get Memcached, Meilisearch, S3 storage (MinIO) or Adminer: [Extra services](./.env-core/docs/web-ui.md#extra-services).
+
 ## Shared services
 
 These run once and serve every project.

@@ -13,6 +13,10 @@ unit_source "core/cli.sh"
 unit_source "core/cli_site.sh"
 unit_source "core/cli_describe.sh"
 unit_source "project/instances/instances.sh"
+unit_source "project/docker/docker_helpers.sh"
+unit_source "project/tools/limits/limits.sh"
+unit_source "project/tools/services/services.sh"
+unit_source "project/setup/env_file.sh"
 unit_source "project/setup/setup_helpers.sh"
 unit_source "project/setup/project_context.sh"
 unit_source "project/setup/args_methods.sh"
@@ -87,6 +91,16 @@ assert_contains "$desc_text" "blog · WordPress · running" "text: the title"
 assert_contains "$desc_text" "PHP 8.3, WordPress 7.0" "text: versions"
 assert_contains "$desc_text" "127.0.0.1:3310 → 3306" "text: ports"
 assert_eq "0" "$(printf '%s' "$desc_text" | tr -cd '\033' | wc -c | tr -d ' ')" "text: no colors in a pipe"
+
+# --- An extra service ---
+assert_eq "[]" "$(desc_get .services)" "no extra services"
+(DOMAIN_NAME=blog DOMAIN_FULL=dev.blog.local DB_TYPE=MYSQL DOCKER_CONTAINER_DB=blog-mysql site_services_write minio on)
+DESC_CONFIG=$(jq -c '.services["blog-minio"] = {environment: {VIRTUAL_HOST: "dev.blog.local.minio"}}' <<<"$desc_wp")
+desc_out=$(desc_in wordpress/dev.blog.local --json)
+assert_eq '["https://dev.blog.local.minio/minio/ui/","minio","http://blog-minio:9000"]' \
+	"$(desc_get '[.urls.minio, .services[0].id, .services[0].connect[0].value]')" "an extra service: its address and how to connect"
+assert_contains "$(desc_in wordpress/dev.blog.local)" "http://blog-minio:9000" "text: how to connect"
+site_services_remove_file blog
 
 # --- Stopped, PostgreSQL, no database ---
 DESC_PS=""

@@ -53,6 +53,10 @@ docker_delete_project() {
 		ECHO_YELLOW "No project volume to delete"
 	fi
 
+	# The data of its extra services, also of one that is off now.
+	# shellcheck disable=SC2046 # one name per word
+	docker_volumes_remove $(site_services_volumes)
+
 	delete_site_data || return 1
 	notice_windows_host rem
 	ECHO_SUCCESS "Project deleted [${DOMAIN_NAME:-}]"

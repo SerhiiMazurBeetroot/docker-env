@@ -270,6 +270,7 @@ site_more_menu() {
 			ECHO_GREEN "[12] Xdebug: $(xdebug_mode_saved)"
 		fi
 		ECHO_GREEN "[13] CPU and memory limits: $(site_limits_label)"
+		ECHO_GREEN "[14] Extra services: $(site_services_summary)"
 
 		action=$(GET_USER_INPUT "select_one_of")
 
@@ -326,6 +327,9 @@ site_more_menu() {
 			;;
 		13)
 			site_limits_menu
+			;;
+		14)
+			site_services_menu
 			;;
 		*)
 			ECHO_WARN_RED "Wrong option"
@@ -415,6 +419,39 @@ site_limits_menu() {
 		ask_yes_no "Apply now? The site is down for a few seconds." y || return 0
 	fi
 	site_limits_set "${changes[@]}"
+}
+
+# More → Extra services: turn Memcached, Meilisearch, MinIO or Adminer on or off
+# (sh/project/tools/services/services.sh). The same list as the Web UI's site page → Containers.
+site_services_menu() {
+	local info action id
+	local -a ids=()
+
+	# shellcheck disable=SC2206 # one id per word
+	ids=($SITE_SERVICES)
+	while true; do
+		info=$(site_services_info)
+		EMPTY_LINE
+		ECHO_CYAN "==== ${DOMAIN_NAME} · Extra services ===="
+		ECHO_YELLOW "[0] Return"
+		jq -r '.services | to_entries[] | .value as $s
+			| "[\(.key + 1)] \($s.label): \(if $s.on then "on" elif $s.blocked != "" then "not here" else "off" end)  ·  \($s.about)",
+				(select($s.on) | $s.connect[] | "      \(.name): \(.value)"),
+				(select($s.on and $s.note != "") | "      \($s.note)")' <<<"$info"
+
+		action=$(GET_USER_INPUT "select_one_of")
+		[[ "${action:-0}" == "0" ]] && return 0
+		id=$(menu_pick_key "$action" "${ids[@]}")
+		if [[ -z "$id" ]]; then
+			ECHO_WARN_RED "Wrong option"
+			continue
+		fi
+		if site_services_is_on "$id"; then
+			ask_yes_no "Turn $(site_services_label "$id") off?" && site_services_set "$id" off
+		else
+			site_services_set "$id" on
+		fi
+	done
 }
 
 # The first free "<name>-copy", "<name>-copy-2", ...

@@ -4,6 +4,7 @@ import { spawn } from "child_process";
 import { composeRelForType, loadProjectCatalog } from "../catalog.js";
 import { readSiteNotices } from "../diagnostics.js";
 import { findComposeDir, readInstanceSites } from "../listSnapshot";
+import { servicesComposeFile } from "../siteServices.js";
 import { envDir, isSafeDomain } from "./shared.js";
 
 const SECRET_KEY_RE = /(password|passwd|secret|token|apikey|api_key|_key$|private|auth|credential|access_key|secret_key)/i;
@@ -229,11 +230,11 @@ function fileStamp(file) {
 	}
 }
 
-async function cachedComposeConfig(composeDir, composeFile, envFile) {
-	const stamp = `${fileStamp(composeFile)}|${fileStamp(envFile)}`;
+async function cachedComposeConfig(composeDir, composeFile, envFile, servicesFile) {
+	const stamp = `${fileStamp(composeFile)}|${fileStamp(envFile)}|${fileStamp(servicesFile)}`;
 	const hit = composeCache.get(composeFile);
 	if (hit && hit.stamp === stamp) return hit.config;
-	const args = ["compose", "--project-directory", composeDir, "-f", composeFile, "config", "--format", "json"];
+	const args = ["compose", "--project-directory", composeDir, "-f", composeFile, ...(servicesFile ? ["-f", servicesFile] : []), "config", "--format", "json"];
 	let config = parseComposeJson((await dockerCapture([...args, "--no-interpolate"], 12000)).stdout);
 	if (!config) config = parseComposeJson((await dockerCapture(args, 12000)).stdout);
 	if (config) composeCache.set(composeFile, { stamp, config });
@@ -281,7 +282,7 @@ export async function getProjectDetail(domain) {
 			? path.join(root, ".env")
 			: "";
 
-	const composeConfig = composeExists ? await cachedComposeConfig(composeDir, composeFile, envFile) : null;
+	const composeConfig = composeExists ? await cachedComposeConfig(composeDir, composeFile, envFile, servicesComposeFile(domain)) : null;
 
 	const last = readSiteNotices()[domain] || null;
 	const disk = await cachedDirSize(root);

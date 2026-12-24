@@ -21,4 +21,5 @@ export { GIT_ACTIONS, readGitStatus, streamGitAction } from "./git.js";
 export { readExports, streamExportSite, streamImportSite } from "./siteExport.js";
 export { XDEBUG_TYPES, readXdebugInfo, streamXdebugSet, xdebugOnInEnv, xdebugSupported } from "./xdebug.js";
 export { readSiteLimits, streamLimitsSet } from "./limits.js";
+export { readSiteServices, streamServiceSet } from "./services.js";
 export { readSiteCommands, streamSiteCommand } from "./commands.js";
