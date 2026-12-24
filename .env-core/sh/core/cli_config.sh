@@ -335,14 +335,17 @@ cli_config_text() {
 			(if $extra != [] then "services:", $extra[] else "services: []" end)'
 }
 
-# The hooks and commands of FILE as they are written there, with the comments above them: they
-# are yours, not something the site can tell, so docker-env config keeps them.
+# The hooks and commands of FILE as they are written there, with the comments above, inside and
+# at the end of them: they are yours, not something the site can tell, so docker-env config
+# keeps them. After them, an indented comment is still theirs; another one is the next key's.
 _cli_config_own_text() {
 	awk '
 		/^(hooks|commands):/ { on = 1; printf "%s", held; held = ""; print; next }
 		/^[A-Za-z_]/ { on = 0; held = ""; next }
+		on && /^[[:space:]]+#/ { printf "%s", held; held = ""; print; next }
 		/^[[:space:]]*(#.*)?$/ { held = held $0 "\n"; next }
 		on { printf "%s", held; held = ""; print }
+		END { if (on) printf "%s", held }
 	' "$1"
 }
 

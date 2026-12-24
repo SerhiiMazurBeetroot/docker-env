@@ -286,6 +286,14 @@ assert_contains "$(cfg_run wordpress/dev.blog.local config)" "up to date" "hooks
 sed_inplace 's/8\.3/8.1/' "$cfg_site/wp-content/.docker-env.yml"
 cfg_run wordpress/dev.blog.local config --force >/dev/null
 assert_eq "$cfg_before" "$(cat "$cfg_site/wp-content/.docker-env.yml")" "--force keeps the hooks, the commands and their comments"
+printf '  # off: wp eval 2\n\n# the end\n' >>"$cfg_site/wp-content/.docker-env.yml"
+cfg_before=$(cat "$cfg_site/wp-content/.docker-env.yml")
+assert_contains "$(cfg_run wordpress/dev.blog.local config)" "up to date" "comments after the last command are not a difference"
+sed_inplace 's/8\.3/8.1/' "$cfg_site/wp-content/.docker-env.yml"
+cfg_run wordpress/dev.blog.local config --force >/dev/null
+assert_eq "$cfg_before" "$(cat "$cfg_site/wp-content/.docker-env.yml")" "--force keeps them too"
+printf 'hooks:\n  post-start:\n    - a\n    # off\n\n# the type\ntype: php\n# the end\n' >"$cfg_file"
+assert_eq $'hooks:\n  post-start:\n    - a\n    # off' "$(_cli_config_own_text "$cfg_file")" "a comment above the next key is not the hooks'"
 rm "$cfg_site/wp-content/.docker-env.yml"
 cfg_git "$cfg_site/wp-content/themes/shop"
 cfg_run wordpress/dev.blog.local/wp-content/themes/shop config >/dev/null
