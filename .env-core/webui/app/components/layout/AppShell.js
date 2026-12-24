@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import CommandPalette, { openCommandPalette, shortcutLabel } from "./CommandPalette";
 import { useSnapshot } from "../snapshot/SnapshotProvider";
+import { useAppearance } from "../theme/AppearanceProvider";
 import LiveLogo, { liveLogoSummary } from "./LiveLogo";
 import DevBadge from "../ui/DevBadge";
+import { IconSidebarCollapse, IconSidebarExpand } from "../ui/Icons";
 import ReleaseNotice from "../updates/ReleaseNotice";
 import { CrashToasts } from "../alerts/CrashAlert";
 
@@ -23,8 +25,8 @@ const NAV = [
  * Page frame: sidebar on wide screens, a top bar on phones.
  * `active` names the current section. Sites counts running sites; System counts the
  * health checks that fail (amber when they are only warnings).
- * The desktop sidebar can be narrow (icons only, Settings → Appearance): the `narrow:`
- * classes; labels stay for screen readers and as tooltips.
+ * The desktop sidebar can be narrow (icons only; the button beside the logo, or Settings →
+ * Appearance): the `narrow:` classes; labels stay for screen readers and as tooltips.
  */
 export default function AppShell({ active = "sites", children }) {
 	const { projects, system, features, setup } = useSnapshot();
@@ -39,7 +41,10 @@ export default function AppShell({ active = "sites", children }) {
 	return (
 		<div className="flex min-h-screen flex-col md:flex-row">
 			<aside className="sticky top-0 z-40 hidden h-screen w-56 shrink-0 flex-col gap-1 border-r border-line bg-ink/70 px-3 py-5 backdrop-blur-xl md:flex narrow:w-16 narrow:px-2">
-				<Brand projects={projects} system={system} sidebar />
+				<div className="flex items-center justify-between narrow:flex-col narrow:gap-3">
+					<Brand projects={projects} system={system} sidebar />
+					<SidebarToggle />
+				</div>
 				<SearchButton />
 				<nav className="mt-3 flex flex-col gap-1" aria-label="Main">
 					{nav.map((item) => (
@@ -84,6 +89,27 @@ const PAGE_WIDTH = { page: "", wide: "" };
 /* The page's main landmark, beside the sidebar: the same padding on every page, one of two widths. */
 export function PageMain({ width = "page", children }) {
 	return <main className={`w-full ${PAGE_WIDTH[width] ?? PAGE_WIDTH.page} px-4 pb-8 pt-6 sm:px-8`}>{children}</main>;
+}
+
+// Switches the desktop sidebar between full and narrow: the same saved setting as
+// Settings → Appearance → Sidebar. The icon follows the `narrow:` variant, so it is right
+// from the first paint.
+function SidebarToggle() {
+	const { sidebar, setAppearance } = useAppearance();
+	const narrow = sidebar === "narrow";
+	const label = narrow ? "Expand sidebar" : "Collapse sidebar";
+	return (
+		<button
+			type="button"
+			onClick={() => setAppearance("sidebar", narrow ? "full" : "narrow")}
+			aria-label={label}
+			title={label}
+			className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted outline-none transition hover:bg-fg/5 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/50"
+		>
+			<IconSidebarCollapse className="h-[18px] w-[18px] narrow:hidden" />
+			<IconSidebarExpand className="hidden h-[18px] w-[18px] narrow:block" />
+		</button>
+	);
 }
 
 const noSubscribe = () => () => {};

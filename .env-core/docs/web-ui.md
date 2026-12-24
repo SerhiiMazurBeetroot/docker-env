@@ -252,7 +252,7 @@ In the terminal: **3 Sites → pick the site → More → 8 Share link** shows t
 **Appearance** has three parts:
 
 - **Colours**: the **Theme** (Neon, Light, Dark, or Auto to follow your system) and the **Accent colour** of links, the main buttons, focus and selection (Default keeps the theme's own; Cyan, Blue, Violet). Status colours (green running, amber busy, red failed) never change.
-- **Layout**: **Project cards** (Comfortable, Compact or Grid on the Sites page) and the **Sidebar**: Full, or Narrow with only the icons (the names show as tooltips). On a phone the menu is always the top bar.
+- **Layout**: **Project cards** (Comfortable, Compact or Grid on the Sites page) and the **Sidebar**: Full, or Narrow with only the icons (the names show as tooltips). The button beside the logo at the top of the sidebar switches between the two from any page. On a phone the menu is always the top bar.
 - **Motion and effects**: **Reduce motion** stops the pulsing status dots, progress bars, spinners and the logo animation (off, the Web UI follows your system's reduced-motion setting), and **Glow effects** turns off the neon light around status dots, running cards, the logo and the current menu item.
 
 ### Crash alerts

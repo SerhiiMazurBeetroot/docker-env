@@ -75,3 +75,30 @@ test("accent, sidebar, motion and glow choices apply and are remembered", async 
 	await expect(html).not.toHaveAttribute("data-sidebar", /.*/);
 	problems.assertNone("settings/appearance");
 });
+
+test("the sidebar button collapses and expands the sidebar", async ({ page }) => {
+	const problems = watchProblems(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/settings/appearance");
+	const sidebar = page.locator("aside");
+	await expect(sidebar).toHaveCSS("width", "224px");
+
+	await sidebar.getByRole("button", { name: "Collapse sidebar" }).click();
+	await expect(sidebar).toHaveCSS("width", "64px");
+	// The picker on the page shows the same setting.
+	await expect(choice(page, "Narrow")).toHaveAttribute("aria-pressed", "true");
+
+	await page.reload();
+	await expect(sidebar).toHaveCSS("width", "64px");
+
+	const expand = sidebar.getByRole("button", { name: "Expand sidebar" });
+	await expand.focus();
+	await page.keyboard.press("Enter");
+	await expect(sidebar).toHaveCSS("width", "224px");
+	await expect(choice(page, "Full")).toHaveAttribute("aria-pressed", "true");
+
+	// Phones have the top bar instead.
+	await page.setViewportSize({ width: 375, height: 800 });
+	await expect(sidebar).toBeHidden();
+	problems.assertNone("sidebar button");
+});

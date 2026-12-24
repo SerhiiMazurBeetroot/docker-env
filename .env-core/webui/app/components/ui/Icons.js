@@ -325,3 +325,21 @@ export function IconBadge({ className = "h-4 w-4" }) {
 		</>,
 	);
 }
+
+export function IconSidebarCollapse({ className = "h-4 w-4" }) {
+	return (
+		<svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+			<rect x="3" y="4" width="18" height="16" rx="2.5" />
+			<path d="M9 4v16M16.5 9l-3 3 3 3" />
+		</svg>
+	);
+}
+
+export function IconSidebarExpand({ className = "h-4 w-4" }) {
+	return (
+		<svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+			<rect x="3" y="4" width="18" height="16" rx="2.5" />
+			<path d="M9 4v16M13.5 9l3 3-3 3" />
+		</svg>
+	);
+}

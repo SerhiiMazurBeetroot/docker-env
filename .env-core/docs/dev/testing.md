@@ -84,7 +84,7 @@ The CI `webui` job runs install, lint, tests and `npm run build`.
 - **Health** on System opens its whole list of checks and closes it again;
 - on a phone, a docs page starts on the first screen, and its guide list and **On this page** list open, lead to the right place and close;
 - the ⌘K command palette opens (shortcut and Search button), finds a settings section and a site by typed words, keeps recent commands, moves with the arrow keys, and fits a 400 px screen. It never runs site actions, so your sites are not touched;
-- a theme and layout choice on Settings → Appearance applies, survives a reload and reaches another open tab, and the accent colour, narrow sidebar, reduced motion and glow switches apply and survive a reload (in Playwright's own browser profile, not yours);
+- a theme and layout choice on Settings → Appearance applies, survives a reload and reaches another open tab, and the accent colour, narrow sidebar, reduced motion and glow switches apply and survive a reload, and the sidebar's own button collapses and expands it (in Playwright's own browser profile, not yours);
 - nothing on a page sticks out past the right edge, the page does not scroll sideways, there are no uncaught errors, console errors, failed requests to the Web UI, or Next.js error overlay.
 
 ```bash
