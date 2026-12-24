@@ -435,44 +435,68 @@
 		background: rgb(var(--danger));
 	}
 
-	/* Running text stays at about 80 characters a line; tables, code and images use the full
-	   column. The scroll margin keeps a linked heading clear of the phones' sticky top bar. */
-	.doc-prose > :is(h1, h2, h3, p, ul, ol) {
-		@apply max-w-[40rem];
-	}
-
-	.doc-prose :is(h1, h2, h3) {
-		@apply scroll-mt-32 md:scroll-mt-6;
-	}
-
-	.doc-prose p {
-		@apply my-3;
+	/* Docs text. The page sets the column's width; the scroll margin keeps a linked heading
+	   clear of the phones' sticky top bar (DocsContents reads it to mark the current one). */
+	.doc-prose :is(h1, h2, h3, h4) {
+		@apply scroll-mt-32 text-fg md:scroll-mt-6;
 	}
 
 	.doc-prose h1 {
-		@apply m-0 text-2xl font-extrabold tracking-tight;
+		@apply m-0 mb-5 font-display text-3xl font-semibold leading-tight sm:text-4xl sm:leading-tight;
 	}
 
 	.doc-prose h2 {
-		@apply mb-2 mt-8 text-lg font-bold;
+		@apply mb-3 mt-11 text-2xl font-semibold leading-8;
 	}
 
 	.doc-prose h3 {
-		@apply mb-2 mt-6 text-base font-semibold;
+		@apply mb-2 mt-8 text-lg font-semibold;
+	}
+
+	.doc-prose h4 {
+		@apply mb-2 mt-6 text-[15px] font-semibold;
+	}
+
+	.doc-anchor {
+		@apply ml-2 font-normal opacity-0 transition-opacity;
+	}
+
+	:is(h2, h3, h4):hover > .doc-anchor {
+		@apply opacity-60;
+	}
+
+	.doc-prose p {
+		@apply my-4;
 	}
 
 	.doc-prose p,
 	.doc-prose li {
-		@apply text-sm leading-6 text-fg/90;
+		@apply text-[15px] leading-7 text-fg/80;
 	}
 
-	.doc-prose a {
-		@apply text-accent underline underline-offset-2;
+	.doc-prose strong {
+		@apply font-semibold text-fg;
+	}
+
+	.doc-prose a:not(.doc-anchor) {
+		@apply text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent;
+	}
+
+	.doc-prose a.doc-anchor {
+		@apply text-muted no-underline;
 	}
 
 	.doc-prose ul,
 	.doc-prose ol {
-		@apply my-3 space-y-2 pl-5;
+		@apply my-4 space-y-2 pl-5;
+	}
+
+	.doc-prose li > :is(ul, ol) {
+		@apply my-2;
+	}
+
+	.doc-prose li::marker {
+		@apply text-muted;
 	}
 
 	.doc-prose ul {
@@ -483,8 +507,29 @@
 		@apply list-decimal;
 	}
 
+	.doc-prose blockquote {
+		@apply mx-0 my-5 rounded-xl border-l-2 border-accent/50 bg-raised px-5 py-4;
+	}
+
+	.doc-prose blockquote > :first-child {
+		@apply mt-0;
+	}
+
+	.doc-prose blockquote > :last-child {
+		@apply mb-0;
+	}
+
 	.doc-prose code {
-		@apply rounded bg-raised px-1 py-0.5 font-mono text-[12px];
+		@apply rounded-md bg-raised box-decoration-clone [overflow-wrap:anywhere] px-1.5 py-0.5 font-mono text-[13px] leading-5 text-chip;
+	}
+
+	/* A table's names (hooks, files) stay on one line; the table scrolls if it must. */
+	.doc-prose td:first-child code {
+		@apply whitespace-nowrap;
+	}
+
+	.doc-prose blockquote code {
+		@apply bg-fg/10;
 	}
 
 	.doc-prose pre {
@@ -492,7 +537,7 @@
 	}
 
 	.doc-prose pre code {
-		@apply bg-transparent p-0;
+		@apply bg-transparent p-0 leading-6;
 	}
 
 	.doc-mermaid {

@@ -12,12 +12,12 @@ const { projects, features } = await webuiState();
 const PAGES = [
 	{ path: "/", eyebrow: "Local containers", title: "Sites" },
 	{ path: "/?view=system", eyebrow: "Shared services", title: "System" },
-	{ path: "/docs", eyebrow: "Using docker-env", title: "Docs" },
+	{ path: "/docs", crumb: "Docs", title: "Documentation" },
 	// Developer pages, only in development mode (ENV_MODE=development).
 	...(features.updates
 		? [
 				{ path: "/updates", eyebrow: "Developer", title: "Updates" },
-				{ path: "/docs/dev", eyebrow: "Working on docker-env", title: "Developer docs" },
+				{ path: "/docs/dev", crumb: "Developer docs" },
 			]
 		: []),
 ];
@@ -29,7 +29,13 @@ async function settle(page) {
 	await page.waitForTimeout(600);
 }
 
-async function checkHeader(page, { eyebrow, title }) {
+async function checkHeader(page, { eyebrow, title, crumb }) {
+	// A docs page: breadcrumbs over the guide's own title.
+	if (crumb) {
+		await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link")).toHaveText(crumb);
+		await expect(page.locator("article h1")).toHaveText(title || /./);
+		return;
+	}
 	const header = page.locator("main header").first();
 	await expect(header.locator("h2")).toHaveText(new RegExp(`^${title}`));
 	await expect(header.locator("p").first()).toHaveText(new RegExp(eyebrow, "i"));

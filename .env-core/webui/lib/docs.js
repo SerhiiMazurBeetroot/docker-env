@@ -158,6 +158,35 @@ export function listDocs(audience = "user") {
 	].filter((group) => group.pages.length > 0);
 }
 
+// The pages before and after this one, in the menu's order.
+export function docNeighbours(groups, slug) {
+	const pages = groups.flatMap((group) => group.pages);
+	const index = pages.findIndex((page) => page.slug === slug);
+	if (index < 0) return { previous: null, next: null };
+	return { previous: pages[index - 1] || null, next: pages[index + 1] || null };
+}
+
+// What the docs search finds: every page of the groups, and every heading in it.
+export function docsSearchEntries(groups) {
+	const entries = [];
+	for (const group of groups) {
+		for (const page of group.pages) {
+			const href = page.slug ? `/docs/${page.slug}` : "/docs";
+			entries.push({ id: href, title: page.title, hint: group.title, href, keywords: "" });
+			for (const heading of readDoc(page.slug)?.headings || []) {
+				entries.push({
+					id: `${href}#${heading.id}`,
+					title: heading.title,
+					hint: page.title,
+					href: `${href}#${heading.id}`,
+					keywords: page.title,
+				});
+			}
+		}
+	}
+	return entries;
+}
+
 function hrefForMarkdown(url, fileDir, root) {
 	if (/^https?:\/\//i.test(url)) {
 		return url;
@@ -260,13 +289,62 @@ function plainText(text) {
 		.trim();
 }
 
-// The page as HTML, and its ## and ### headings ({ level, id, title }) for the contents list.
-function renderMarkdown(source, fileDir) {
-	const root = docsRoot();
-	const ctx = { fileDir, root };
-	const lines = String(source).replace(/\r\n/g, "\n").split("\n");
+// The heading's id for links. A repeated heading gets "-1", "-2" … as on GitHub.
+function headingId(text, used) {
+	const base = text
+		.toLowerCase()
+		.replace(/[^\w\s-]/g, "")
+		.trim()
+		.replace(/\s+/g, "-");
+	let id = base;
+	for (let count = 1; used.has(id); count += 1) id = `${base}-${count}`;
+	used.add(id);
+	return id;
+}
+
+const HEADING = /^(#{1,4})\s+(.+)$/;
+const BULLET = /^[-*]\s+/;
+const NUMBER = /^\d+\.\s+/;
+const QUOTE = /^>\s?/;
+
+function startsBlock(line) {
+	return line.startsWith("```") || HEADING.test(line) || BULLET.test(line) || NUMBER.test(line) || QUOTE.test(line);
+}
+
+// The list that starts at `start`: its HTML and the line after it. Indented lines belong to
+// the item above them (more text, a nested list, a code block).
+function renderList(lines, start, ctx) {
+	const marker = BULLET.test(lines[start]) ? BULLET : NUMBER;
+	const items = [];
+	let i = start;
+	while (i < lines.length && marker.test(lines[i])) {
+		const indent = marker.exec(lines[i])[0].length;
+		const own = [lines[i].slice(indent)];
+		i += 1;
+		while (i < lines.length) {
+			let after = i;
+			while (after < lines.length && !lines[after].trim()) after += 1;
+			if (after >= lines.length || !/^\s{2,}/.test(lines[after])) break;
+			for (; i <= after; i += 1) {
+				const spaces = /^\s*/.exec(lines[i])[0].length;
+				own.push(lines[i].slice(Math.min(spaces, indent)));
+			}
+		}
+		let lead = 1;
+		while (lead < own.length && own[lead].trim() && !startsBlock(own[lead])) lead += 1;
+		items.push(`<li>${inline(own.slice(0, lead).join(" "), ctx)}${renderBlocks(own.slice(lead), ctx)}</li>`);
+
+		// An empty line between two items of the same list does not end it.
+		let after = i;
+		while (after < lines.length && !lines[after].trim()) after += 1;
+		if (after < lines.length && marker.test(lines[after])) i = after;
+	}
+	const tag = marker === BULLET ? "ul" : "ol";
+	return { html: `<${tag}>${items.join("")}</${tag}>`, next: i };
+}
+
+function renderBlocks(lines, ctx) {
 	const html = [];
-	const headings = [];
 	let i = 0;
 
 	while (i < lines.length) {
@@ -296,17 +374,26 @@ function renderMarkdown(source, fileDir) {
 			continue;
 		}
 
-		const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+		const heading = HEADING.exec(line);
 		if (heading) {
 			const level = heading[1].length;
-			const id = heading[2]
-				.toLowerCase()
-				.replace(/[^\w\s-]/g, "")
-				.trim()
-				.replace(/\s+/g, "-");
-			if (level > 1) headings.push({ level, id, title: plainText(heading[2]) });
-			html.push(`<h${level} id="${escapeHtml(id)}">${inline(heading[2], ctx)}</h${level}>`);
+			const id = headingId(heading[2], ctx.ids);
+			if (level > 1) ctx.headings.push({ level, id, title: plainText(heading[2]) });
+			// The "#" shown on hover, to copy a link to the section. The contents list is the keyboard's way there.
+			const anchor =
+				level > 1 ? `<a class="doc-anchor" href="#${escapeHtml(id)}" aria-hidden="true" tabindex="-1">#</a>` : "";
+			html.push(`<h${level} id="${escapeHtml(id)}">${inline(heading[2], ctx)}${anchor}</h${level}>`);
 			i += 1;
+			continue;
+		}
+
+		if (QUOTE.test(line)) {
+			const quoted = [];
+			while (i < lines.length && QUOTE.test(lines[i])) {
+				quoted.push(lines[i].replace(QUOTE, ""));
+				i += 1;
+			}
+			html.push(`<blockquote>${renderBlocks(quoted, ctx)}</blockquote>`);
 			continue;
 		}
 
@@ -321,35 +408,15 @@ function renderMarkdown(source, fileDir) {
 			continue;
 		}
 
-		if (/^[-*]\s+/.test(line)) {
-			const items = [];
-			while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
-				items.push(`<li>${inline(lines[i].replace(/^[-*]\s+/, ""), ctx)}</li>`);
-				i += 1;
-			}
-			html.push(`<ul>${items.join("")}</ul>`);
-			continue;
-		}
-
-		if (/^\d+\.\s+/.test(line)) {
-			const items = [];
-			while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
-				items.push(`<li>${inline(lines[i].replace(/^\d+\.\s+/, ""), ctx)}</li>`);
-				i += 1;
-			}
-			html.push(`<ol>${items.join("")}</ol>`);
+		if (BULLET.test(line) || NUMBER.test(line)) {
+			const list = renderList(lines, i, ctx);
+			html.push(list.html);
+			i = list.next;
 			continue;
 		}
 
 		const para = [];
-		while (
-			i < lines.length &&
-			lines[i].trim() &&
-			!lines[i].startsWith("```") &&
-			!/^(#{1,3})\s+/.test(lines[i]) &&
-			!/^[-*]\s+/.test(lines[i]) &&
-			!/^\d+\.\s+/.test(lines[i])
-		) {
+		while (i < lines.length && lines[i].trim() && !startsBlock(lines[i])) {
 			if (lines[i].includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
 				break;
 			}
@@ -359,7 +426,14 @@ function renderMarkdown(source, fileDir) {
 		html.push(`<p>${inline(para.join(" "), ctx)}</p>`);
 	}
 
-	return { html: html.join("\n"), headings };
+	return html.join("\n");
+}
+
+// The page as HTML, and its ##, ### and #### headings ({ level, id, title }) for the contents list.
+function renderMarkdown(source, fileDir) {
+	const ctx = { fileDir, root: docsRoot(), headings: [], ids: new Set() };
+	const html = renderBlocks(String(source).replace(/\r\n/g, "\n").split("\n"), ctx);
+	return { html, headings: ctx.headings };
 }
 
 export function readDoc(slug) {

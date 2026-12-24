@@ -204,6 +204,16 @@ export function IconLayers({ className = "h-4 w-4" }) {
 	);
 }
 
+// Docs menu: guides.
+export function IconBook({ className = "h-4 w-4" }) {
+	return (
+		<svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden>
+			<path d="M8 4.2C6.8 3.3 5 3 2.5 3v9c2.5 0 4.3.3 5.5 1.2 1.2-.9 3-1.2 5.5-1.2V3C11 3 9.2 3.3 8 4.2Z" />
+			<path d="M8 4.2v9" />
+		</svg>
+	);
+}
+
 // Settings sections (SettingsPage).
 function strokeIcon(className, children) {
 	return (
