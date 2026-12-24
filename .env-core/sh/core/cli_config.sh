@@ -14,7 +14,8 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 #
 # The file is a small part of YAML, read here without a YAML tool (none is on macOS or in the
 # Web UI image): "key: value", one level under "versions", a list under "services" and under
-# each name in "hooks" (run by project/tools/hooks/hooks.sh), comments.
+# each name in "hooks" (run by project/tools/hooks/hooks.sh), a value or a list under each name
+# in "commands" (project/tools/commands/commands.sh), comments.
 
 CLI_CONFIG_FILE=".docker-env.yml"
 
@@ -60,7 +61,7 @@ _cli_config_value() {
 # cli_config_parse FILE: the file as JSON. What it does not know is left out with a warning,
 # so a file from a newer docker-env still works.
 cli_config_parse() {
-	local file="$1" line key value item section="" hook="" number=0 rows="" bad=0
+	local file="$1" line key value item section="" hook="" command="" indent="" number=0 rows="" bad=0
 	local top='^([A-Za-z_][A-Za-z0-9_-]*):([[:space:]].*)?$'
 	local nested='^ +([A-Za-z_][A-Za-z0-9_-]*):([[:space:]].*)?$'
 	local listed='^ *-([[:space:]].*)$'
@@ -84,6 +85,11 @@ cli_config_parse() {
 			hooks)
 				[[ -z "$value" || "$value" == "{}" ]] || { bad=1 && break; }
 				hook=""
+				;;
+			commands)
+				[[ -z "$value" || "$value" == "{}" ]] || { bad=1 && break; }
+				command=""
+				indent=""
 				;;
 			services)
 				rows+="services"$'\n'
@@ -133,6 +139,28 @@ cli_config_parse() {
 			"" | "|"* | ">"*) bad=1 && break ;;
 			esac
 			rows+="hook"$'\t'"${hook}"$'\t'"${value//$'\t'/ }"$'\n'
+		elif [[ "$section" == "commands" && "$line" =~ $nested ]]; then
+			command="${BASH_REMATCH[1]}"
+			# All names start in one column: deeper is a map under a name, not another command.
+			indent="${indent:-${line%%[! ]*}}"
+			[[ "${line%%[! ]*}" == "$indent" ]] || { bad=1 && break; }
+			value=$(_cli_config_value "${BASH_REMATCH[2]:-}") || { bad=1 && break; }
+			# YAML's own lists, maps and blocks of text on this line are not read here.
+			case "$value" in
+			"|"* | ">"* | "["* | "{"*) bad=1 && break ;;
+			esac
+			rows+="command"$'\t'"${command}"$'\n'
+			# One line: the command is done, and a list can not follow.
+			if [[ -n "$value" ]]; then
+				rows+="commandline"$'\t'"${command}"$'\t'"${value//$'\t'/ }"$'\n'
+				command=""
+			fi
+		elif [[ "$section" == "commands" && -n "$command" && "$line" =~ $listed ]]; then
+			value=$(_cli_config_value "${BASH_REMATCH[1]}") || { bad=1 && break; }
+			case "$value" in
+			"" | "|"* | ">"*) bad=1 && break ;;
+			esac
+			rows+="commandline"$'\t'"${command}"$'\t'"${value//$'\t'/ }"$'\n'
 		elif [[ "$section" == "services" && "$line" =~ $listed ]]; then
 			value=$(_cli_config_value "${BASH_REMATCH[1]}") || { bad=1 && break; }
 			rows+="service"$'\t'"${value}"$'\n'
@@ -150,6 +178,8 @@ cli_config_parse() {
 		reduce (inputs | split("\t")) as $row ({versions: {}};
 			if $row[0] == "version" then .versions[$row[1]] = $row[2]
 			elif $row[0] == "hook" then .hooks[$row[1]] += [$row[2]]
+			elif $row[0] == "command" then .commands[$row[1]] = []
+			elif $row[0] == "commandline" then .commands[$row[1]] += [$row[2]]
 			elif $row[0] == "services" then .services = []
 			elif $row[0] == "service" then .services += [$row[1]]
 			else .[$row[0]] = $row[1] end)'
@@ -305,11 +335,11 @@ cli_config_text() {
 			(if $extra != [] then "services:", $extra[] else "services: []" end)'
 }
 
-# The hooks of FILE as they are written there, with the comments above them: they are yours,
-# not something the site can tell, so docker-env config keeps them.
-_cli_config_hooks_text() {
+# The hooks and commands of FILE as they are written there, with the comments above them: they
+# are yours, not something the site can tell, so docker-env config keeps them.
+_cli_config_own_text() {
 	awk '
-		/^hooks:/ { on = 1; printf "%s", held; held = ""; print; next }
+		/^(hooks|commands):/ { on = 1; printf "%s", held; held = ""; print; next }
 		/^[A-Za-z_]/ { on = 0; held = ""; next }
 		/^[[:space:]]*(#.*)?$/ { held = held $0 "\n"; next }
 		on { printf "%s", held; held = ""; print }
@@ -353,8 +383,8 @@ cli_config() {
 	[[ "$folder" == "." ]] && file="${PROJECT_ROOT_DIR}/${CLI_CONFIG_FILE}"
 	shown="${file#"${PROJECT_ROOT_DIR}"/}"
 	if [[ -f "$file" ]]; then
-		if grep -q '^hooks:' "$file"; then
-			text+=$'\n'"$(_cli_config_hooks_text "$file")"
+		if grep -qE '^(hooks|commands):' "$file"; then
+			text+=$'\n'"$(_cli_config_own_text "$file")"
 		fi
 		if [[ "$(cat "$file")" == "$text" ]]; then
 			ECHO_SUCCESS "${shown} is up to date"

@@ -4,7 +4,7 @@
 source "${ENV_DIR}/.env-core/sh/common.sh"
 
 # Commands for the site you are in: docker-env wp | composer | artisan | npm | shell | logs |
-# start | stop. The site is found from the current folder, so nothing asks which one.
+# start | stop | run. The site is found from the current folder, so nothing asks which one.
 #
 # Only the command's own output goes to stdout ("docker-env wp option get home > file"), and
 # its exit code is docker-env's exit code. docker-env's messages go to stderr.
@@ -202,6 +202,24 @@ cli_site_exec() {
 
 	_cli_site_tty
 	docker exec "$CLI_SITE_TTY" ${CLI_SITE_OPTIONS[@]+"${CLI_SITE_OPTIONS[@]}"} "$container" "${run[@]}" "$@"
+}
+
+# cli_site_run [NAME [ARGS...]]: one of the site's own commands from its .docker-env.yml, or the
+# list of them (project/tools/commands/commands.sh).
+cli_site_run() {
+	local json
+
+	cli_site_select || return 1
+	if [[ $# -gt 0 ]]; then
+		site_command_run "$@"
+		return
+	fi
+	json=$(site_commands_json) || return 1
+	if [[ "$json" == "{}" ]]; then
+		_cli_site_error "${DOMAIN_NAME} has no commands of its own. Add them under \"commands:\" in its ${CLI_CONFIG_FILE}."
+		return 1
+	fi
+	site_commands_rows "$json" | awk -F '\t' '{ printf "%-16s %s\n", $1, substr($0, length($1) + 2) }'
 }
 
 # cli_site_logs [docker logs options]: the app container's last 80 lines; -f follows them. Also

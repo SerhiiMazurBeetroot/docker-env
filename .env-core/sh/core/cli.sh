@@ -40,6 +40,8 @@ cli_usage() {
 	echo "  docker-env composer install"
 	echo "  docker-env artisan migrate"
 	echo "  docker-env npm install"
+	echo "  docker-env run"
+	echo "  docker-env run <your command>"
 	echo "  docker-env db import dump.sql"
 	echo "  docker-env db export"
 	echo "  docker-env db snapshot"
@@ -184,6 +186,9 @@ cli_dispatch() {
 		;;
 	db)
 		cli_db "$@"
+		;;
+	run)
+		cli_site_run "$@"
 		;;
 	logs)
 		cli_site_logs "$@"

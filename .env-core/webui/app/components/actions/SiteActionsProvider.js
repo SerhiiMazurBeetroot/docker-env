@@ -357,12 +357,18 @@ export function SiteActionsProvider({ children }) {
 		);
 	}
 
+	// One of the site's own commands, from its .docker-env.yml (⌘K).
+	function runCommand(domain, name) {
+		return runStream(`/api/projects/${encodeURIComponent(domain)}/commands`, domain, `run ${name}`, "command", [], { name });
+	}
+
 	// The command palette's site actions ("restart wp-test"), run as the buttons would.
-	function runFromPalette({ action, domain }) {
+	function runFromPalette({ action, domain, name }) {
 		if (["start", "stop", "restart", "rebuild", "install"].includes(action)) return runAction(action, domain);
 		if (action === "share") return runShare("start", domain);
 		if (action === "stop sharing") return runShare("stop", domain);
 		if (action === "snapshot") return runSnapshot("create", domain, { name: "" });
+		if (action === "command") return runCommand(domain, name);
 		return null;
 	}
 

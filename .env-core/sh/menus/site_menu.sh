@@ -112,6 +112,12 @@ site_menu() {
 			hints+=("$action_hint")
 		done < <(site_actions_for_type "${PROJECT_TYPE:-}")
 
+		if site_commands_file >/dev/null 2>&1; then
+			labels+=("Commands")
+			keys+=("commands")
+			hints+=("your own, from .docker-env.yml")
+		fi
+
 		labels+=("More")
 		keys+=("more")
 		hints+=("restart, git, archive, remove")
@@ -156,6 +162,9 @@ site_menu() {
 		database)
 			site_database_menu
 			;;
+		commands)
+			site_commands_menu
+			;;
 		more)
 			if site_more_menu; then
 				return
@@ -169,6 +178,36 @@ site_menu() {
 			fi
 			;;
 		esac
+	done
+}
+
+# Commands: the site's own, from its .docker-env.yml (sh/project/tools/commands/commands.sh).
+# Read again each time, so an edited file counts at once.
+site_commands_menu() {
+	local json name run action
+	local -a names=()
+
+	while true; do
+		# The file has a mistake, and it was said.
+		json=$(site_commands_json) || return 0
+		names=()
+		EMPTY_LINE
+		ECHO_CYAN "==== ${DOMAIN_NAME} · Commands ===="
+		ECHO_YELLOW "[0] Return to the site"
+		while IFS=$'\t' read -r name run; do
+			[[ -n "$name" ]] || continue
+			names+=("$name")
+			menu_row "${#names[@]}" "$name" "$run"
+		done < <(site_commands_rows "$json")
+
+		action=$(GET_USER_INPUT "select_one_of")
+		[[ "${action:-0}" == "0" ]] && return 0
+		name=$(menu_pick_key "$action" ${names[@]+"${names[@]}"})
+		if [[ -z "$name" ]]; then
+			ECHO_WARN_RED "Wrong option"
+			continue
+		fi
+		site_command_run "$name" && ECHO_GREEN "${name} is done."
 	done
 }
 

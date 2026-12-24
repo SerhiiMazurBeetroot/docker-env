@@ -109,6 +109,7 @@ docker-env wp plugin list
 | `docker-env composer …` | Composer | WordPress, Bedrock, PHP, Laravel |
 | `docker-env artisan …` | Artisan | Laravel |
 | `docker-env npm …` | npm in the app container | Next.js, Node.js API |
+| `docker-env run …` | The site's own commands. See [below](#your-own-commands) | all |
 
 - Everything after the command goes to it unchanged, so `docker-env wp --help` is WP-CLI's help.
 - `wp`, `composer`, `npm` and `shell` start in the folder you are in, when the container has that folder. For example, run `docker-env composer install` in a theme's folder to install that theme's packages.
@@ -211,12 +212,13 @@ hooks:
 | `table_prefix`, `multisite` | WordPress only |
 | `services` | The extra containers to keep, such as `mail` and `phpmyadmin`. `[]` means none; without this key the site gets all of its type's |
 | `hooks` | Commands that run by themselves after a start, a database import or the site's creation. See [below](#hooks) |
+| `commands` | Commands of your own, to run by name. See [below](#your-own-commands) |
 
 - **The database is not in the file**, and neither are passwords. The new site starts with a new database; bring yours with `docker-env db import`.
 - The site's `docker` folder (`wp-docker` in WordPress) is always made new, because it has this computer's ports and passwords. Changes you made there do not travel, and neither do services you added yourself: docker-env names them in a warning.
 - In Bedrock and PHP sites the repository's Composer packages are installed; a Next.js site is built from its `package.json`. Packages of a theme or plugin are yours to install.
 - A private repository on GitHub or GitLab uses the token saved in docker-env, or the way git signs in in your terminal.
-- `docker-env config` does not overwrite a file that differs from the site: it shows the difference. `--force` replaces it, but keeps your `hooks`.
+- `docker-env config` does not overwrite a file that differs from the site: it shows the difference. `--force` replaces it, but keeps your `hooks` and `commands`.
 - Use `--from` only with repositories you trust: their code runs on your computer.
 
 #### Hooks
@@ -246,9 +248,36 @@ They run the same way from the terminal and the Web UI, where their output is in
 - They start in the folder of the `.docker-env.yml`, when the container has that folder, else in the container's working folder. `artisan` always starts in the app's folder.
 - They run in order, and nobody can answer a question: add options such as `--yes` or `--no-interaction`. A command has to end by itself, so not `npm run dev`.
 - When one fails, the ones after it do not run and you see an error. The start or the import itself still counts as done. `create --from` keeps the site, but ends with an error.
-- The file can be in the site's folder, in its content folder (`wp-content`, `app`, `backend`), or in one theme or plugin. The first one found in that order is used. Any site type can have one with only `hooks` in it.
+- The file can be in the site's folder, in its content folder (`wp-content`, `app`, `backend`), or in one theme or plugin. The first one found in that order is used. Any site type can have one with only `hooks` or `commands` in it.
 - Put a command that starts with a quote, or has a `#` after a space, in single quotes: `- 'wp option update blogname "Shop #1"'`.
 - To skip the hooks once: `DOCKER_ENV_HOOKS=0 docker-env start`.
+
+#### Your own commands
+
+Give the tasks of your project a name, and everyone who has its repository can run them. List them under `commands` in the site's `.docker-env.yml`:
+
+```yaml
+commands:
+  flush: wp cache flush
+  reset:
+    - wp db reset --yes
+    - wp core install --url=https://dev.blog.local --title=Blog --admin_user=admin --admin_password=admin --admin_email=admin@example.com
+  post: wp post create --post_status=publish --post_title="$1"
+```
+
+A command is one line, or a list of lines that run in order. Names have letters, digits, `-` and `_`, and start with a letter or `_`.
+
+| Where | How |
+| --- | --- |
+| Terminal, in the site's folder | `docker-env run` lists them, `docker-env run flush` runs one |
+| Menu | **3 Sites** → pick the site → **Commands**. It is there when the site has any |
+| Web UI | **⌘K**, then type the name, for example `flush blog`. Only for running sites; the output is in the console |
+
+- **They run inside the site's containers, never directly on your computer**, and start in the folder of the `.docker-env.yml`. The first word picks the container, and the same file is used, as for [hooks](#hooks).
+- **Arguments** go where the line has `"$1"`, `"$2"` or `"$@"` (all of them): `docker-env run post "Hello world"`. A command without one of these takes no arguments. The menu and the Web UI pass none.
+- When a line fails, the ones after it do not run, and `docker-env run` ends with that line's exit code.
+- In the terminal and the menu a command can ask questions. In the Web UI nobody can answer, so add options such as `--yes`. There a command also has to end within 30 minutes, and other actions on the site wait for it.
+- They run at once, with no "are you sure?", also the ones that delete data.
 
 #### In scripts
 

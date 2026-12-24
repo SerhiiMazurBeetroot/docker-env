@@ -49,8 +49,23 @@ function siteActions(project) {
 	return list;
 }
 
-// Every command for the current sites. `features` hides pages that are switched off.
-export function buildCommands({ projects = [], features = {} } = {}) {
+// A running site's own commands, from its .docker-env.yml: [{ name, run }].
+function ownCommands(project, list) {
+	if (!project.running || !Array.isArray(list)) return [];
+	const domain = project.domain;
+	return list.map(({ name, run }) => ({
+		id: `run:command:${name}:${domain}`,
+		title: `Run ${name} on ${domain}`,
+		hint: run,
+		keywords: `custom command ${name.replace(/[-_]/g, " ")}`,
+		run: { action: "command", name, domain },
+		site: domain,
+	}));
+}
+
+// Every command for the current sites. `features` hides pages that are switched off;
+// `siteCommands` is each site's own commands by domain (/api/commands).
+export function buildCommands({ projects = [], features = {}, siteCommands = {} } = {}) {
 	const commands = [];
 	for (const page of PAGES) {
 		if (page.feature && !features?.[page.feature]) continue;
@@ -104,6 +119,7 @@ export function buildCommands({ projects = [], features = {} } = {}) {
 			});
 		}
 		for (const action of siteActions(project)) commands.push({ ...action, group: "Actions" });
+		for (const command of ownCommands(project, siteCommands?.[domain])) commands.push({ ...command, group: "Actions" });
 	}
 	return commands;
 }

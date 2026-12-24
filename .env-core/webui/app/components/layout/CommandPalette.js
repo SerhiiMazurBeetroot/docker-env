@@ -23,6 +23,31 @@ export function shortcutLabel() {
 	return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K";
 }
 
+// The sites' own commands (.docker-env.yml), read each time the palette opens: files change
+// outside the Web UI. The last answer is kept, so they are there at once the next time.
+let lastSiteCommands = {};
+
+function useSiteCommands() {
+	const [siteCommands, setSiteCommands] = useState(lastSiteCommands);
+	useEffect(() => {
+		let gone = false;
+		fetch("/api/commands")
+			.then((response) => response.json())
+			.then((data) => {
+				if (!data?.ok) return;
+				lastSiteCommands = data.sites || {};
+				if (!gone) setSiteCommands(lastSiteCommands);
+			})
+			.catch(() => {
+				// the palette works without them
+			});
+		return () => {
+			gone = true;
+		};
+	}, []);
+	return siteCommands;
+}
+
 const OPEN_EVENT = "docker-env:command-palette";
 
 export function openCommandPalette() {
@@ -33,6 +58,7 @@ export function openCommandPalette() {
  * ⌘K / Ctrl+K anywhere: type to open a site, one of its sections, a page or a settings
  * section, or to run a site action ("restart wp-test", "share test-next"). Arrow keys
  * move, Enter runs, Escape closes. Recent commands come first when nothing is typed.
+ * A running site's own commands (.docker-env.yml) are among its actions.
  */
 export default function CommandPalette() {
 	const [open, setOpen] = useState(false);
@@ -68,7 +94,11 @@ function Palette({ onClose }) {
 	const listId = useId();
 	const list = useRef(null);
 
-	const commands = useMemo(() => buildCommands({ projects: projects || [], features }), [projects, features]);
+	const siteCommands = useSiteCommands();
+	const commands = useMemo(
+		() => buildCommands({ projects: projects || [], features, siteCommands }),
+		[projects, features, siteCommands],
+	);
 	const results = useMemo(() => matchCommands(commands, query, recent), [commands, query, recent]);
 	const current = Math.min(active, Math.max(results.length - 1, 0));
 
@@ -143,7 +173,7 @@ function Palette({ onClose }) {
 								}`}
 							>
 								<span className="min-w-0 flex-1 truncate">{command.title}</span>
-								{command.hint ? <span className="hidden shrink-0 text-[12px] text-muted sm:inline">{command.hint}</span> : null}
+								{command.hint ? <span className="hidden max-w-[45%] shrink-0 truncate text-[12px] text-muted sm:inline">{command.hint}</span> : null}
 								{command.run ? (
 									<span className="shrink-0 rounded border border-line px-1.5 font-mono text-[10px] uppercase text-muted">run</span>
 								) : null}

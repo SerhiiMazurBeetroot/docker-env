@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isSafeCommandName, streamSiteCommand } from "../lib/cli/commands.js";
+import { makeEnvDir, withEnv } from "./helpers.mjs";
 import { buildCommands, matchCommands, sitePath, withRecent, RECENT_LIMIT } from "../app/lib/commands.js";
 
 const DB = [
@@ -95,4 +97,38 @@ test("Updates sections are in the palette only with the updates feature (develop
 	const dev = ids(buildCommands({ projects: [], features: { updates: true } }));
 	assert.ok(dev.includes("page:updates") && dev.includes("updates:npm"));
 	assert.ok(!dev.includes("updates:overview"), "Overview is the page itself");
+});
+
+test("a running site's own commands are actions, found by name, words of the name and site", () => {
+	const siteCommands = {
+		"wp-test": [
+			{ name: "reset-db", run: "wp db reset --yes (+1 more)" },
+			{ name: "flush", run: "wp cache flush" },
+		],
+		"php-test": [{ name: "lint", run: "composer lint" }],
+		"gone-site": [{ name: "x", run: "x" }],
+	};
+	const own = buildCommands({ projects, features: {}, siteCommands });
+	const reset = own.find((command) => command.id === "run:command:reset-db:wp-test");
+	assert.deepEqual(reset.run, { action: "command", name: "reset-db", domain: "wp-test" });
+	assert.equal(reset.title, "Run reset-db on wp-test");
+	assert.equal(reset.hint, "wp db reset --yes (+1 more)");
+	assert.equal(reset.group, "Actions");
+	assert.equal(matchCommands(own, "flush wp-test")[0].id, "run:command:flush:wp-test");
+	assert.equal(matchCommands(own, "run reset-db")[0].id, "run:command:reset-db:wp-test");
+	assert.ok(!ids(own).some((id) => id.includes("lint")), "a stopped site has to start first");
+	assert.ok(!ids(own).some((id) => id.includes("gone-site")));
+	assert.equal(own.length, commands.length + 2, "nothing else changes");
+});
+
+test("running a command checks the request before running anything", (t) => {
+	const dir = makeEnvDir(t, { ".env-core/data/instances.json": JSON.stringify({ sites: [] }) });
+	withEnv(t, { ENV_DIR: dir, DOCKER_ENV_DIR: dir });
+	assert.ok(isSafeCommandName("reset_db-2"));
+	for (const bad of ["", "-x", "a b", "a;b", "$(x)", "2x", null, undefined, ["a"], "a".repeat(65)]) {
+		assert.ok(!isSafeCommandName(bad), String(bad));
+	}
+	assert.equal(streamSiteCommand("../etc", "flush").error.status, 400);
+	assert.equal(streamSiteCommand("blog", "a; ls").error.status, 400);
+	assert.equal(streamSiteCommand("missing", "flush").error.status, 404);
 });

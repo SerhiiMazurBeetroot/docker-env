@@ -49,12 +49,12 @@ hook_do() (
 	database_wait_mysql_ready() { return "${HOOK_DB:-0}"; }
 	id() { echo 501; }
 	docker() {
-		local arg last="${*: -1}"
+		local arg last="${*: -2:1}" # then "sh", its $0
 		if [[ "$1" == "inspect" ]]; then
 			printf '/var/www/html\n%s\t/var/www/html/wp-content\n' "$hook_root/wp-content"
 			return
 		fi
-		for arg in "${@:1:$#-1}"; do printf '%s ' "$arg"; done
+		for arg in "${@:1:$#-2}"; do printf '%s ' "$arg"; done
 		printf '%s\n' "${last##*\}; }"
 		cat # stdin has to be empty, or this would eat the caller's
 		[[ -z "${HOOK_FAIL:-}" || "$last" != *"$HOOK_FAIL" ]]
@@ -67,7 +67,7 @@ hook_calls() { hook_do site_hooks_run "$1" | grep -E '^(exec|run) '; }
 # --- Which container ---
 hook_site wordpress
 hook_file wp-content post-start 'wp cache flush && echo "$HOME"' 'composer install' 'touch a b'
-assert_eq "exec -w /var/www/html/wp-content blog-app sh -c wp cache flush && echo \"\$HOME\"${hook_nl}exec -e COMPOSER_ALLOW_SUPERUSER=1 -w /var/www/html/wp-content blog-app sh -c composer install${hook_nl}exec -w /var/www/html/wp-content blog-app sh -c touch a b" \
+assert_eq "exec -i -w /var/www/html/wp-content blog-app sh -c wp cache flush && echo \"\$HOME\"${hook_nl}exec -i -e COMPOSER_ALLOW_SUPERUSER=1 -w /var/www/html/wp-content blog-app sh -c composer install${hook_nl}exec -i -w /var/www/html/wp-content blog-app sh -c touch a b" \
 	"$(hook_calls post-start <<<"not for hooks")" "in the app container, in the file's folder, in order"
 assert_eq "" "$(hook_do site_hooks_run post-create)" "another moment: nothing, not even a message"
 assert_eq "" "$(DOCKER_ENV_HOOKS=0 hook_do site_hooks_run post-start)" "DOCKER_ENV_HOOKS=0 turns them off"
@@ -85,7 +85,7 @@ hook_shell() (
 	printf '#!/bin/sh\necho "php $*"\n' >"$hook_env/bin/php"
 	chmod +x "$hook_env/bin/wp" "$hook_env/bin/php"
 	container_is_running() { :; }
-	docker() { [[ "$1" == "exec" ]] && PATH="$hook_env/bin:$PATH" sh -c "${*: -1}"; }
+	docker() { [[ "$1" == "exec" ]] && PATH="$hook_env/bin:$PATH" sh -c "${*: -2:1}"; }
 	_site_hook_exec "$1"
 )
 assert_eq "wp --allow-root option get home${hook_nl}php artisan about" "$(hook_shell 'wp option get home && artisan about')" "wp and artisan in a line"
@@ -93,7 +93,7 @@ assert_eq "wp --allow-root option get home${hook_nl}php artisan about" "$(hook_s
 hook_site laravel
 hook_file . post-create 'artisan migrate' 'composer install' 'npm ci'
 hook_out=$(hook_do site_hooks_run post-create)
-assert_contains "$hook_out" "exec -u 501:501 -e HOME=/tmp blog-app sh -c artisan migrate" "artisan: as you"
+assert_contains "$hook_out" "exec -i -u 501:501 -e HOME=/tmp blog-app sh -c artisan migrate" "artisan: as you"
 assert_contains "$hook_out" "-w /app composer:2 sh -c composer install" "Laravel: Composer in its own container"
 assert_contains "$hook_out" "npm does not work in Laravel sites" "a tool the type does not have"
 

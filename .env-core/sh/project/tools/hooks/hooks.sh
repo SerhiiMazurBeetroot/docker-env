@@ -44,7 +44,7 @@ site_hooks_file() {
 	done
 	[[ ${#found[@]} -gt 0 ]] || return 1
 	if [[ ${#found[@]} -gt 1 ]]; then
-		ECHO_WARN_YELLOW "Several folders of ${DOMAIN_NAME} have a ${CLI_CONFIG_FILE}, so no hooks run. Keep one, or put one in the site's folder." >&2
+		ECHO_WARN_YELLOW "Several folders of ${DOMAIN_NAME} have a ${CLI_CONFIG_FILE}, so its hooks and commands are not used. Keep one, or put one in the site's folder." >&2
 		return 1
 	fi
 	printf '%s' "${found[0]}"
@@ -58,11 +58,13 @@ _site_hooks_wait() {
 	database_wait_ready
 }
 
-# _site_hook_exec LINE: runs LINE with sh in the container of its first word (wp, composer,
-# artisan, npm), or in the app container, from the current folder as docker-env <command> does.
-# wp and artisan mean the same as in "docker-env wp" and "docker-env artisan".
+# _site_hook_exec LINE [ARGS...]: runs LINE, with ARGS as its "$@", with sh in the container of
+# its first word (wp, composer, artisan, npm), or in the app container, from the current folder
+# as docker-env <command> does. wp and artisan mean the same as in "docker-env wp" and
+# "docker-env artisan". Also for the site's own commands (tools/commands/commands.sh).
 _site_hook_exec() {
 	local line="$1" cmd container workdir=""
+	shift
 	# shellcheck disable=SC2016 # for the container's shell
 	local setup='wp() { command wp --allow-root "$@"; }; artisan() { php artisan "$@"; }; '
 
@@ -73,22 +75,23 @@ _site_hook_exec() {
 	esac
 
 	if [[ "$cmd" == "composer" && ("$PROJECT_TYPE" == "laravel" || "$PROJECT_TYPE" == "php") ]]; then
-		_cli_site_composer_image sh -c "$line"
+		_cli_site_composer_image sh -c "$line" sh "$@"
 		return
 	fi
 	if ! container=$(cli_site_container "$cmd"); then
-		ECHO_ERROR "${cmd} does not work in $(project_field label) sites (${DOMAIN_NAME})."
+		_cli_site_error "${cmd} does not work in $(project_field label) sites (${DOMAIN_NAME})."
 		return 1
 	fi
 	if ! container_is_running "$container"; then
-		ECHO_ERROR "${container} is not running."
+		_cli_site_error "${container} is not running. Start the site first."
 		return 1
 	fi
 
 	_cli_site_options "$cmd"
 	[[ "$cmd" == "artisan" ]] || workdir=$(_cli_site_workdir "$container")
 	[[ -n "$workdir" ]] && CLI_SITE_OPTIONS+=(-w "$workdir")
-	docker exec ${CLI_SITE_OPTIONS[@]+"${CLI_SITE_OPTIONS[@]}"} "$container" sh -c "${setup}${line}"
+	_cli_site_tty
+	docker exec "$CLI_SITE_TTY" ${CLI_SITE_OPTIONS[@]+"${CLI_SITE_OPTIONS[@]}"} "$container" sh -c "${setup}${line}" sh "$@"
 }
 
 # site_hooks_run post-start|post-import-db|post-create: the selected site's commands for that

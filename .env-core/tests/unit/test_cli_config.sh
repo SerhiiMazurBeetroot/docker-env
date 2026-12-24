@@ -91,6 +91,28 @@ assert_contains "$(cli_config_parse "$cfg_file" 2>&1 >/dev/null)" '"post-party" 
 for cfg_bad in $'hooks:\n  - a' $'hooks:\n  post-start: a' $'hooks:\n  post-start:\n    - |' $'hooks:\n  post-start:\n    -  ' 'hooks: a'; do
 	assert_false "not readable hooks: ${cfg_bad}" cfg_parse "$cfg_bad" >/dev/null
 done
+cat >"$cfg_file" <<'YAML'
+type: php
+commands:
+  # one
+  test: npm test   # with a comment
+  reset:
+    - artisan migrate:fresh
+    - 'artisan db:seed --class="My: seed"'
+  empty:
+  lint_all:
+  - composer lint "$@"
+hooks:
+  post-start:
+    - one
+name: x
+YAML
+assert_eq '{"test":["npm test"],"reset":["artisan migrate:fresh","artisan db:seed --class=\"My: seed\""],"empty":[],"lint_all":["composer lint \"$@\""]}' \
+	"$(cli_config_parse "$cfg_file" | jq -c .commands)" "commands: a line or a list each, in the file's order"
+assert_eq '["x","one"]' "$(cli_config_parse "$cfg_file" | jq -c '[.name, .hooks["post-start"][0]]')" "what follows the commands"
+for cfg_bad in 'commands: a' $'commands:\n  - a' $'commands:\n  a: |' $'commands:\n  a: [b, c]' $'commands:\n  a: b\n    - c' $'commands:\n  a:\n    - ' $'commands:\n  a b: c' $'commands:\n  a:\n    run: c'; do
+	assert_false "not readable commands: ${cfg_bad}" cfg_parse "$cfg_bad" >/dev/null
+done
 for cfg_bad in 'type php' $'type: php\n  php: 8' $'versions:\n\tphp: 8' 'name: "x' 'name: "x" y' 'services: a' 'versions: 8'; do
 	assert_false "not readable: ${cfg_bad}" cfg_parse "$cfg_bad" >/dev/null
 done
@@ -253,12 +275,12 @@ assert_false "a changed file is not replaced" cfg_run wordpress/dev.blog.local c
 assert_contains "$(cat "$cfg_site/wp-content/.docker-env.yml")" "# mine" "and stays as it was"
 assert_true "--force replaces it" cfg_run wordpress/dev.blog.local config --force >/dev/null
 assert_eq "" "$(grep '# mine' "$cfg_site/wp-content/.docker-env.yml")" "replaced"
-printf '\n# mine\nhooks:\n  post-start:\n    # why\n    - wp cache flush\n' >>"$cfg_site/wp-content/.docker-env.yml"
+printf '\n# mine\nhooks:\n  post-start:\n    # why\n    - wp cache flush\n# also mine\ncommands:\n  seed: wp eval 1\n' >>"$cfg_site/wp-content/.docker-env.yml"
 cfg_before=$(cat "$cfg_site/wp-content/.docker-env.yml")
-assert_contains "$(cfg_run wordpress/dev.blog.local config)" "up to date" "hooks are not a difference from the site"
+assert_contains "$(cfg_run wordpress/dev.blog.local config)" "up to date" "hooks and commands are not a difference from the site"
 sed_inplace 's/8\.3/8.1/' "$cfg_site/wp-content/.docker-env.yml"
 cfg_run wordpress/dev.blog.local config --force >/dev/null
-assert_eq "$cfg_before" "$(cat "$cfg_site/wp-content/.docker-env.yml")" "--force keeps the hooks and their comments"
+assert_eq "$cfg_before" "$(cat "$cfg_site/wp-content/.docker-env.yml")" "--force keeps the hooks, the commands and their comments"
 rm "$cfg_site/wp-content/.docker-env.yml"
 cfg_git "$cfg_site/wp-content/themes/shop"
 cfg_run wordpress/dev.blog.local/wp-content/themes/shop config >/dev/null

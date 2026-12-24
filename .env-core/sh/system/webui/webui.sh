@@ -61,6 +61,10 @@ webui_dispatch() {
 		# CPU and memory limits per site: limits info | set <domain> [cpus=N] [memory=2g] (webui_limits.sh).
 		webui_limits "${@:2}"
 		;;
+	commands)
+		# The sites' own commands: commands list | run <domain> <name> (webui_commands.sh).
+		webui_commands "${@:2}"
+		;;
 	adopt)
 		webui_adopt_site "${2:-}" "${3:-}"
 		;;
