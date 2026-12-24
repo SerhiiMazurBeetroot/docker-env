@@ -101,6 +101,7 @@ docker-env wp plugin list
 | Command | What it does | Site types |
 | --- | --- | --- |
 | `docker-env describe` | The site at a glance: folder, versions, addresses, database login, containers and ports. See [below](#site-details) | all |
+| `docker-env config` | Saves the site's type, versions and services in its repository, to make the same site elsewhere. See [below](#the-same-site-on-another-computer) | WordPress, Bedrock, PHP, Next.js, Directus |
 | `docker-env start`, `docker-env stop` | Start or stop the site. Stop backs up the database first, as in the menu | all |
 | `docker-env shell` | Shell in the app container. `docker-env shell -c "ls -la"` runs one command | all |
 | `docker-env logs` | Last 80 lines of the app container. Takes `docker logs` options: `-f`, `--tail 200`, `--since 10m` | all |
@@ -143,6 +144,8 @@ blog · WordPress · running
 Addresses
   Site          https://dev.blog.local
   Admin         https://dev.blog.local/wp-admin
+  phpMyAdmin    https://dev.blog.local.phpmyadmin
+  Mail          https://dev.blog.local.mail
 
 Database
   Type          MySQL / MariaDB
@@ -154,13 +157,63 @@ Database
   Dumps         /path/to/docker-env/wordpress/dev.blog.local/wp-database
 
 Containers
-  blog-mysql      running             127.0.0.1:3310 → 3306
-  blog-wordpress  running
+  blog-mail        running
+  blog-mysql       running             127.0.0.1:3310 → 3306
+  blog-phpmyadmin  running
+  blog-wordpress   running
 ```
 
 - **From here** is for programs on your computer (TablePlus, DBeaver). **In containers** is for code that runs in the site. When **From here** is missing, the site does not publish its database port.
 - `docker-env describe --json` prints the same as JSON, for example `docker-env describe --json | jq -r .database.port`.
 - The output has the database password in plain text. It is the local one from the site's `.env`; remove it before you share the output.
+
+#### The same site on another computer
+
+A `.docker-env.yml` in your project's Git repository tells docker-env how to make its site. Save it once, in the site's folder:
+
+```bash
+docker-env config
+```
+
+Commit the file. Then a teammate, or you on another computer, makes the same site with one command, from any folder:
+
+```bash
+docker-env create --from https://github.com/you/blog.git
+```
+
+It clones the repository, creates the site with the versions and services from the file, and puts the repository, with its history, into the new site. Already cloned it? Give the folder instead: `docker-env create --from .` copies it, and your own clone stays as it is. Work in the new site's folder from then on.
+
+```yaml
+type: wordpress
+name: blog
+# Where this repository is in the site's folder
+folder: wp-content
+versions:
+  php: "8.4"
+  wordpress: "7.0.4"
+table_prefix: wp_
+multisite: false
+services:
+  - mail
+  - phpmyadmin
+```
+
+| Key | Meaning |
+| --- | --- |
+| `type` | `wordpress`, `bedrock`, `php`, `nextjs` or `directus`. The only required key |
+| `name` | The site's name. `--name` picks another one |
+| `domain` | The address, when it is not `dev.<name>.local`. `--domain` picks another one |
+| `folder` | What the repository holds: `.` is the site's whole folder, `wp-content` that folder, `wp-content/themes/shop` one theme |
+| `versions` | `php`, `wordpress`, `node`, `nextjs`, `directus`. `"7.0"` means the newest 7.0. When a version is no longer offered, the nearest one is used, or the default, with a warning |
+| `table_prefix`, `multisite` | WordPress only |
+| `services` | The extra containers to keep, such as `mail` and `phpmyadmin`. `[]` means none; without this key the site gets all of its type's |
+
+- **The database is not in the file**, and neither are passwords. The new site starts with a new database; bring yours with `docker-env db import`.
+- The site's `docker` folder (`wp-docker` in WordPress) is always made new, because it has this computer's ports and passwords. Changes you made there do not travel, and neither do services you added yourself: docker-env names them in a warning.
+- In Bedrock and PHP sites the repository's Composer packages are installed; a Next.js site is built from its `package.json`. Packages of a theme or plugin are yours to install.
+- A private repository on GitHub or GitLab uses the token saved in docker-env, or the way git signs in in your terminal.
+- `docker-env config` does not overwrite a file that differs from the site: it shows the difference. `--force` replaces it.
+- Use `--from` only with repositories you trust: their code runs on your computer.
 
 #### In scripts
 

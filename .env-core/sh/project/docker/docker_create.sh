@@ -153,6 +153,9 @@ docker_create_scaffold_with_docker_files() {
 #   CREATE_SCAFFOLD=<function>
 #     the app comes from that function (create-next-app for Next.js); the template
 #     only adds its docker/ folder (docker_create_scaffold_with_docker_files).
+#   CREATE_SERVICES=mail,phpmyadmin|none
+#     which extra containers the site gets (docker_services_pick); unset keeps them all.
+#     An option of the create command (webui_create_project), not a catalog flag.
 #   CREATE_SYNC_PORT_FRONT=1
 #   CREATE_SKIP_PERMISSIONS=1
 #   CREATE_SKIP_DOCKER_RESTART=1
@@ -215,6 +218,10 @@ docker_create_project() {
 	[[ "yes" == "${MULTISITE:-}" ]] && wp_multisite_env
 	if [[ ${CREATE_WP_SALTS:-0} -eq 1 ]] && ! env_add_wp_salts "${CREATE_ENV_FILE:-$PROJECT_DOCKER_DIR/.env}"; then
 		ECHO_ERROR "Could not add the WordPress salts to the site's .env"
+		docker_create_rollback
+		return 1
+	fi
+	if [[ -n "${CREATE_SERVICES:-}" ]] && ! docker_services_pick "$CREATE_SERVICES" "${CREATE_COMPOSE_DIR:-${PROJECT_DOCKER_DIR:-}}"; then
 		docker_create_rollback
 		return 1
 	fi

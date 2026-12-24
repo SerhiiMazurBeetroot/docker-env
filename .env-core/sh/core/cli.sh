@@ -22,6 +22,7 @@ cli_usage() {
 	echo "  docker-env"
 	echo "  docker-env create --type wordpress --name blog"
 	echo "  docker-env create --type wordpress --name blog --domain dev.blog.local"
+	echo "  docker-env create --from https://github.com/you/blog.git"
 	echo "  docker-env catalog --json"
 	echo "  docker-env port list"
 	echo "  docker-env port kill"
@@ -30,6 +31,7 @@ cli_usage() {
 	echo "In a site's folder:"
 	echo "  docker-env describe"
 	echo "  docker-env describe --json"
+	echo "  docker-env config"
 	echo "  docker-env start"
 	echo "  docker-env stop"
 	echo "  docker-env shell"
@@ -51,7 +53,7 @@ cli_usage() {
 }
 
 cli_create() {
-	local type="" name="" domain=""
+	local type="" name="" domain="" from=""
 
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
@@ -79,6 +81,14 @@ cli_create() {
 			domain="$2"
 			shift 2
 			;;
+		--from)
+			[[ $# -ge 2 && -n "$2" ]] || {
+				ECHO_ERROR "--from needs a repository's address or folder"
+				return 1
+			}
+			from="$2"
+			shift 2
+			;;
 		-h | --help)
 			cli_usage
 			return 0
@@ -91,7 +101,11 @@ cli_create() {
 		esac
 	done
 
-	if [[ -z "$type" || -z "$name" ]]; then
+	if [[ -n "$from" && -n "$type" ]]; then
+		ECHO_ERROR "With --from the type comes from the repository's .docker-env.yml: leave --type out"
+		return 1
+	fi
+	if [[ -z "$from" && (-z "$type" || -z "$name") ]]; then
 		ECHO_ERROR "create needs --type and --name"
 		cli_usage
 		return 1
@@ -99,7 +113,17 @@ cli_create() {
 
 	healthcheck
 
+	if [[ -n "$domain" ]] && ! is_safe_hostname "$domain"; then
+		ECHO_ERROR "Invalid domain. Use letters, numbers, dots, and hyphens only."
+		return 1
+	fi
+
 	build_visible_projects
+	if [[ -n "$from" ]]; then
+		cli_create_from "$from" "$name" "$domain"
+		return
+	fi
+
 	local allowed=0 id
 	for id in "${AVAILABLE_PROJECTS[@]}"; do
 		if [[ "$id" == "$type" ]]; then
@@ -111,11 +135,6 @@ cli_create() {
 	if [[ "$allowed" -ne 1 ]]; then
 		ECHO_ERROR "Unsupported project type: $type"
 		cli_usage
-		return 1
-	fi
-
-	if [[ -n "$domain" ]] && ! is_safe_hostname "$domain"; then
-		ECHO_ERROR "Invalid domain. Use letters, numbers, dots, and hyphens only."
 		return 1
 	fi
 
@@ -159,6 +178,9 @@ cli_dispatch() {
 		;;
 	describe)
 		cli_describe "$@"
+		;;
+	config)
+		cli_config "$@"
 		;;
 	db)
 		cli_db "$@"

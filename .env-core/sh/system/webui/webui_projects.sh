@@ -179,7 +179,7 @@ webui_create_project() {
 	local type="${1:-}"
 	local domain="${2:-}"
 	local pair key value
-	local allowed='^(PHP_VERSION|WP_VERSION|NODE_VERSION|NEXTJS_VERSION|DIRECTUS_VERSION|LARAVEL_VERSION|ELASTIC_VERSION|DB_NAME|TABLE_PREFIX|EMPTY_CONTENT|MULTISITE)$'
+	local allowed='^(PHP_VERSION|WP_VERSION|NODE_VERSION|NEXTJS_VERSION|DIRECTUS_VERSION|LARAVEL_VERSION|ELASTIC_VERSION|DB_NAME|TABLE_PREFIX|EMPTY_CONTENT|MULTISITE|SERVICES|DOMAIN)$'
 
 	webui_cli_boot
 	env_mode
@@ -211,6 +211,26 @@ webui_create_project() {
 		if [[ ! "$key" =~ $allowed ]]; then
 			ECHO_ERROR "Unsupported option: $key"
 			return 1
+		fi
+		# .docker-env.yml (core/cli_config.sh): the extra containers, and an address other
+		# than dev.<name>.local.
+		if [[ "$key" == "SERVICES" ]]; then
+			if [[ ! "$value" =~ ^[a-z0-9_,-]*$ ]]; then
+				ECHO_ERROR "Invalid SERVICES"
+				return 1
+			fi
+			CREATE_SERVICES="$value"
+			continue
+		fi
+		if [[ "$key" == "DOMAIN" ]]; then
+			if ! is_safe_hostname "$value"; then
+				ECHO_ERROR "Invalid DOMAIN"
+				return 1
+			fi
+			CLI_NONINTERACTIVE=1
+			CLI_DOMAIN="$value"
+			DOMAIN_FULL="$value"
+			continue
 		fi
 		if [[ -n "$value" ]]; then
 			project_arg_check "$key" "$value" || return 1

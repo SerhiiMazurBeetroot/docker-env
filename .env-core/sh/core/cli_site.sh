@@ -49,6 +49,11 @@ cli_site_select() {
 
 	load_project_modules
 	if ! name=$(cli_site_name); then
+		# A repository cloned by hand, not a site yet.
+		if name=$(cli_config_find); then
+			_cli_site_error "This folder is not in a docker-env site, but it can become one: docker-env create --from \"${name}\""
+			return 1
+		fi
 		_cli_site_error "This folder is not in a docker-env site. Go to the site's folder first, for example: cd \"${ENV_DIR}/wordpress/dev.blog.local\""
 		return 1
 	fi
