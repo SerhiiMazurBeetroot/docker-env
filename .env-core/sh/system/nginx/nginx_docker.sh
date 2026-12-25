@@ -58,9 +58,19 @@ docker_nginx_setup() {
 	fi
 }
 
+# `up` keeps using an image that is already on this computer, so security fixes published
+# under the same tag (nginx-proxy:1.11) would never arrive. mkcert is pinned to one release.
+# Offline, the images on this computer are used.
+docker_nginx_pull() {
+	ECHO_YELLOW "Checking for newer Nginx and Dozzle images..."
+	docker_compose_runner "pull --quiet nginx dozzle" "$DIR_NGINX" ||
+		ECHO_WARN_YELLOW "Could not check for newer images. Using the ones on this computer."
+}
+
 docker_nginx_start() {
 	if [[ "${NGINX_EXISTS:-0}" -eq 0 ]]; then
 		docker_nginx_env
+		docker_nginx_pull
 		# Bring the proxy up first so a Web UI image build cannot block Nginx.
 		docker_compose_runner "up -d nginx mkcert dozzle" "$DIR_NGINX"
 		docker_nginx_container
@@ -178,6 +188,7 @@ docker_nginx_restart() {
 
 docker_nginx_rebuild() {
 	docker_nginx_env
+	docker_nginx_pull
 	docker_compose_runner "up -d --force-recreate --no-deps --build nginx mkcert dozzle" "$DIR_NGINX"
 	docker_nginx_ensure_webui || true
 

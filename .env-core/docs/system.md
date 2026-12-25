@@ -30,10 +30,10 @@ CLI: **System → Nginx proxy**. The header shows whether the proxy and Dozzle r
 
 | Action | Shown when | What it does |
 | --- | --- | --- |
-| Start | stopped | Create the `dockerwp` network and `ssl-certs` volume if missing, start proxy + mkcert + Dozzle, try the Web UI. The first start (no certificates yet) also hands `certs-root` to your user, which asks for `sudo` |
+| Start | stopped | Create the `dockerwp` network and `ssl-certs` volume if missing, download newer Nginx and Dozzle images if there are any, start proxy + mkcert + Dozzle, try the Web UI. The first start (no certificates yet) also hands `certs-root` to your user, which asks for `sudo` |
 | Restart | running | Restart `nginx-proxy` only |
 | Stop | running | `docker compose down` on the Nginx stack |
-| Rebuild | always | Recreate nginx, mkcert, dozzle |
+| Rebuild | always | Download newer Nginx and Dozzle images if there are any, then recreate nginx, mkcert, dozzle. Use it to get Nginx security fixes |
 | Clear logs | always | Empty `access.log` and `error.log` in `.env-core/system/nginx/logs/` (each docker-env start already empties one over 1 MB) |
 | Reset SSL | running | Asks first, then stops, deletes `ssl-certs` and `certs-root`, and sets up again |
 
