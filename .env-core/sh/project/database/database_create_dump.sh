@@ -112,7 +112,7 @@ database_snapshot_before_delete() {
 		fi
 		docker_compose_runner "up -d" || return 1
 		wait_for_docker_container "$DOCKER_CONTAINER_DB" || return 1
-		database_wait_mysql_ready || return 1
+		database_wait_ready || return 1
 	fi
 
 	TIMESTAMP=$(date +"%Y-%m-%d-%H%M%S")
