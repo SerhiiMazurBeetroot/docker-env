@@ -239,7 +239,7 @@ site_services_compose_args() {
 # password when it has to). In the Web UI's container the Web UI does it itself
 # (webui/lib/hostsFile.js): what is mounted there is not always the computer's file.
 site_services_hosts_add() {
-	local file=/etc/hosts tmp host missing=0
+	local file=/etc/hosts tmp host missing=0 windows=0
 	local -a hosts=()
 
 	[[ -e /.dockerenv ]] && return 0
@@ -248,19 +248,47 @@ site_services_hosts_add() {
 		hosts+=("$host")
 		_hosts_has_token "$file" "$host" || missing=1
 	done < <(site_services_hosts)
-	((missing)) || return 0
+	if is_windows_computer; then
+		site_services_hosts_add_windows ${hosts[@]+"${hosts[@]}"} || windows=1
+		# Git Bash has no other hosts file.
+		is_wsl || return "$windows"
+	fi
+	((missing)) || return "$windows"
 
 	tmp=$(mktemp) || return 1
 	if cat "$file" >"$tmp" && webui_hosts_rewrite "$tmp" add "$DOMAIN_FULL" "${hosts[@]}"; then
 		if [[ -w "$file" ]]; then
-			cat "$tmp" >"$file" && rm -f "$tmp" && return 0
+			cat "$tmp" >"$file" && rm -f "$tmp" && return "$windows"
 		else
 			ECHO_YELLOW "Adding ${hosts[*]} to ${file}"
-			sudo tee "$file" <"$tmp" >/dev/null && rm -f "$tmp" && return 0
+			sudo tee "$file" <"$tmp" >/dev/null && rm -f "$tmp" && return "$windows"
 		fi
 	fi
 	rm -f "$tmp"
 	ECHO_WARN_YELLOW "Could not change ${file}. Add this line yourself: 127.0.0.1 ${hosts[*]}"
+	return 1
+}
+
+# The same in the Windows hosts file, which the browser uses. Args: the services' host names.
+site_services_hosts_add_windows() {
+	local file tmp host line missing=0
+	file=$(windows_hosts_path)
+
+	for host in "$@"; do
+		_hosts_has_token "$file" "$host" || missing=1
+	done
+	((missing)) || return 0
+
+	tmp=$(mktemp) || return 1
+	if cat "$file" >"$tmp" && webui_hosts_rewrite "$tmp" add "$DOMAIN_FULL" "$@"; then
+		line=$(awk -v name="$DOMAIN_FULL" '{ for (i = 2; i <= NF; i++) if ($i == name) { print; exit } }' "$tmp")
+		if [[ -n "$line" ]] && windows_hosts_update "$DOMAIN_FULL" "$line"; then
+			rm -f "$tmp"
+			return 0
+		fi
+	fi
+	rm -f "$tmp"
+	ECHO_WARN_YELLOW "Could not change the Windows hosts file. Add this line yourself: 127.0.0.1 $*"
 	return 1
 }
 

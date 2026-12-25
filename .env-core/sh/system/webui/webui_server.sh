@@ -67,14 +67,7 @@ webui_compose_webui() {
 }
 
 webui_open_browser() {
-	local url
-	url=$(webui_url)
-
-	if [[ "${OSTYPE:-}" == "darwin" ]]; then
-		open "$url" >/dev/null 2>&1 || true
-	elif command -v xdg-open >/dev/null 2>&1; then
-		xdg-open "$url" >/dev/null 2>&1 || true
-	fi
+	open_url "$(webui_url)"
 }
 
 webui_server_start() {

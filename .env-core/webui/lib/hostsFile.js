@@ -182,7 +182,7 @@ async function writeHostsText(text) {
 
 	return {
 		ok: false,
-		log: "Could not write the Mac hosts file. The Web UI writes it as your user, and /etc/hosts is owned by root.",
+		log: "Could not write the hosts file. The Web UI writes it as your user, but only an administrator can change it. Add this line yourself:",
 	};
 }
 
@@ -243,7 +243,7 @@ export async function applyHostsExtras(action, domain, row) {
 	const siteHost = String(row.domainFull || "").split("/")[0].toLowerCase();
 	const confirmed = hostTokenSet(readMountedHosts() || "");
 	if (!siteHost || !confirmed.has(siteHost)) {
-		return { ok: false, log: `The Mac hosts file does not contain ${row.domainFull}.\n${line}` };
+		return { ok: false, log: `The hosts file does not contain ${row.domainFull}.\n${line}` };
 	}
 	const verb = action === "rem" ? "Removed extras from" : "Added";
 	const names = [row.domainFull, ...extras].filter(Boolean);

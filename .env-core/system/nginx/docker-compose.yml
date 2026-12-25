@@ -17,9 +17,9 @@ services:
     restart: always
 
   mkcert:
-    # Only published for amd64 (last release 2021), so it stays emulated on arm64.
-    image: aegypius/mkcert-for-nginx-proxy:v1.0.2
-    platform: linux/amd64
+    # Built here, natively for this computer's processor. See .env-core/mkcert/Dockerfile.
+    build:
+      context: ../../mkcert
     container_name: nginx-mkcert
     restart: unless-stopped
     volumes:

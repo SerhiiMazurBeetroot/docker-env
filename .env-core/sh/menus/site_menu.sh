@@ -221,11 +221,7 @@ site_open_url() {
 
 	ECHO_INFO "$url"
 
-	if [[ "${OSTYPE:-}" == darwin* ]]; then
-		open "$url" >/dev/null 2>&1 || true
-	elif command -v xdg-open >/dev/null 2>&1; then
-		xdg-open "$url" >/dev/null 2>&1 || true
-	fi
+	open_url "$url"
 }
 
 site_open() {

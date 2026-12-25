@@ -7,25 +7,17 @@ add_alias() {
 	EMPTY_LINE
 
 	ALIAS_EXISTS=$(awk -F= '/^ALIAS_CMD=/{print $2}' "$FILE_SETTINGS" 2>/dev/null || true)
-	[[ -n "$ALIAS_EXISTS" ]] && return
+	# Git Bash: older versions saved ALIAS_CMD without adding the command.
+	if [[ -n "$ALIAS_EXISTS" ]]; then
+		[[ "$OSTYPE" == "windows" ]] || return 0
+		grep -q "# BEGIN SNIPPET: $ALIAS_CMD" "$HOME/.bashrc" 2>/dev/null && return 0
+	fi
 
 	SCRIPT_PATH="$ENV_DIR/setup.sh"
 	local logExist="Alias '$ALIAS_CMD' already exists."
 	local logAdded="Alias '$ALIAS_CMD' added"
 
-	if [[ "$OSTYPE" == "windows" ]]; then
-		# Command Prompt or PowerShell
-		if grep -q "$ALIAS_CMD" < <(doskey /macros); then
-			ECHO_INFO "$logExist"
-		else
-			# Define the alias using doskey command in Command Prompt
-			echo "doskey $ALIAS_CMD=$SCRIPT_PATH" >>%USERPROFILE%\dockerenv.bat
-
-			save_settings "ALIAS_CMD=$ALIAS_CMD"
-
-			ECHO_INFO "$logAdded"
-		fi
-	elif [[ "$OSTYPE" == "darwin" || $OSTYPE == "linux" ]]; then
+	if [[ "$OSTYPE" == "darwin" || "$OSTYPE" == "linux" || "$OSTYPE" == "windows" ]]; then
 
 		RC_FILE="$HOME/.profile"
 
@@ -33,6 +25,8 @@ add_alias() {
 		zsh) RC_FILE="$HOME/.zshrc" ;;
 		bash) RC_FILE="$HOME/.bashrc" ;;
 		esac
+		# Git Bash reads .bashrc.
+		[[ "$OSTYPE" != "windows" ]] || RC_FILE="$HOME/.bashrc"
 
 		touch "$RC_FILE"
 

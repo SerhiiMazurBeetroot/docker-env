@@ -40,9 +40,9 @@ A test that sets project globals (`PROJECT_DIR`, `DOMAIN_FULL`, `PROJECT_ROOT_DI
 ./.env-core/shellcheck.sh
 ```
 
-Warning level, bash dialect. It scans `.env-core/sh`, `setup.sh`, and `.env-core/tests/unit`. It skips `sh/dev`. If `shellcheck` is not installed, the script runs the `koalaman/shellcheck` image.
+Warning level, bash dialect. It scans `.env-core/sh`, `.env-core/mkcert`, `setup.sh`, and `.env-core/tests/unit`. It skips `sh/dev`. If `shellcheck` is not installed, the script runs the `koalaman/shellcheck` image.
 
-CI (`.github/workflows/ci.yml`) runs both commands on push and pull request.
+CI (`.github/workflows/ci.yml`) runs both commands on push and pull request. A third job runs the Windows tests (`run.sh windows …`) in a real Git Bash on Windows.
 
 ## Web UI tests and lint
 

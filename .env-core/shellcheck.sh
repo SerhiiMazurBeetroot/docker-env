@@ -12,7 +12,7 @@ cd "$root"
 files=()
 while IFS= read -r file; do
 	[[ -n "$file" ]] && files+=("$file")
-done < <(find .env-core/sh setup.sh .env-core/tests/unit -name '*.sh' -not -path '*/sh/dev/*' 2>/dev/null | sort)
+done < <(find .env-core/sh .env-core/mkcert setup.sh .env-core/tests/unit -name '*.sh' -not -path '*/sh/dev/*' 2>/dev/null | sort)
 
 if [[ ${#files[@]} -eq 0 ]]; then
 	echo "No shell scripts found" >&2

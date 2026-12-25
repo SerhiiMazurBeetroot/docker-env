@@ -12,6 +12,19 @@ Install these on the host (not inside a container):
 
 Linux: install the Compose plugin if `docker compose version` fails. Compose v1 (`docker-compose`) is not tested. The CLI falls back to it, but prints a warning on start.
 
+### Windows
+
+Use one of these terminals. Docker Desktop is needed for both:
+
+| Terminal | Setup |
+| --- | --- |
+| **WSL2** (recommended, sites run faster) | Install a Linux distribution with `wsl --install`, turn it on in Docker Desktop → **Settings → Resources → WSL integration**, then clone docker-env inside Linux (`~/projects`, not `/mnt/c`). Install `jq` and Node.js there |
+| **Git Bash** | Install [Git for Windows](https://git-scm.com/download/win), then run `winget install jqlang.jq OpenJS.NodeJS.LTS` |
+
+Command Prompt and PowerShell can not run docker-env. In Git Bash, archiving a site also needs the `zip` command, and freeing a busy port needs `lsof`; Git for Windows has neither, WSL2 can install both.
+
+A copy cloned with Git for Windows before docker-env had `.gitattributes` can still have Windows line ends (`$'\r': command not found`). See [Troubleshooting](troubleshooting.md#windows-line-ends).
+
 ## Install
 
 From the repository root:
@@ -56,7 +69,7 @@ Trust the local CA once: [System: certificates](system.md#trust-the-local-ca).
 4. Confirm `DOMAIN_FULL` (default is usually `dev.blog.local`)
 5. Confirm the summary with `y`
 
-On macOS and Linux the CLI appends `127.0.0.1` lines to `/etc/hosts` (sudo). On Windows, add the printed lines yourself: [hosts](system.md#hosts-file).
+On macOS and Linux the CLI appends `127.0.0.1` lines to `/etc/hosts` (sudo). On Windows it changes the Windows hosts file, and Windows asks for permission: [hosts](system.md#hosts-file).
 
 Open `https://dev.blog.local` (HTTPS on port **443**).
 

@@ -3,25 +3,22 @@
 # shellcheck disable=SC1091
 source "${ENV_DIR}/.env-core/sh/common.sh"
 
+# What is left to do by hand in the Windows hosts file, when it could not be changed.
 notice_windows_host() {
-	QUESTION=${1:-}
+	local question="${1:-}" file
 
-	if [[ $OSTYPE == "windows" ]]; then
-		if [[ $QUESTION == "add" ]]; then
-			ECHO_INFO "For Windows User"
-			ECHO_GREEN "127.0.0.1 $DOMAIN_FULL"
-			ECHO_GREEN "kindly add it to your Windows host file"
-			ECHO_GREEN "Open file in editor path below (ctrl + click)"
-			realpath "C:\Windows\System32\drivers\etc\hosts"
-		fi
+	is_windows_computer || return 0
+	file=$(windows_hosts_path)
 
-		if [[ $QUESTION == "rem" ]]; then
-			ECHO_INFO "For Windows User"
-			ECHO_GREEN "127.0.0.1 $DOMAIN_FULL"
-			ECHO_GREEN "please remember to remove it from the host file"
-			ECHO_GREEN "Open file in editor path below (ctrl + click)"
-			realpath "C:\Windows\System32\drivers\etc\hosts"
-		fi
+	if [[ "$question" == "add" ]] && ! _hosts_has_token "$file" "$DOMAIN_FULL"; then
+		ECHO_INFO "For Windows User"
+		ECHO_GREEN "Add this line to the Windows hosts file, as administrator:"
+		ECHO_GREEN "127.0.0.1 ${DOMAIN_FULL}${HOST_EXTRA:+ $HOST_EXTRA}"
+		ECHO_TEXT 'C:\Windows\System32\drivers\etc\hosts'
+	elif [[ "$question" == "rem" ]] && _hosts_has_token "$file" "$DOMAIN_FULL"; then
+		ECHO_INFO "For Windows User"
+		ECHO_GREEN "Remove the line with ${DOMAIN_FULL} from the Windows hosts file, as administrator:"
+		ECHO_TEXT 'C:\Windows\System32\drivers\etc\hosts'
 	fi
 }
 
@@ -147,10 +144,9 @@ notice_project_vars() {
 }
 
 notice_windows_project_vars() {
-	if [[ ${OSTYPE:-} == "windows" ]]; then
+	if is_windows_computer; then
 		ECHO_KEY_VALUE "HOST_NAME:" "127.0.0.1 $DOMAIN_FULL"
-		realpath "C:\Windows\System32\drivers\etc\hosts"
-
+		ECHO_TEXT 'C:\Windows\System32\drivers\etc\hosts'
 	fi
 }
 

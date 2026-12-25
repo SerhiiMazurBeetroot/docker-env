@@ -11,6 +11,14 @@ source ~/.bashrc   # bash
 
 Or run `./setup.sh` from the clone. The alias is `docker-env`; `DOCKER_ENV_DIR` must point at that clone.
 
+## Windows line ends
+
+`$'\r': command not found` or `bad interpreter` on Windows means Git gave the scripts Windows line ends. New clones are fine. In an older clone, update docker-env, then run this in its folder. It puts docker-env's own files back as they are in Git, so save any changes you made to them first; your sites are not touched:
+
+```bash
+git rm -r --cached --quiet . && git reset --hard
+```
+
 ## Docker / jq / Node missing
 
 The CLI exits if `docker`, `jq`, or `node` is not on `PATH`. Install them on the host, then open a new terminal.
@@ -84,7 +92,7 @@ mkcert makes a certificate for each new host a few seconds after the site starts
 
 ## Site does not resolve
 
-`DOMAIN_FULL` must be in the hosts file. macOS/Linux: re-run create or add the line with sudo. Windows: edit `C:\Windows\System32\drivers\etc\hosts`. Include extras (`phpmyadmin`, `mail`, …) from the CLI success message.
+`DOMAIN_FULL` must be in the hosts file. macOS/Linux: re-run create or add the line with sudo. Windows: edit `C:\Windows\System32\drivers\etc\hosts` as Administrator, also when you use WSL2: its own `/etc/hosts` is not the one the browser reads. Include extras (`phpmyadmin`, `mail`, …) from the CLI success message.
 
 ## Web UI will not start
 

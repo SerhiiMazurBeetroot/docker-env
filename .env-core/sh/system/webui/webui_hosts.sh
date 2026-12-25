@@ -35,6 +35,7 @@ webui_hosts_rewrite() {
 		{
 			line = $0
 			sub(/#.*/, "", line)
+			sub(/\r$/, "")
 			if (line ~ /^[[:space:]]*$/) { print $0; next }
 			found = 0
 			for (i = 2; i <= NF; i++) if ($i == site) found = 1
@@ -78,18 +79,19 @@ webui_hosts_rewrite() {
 	cat "$tmp" >"$file" || {
 		rm -f "$tmp"
 		ECHO_ERROR "Failed to write $file"
-		ECHO_YELLOW "The Web UI writes that file as your Mac user. /etc/hosts is owned by root, so the write is denied until your user can write it."
+		ECHO_YELLOW "The Web UI writes that file as your user, but only an administrator can change it."
 		return 1
 	}
 	rm -f "$tmp"
 	if [[ "$action" == "add" ]] && ! awk -v name="$site" '
 		{
 			sub(/#.*/, "")
+			sub(/\r$/, "")
 			for (i = 2; i <= NF; i++) if ($i == name) found = 1
 		}
 		END { exit found ? 0 : 1 }
 	' "$file"; then
-		ECHO_ERROR "The Mac hosts file does not contain $site."
+		ECHO_ERROR "The hosts file does not contain $site."
 		return 1
 	fi
 	return 0

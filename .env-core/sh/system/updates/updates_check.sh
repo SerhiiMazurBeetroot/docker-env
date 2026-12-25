@@ -354,6 +354,31 @@ updates_check_images() {
 	done < <(updates_compose_images "$compose")
 }
 
+# mkcert is built from .env-core/mkcert. docker-gen, which it is built on, is the pinned part.
+updates_check_mkcert() {
+	local dockerfile="${ENV_DIR}/.env-core/mkcert/Dockerfile" value line repo tag num tags
+	local running="" in_series newest status note=""
+
+	[[ -f "$dockerfile" ]] || return 0
+	IFS=$'\t' read -r value line <<<"$(updates_dockerfile_arg "$dockerfile" DOCKER_GEN_IMAGE)"
+	[[ -n "$value" ]] || return 0
+	IFS=$'\t' read -r repo tag <<<"$(updates_split_image "$value")"
+	num=$(updates_tag_number "$tag")
+
+	if _updates_docker; then
+		running=$(docker exec nginx-mkcert docker-gen -version 2>/dev/null || true)
+		[[ -n "$running" ]] || note="Container nginx-mkcert is not running, or was made by an older docker-env."
+	fi
+	tags=$(_updates_hub_tags "$repo" "${num}.") || tags=""
+	in_series=$(printf '%s\n' "$tags" | cut -f1 | updates_pick_release "$num")
+	tags=$(_updates_hub_tags "$repo" ".") || tags=""
+	newest=$(printf '%s\n' "$tags" | cut -f1 | updates_pick_release "")
+	status=$(_updates_series_status "$running" "$in_series" "$newest")
+
+	_updates_row images "image:mkcert" "mkcert ($repo)" image "$value" "$(_updates_rel "$dockerfile")" "$line" \
+		"$running" "$in_series" "$newest" "$status" "$note" "System → Nginx → Rebuild (recreates nginx, mkcert and dozzle)"
+}
+
 updates_check_webui_base() {
 	local dockerfile="${ENV_DIR}/.env-core/webui/Dockerfile" rel apply
 	local value line repo tag major running in_series newest status note end days lts_majors
@@ -562,6 +587,7 @@ updates_check_write() {
 
 	_updates_log "checking pinned versions"
 	updates_check_images || true
+	updates_check_mkcert || true
 	updates_check_webui_base || true
 	updates_check_npm || true
 	updates_check_release || true

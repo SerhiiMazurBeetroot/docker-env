@@ -89,13 +89,21 @@ docker_create_copy_local_template() {
 	}
 
 	ECHO_INFO "Using local template ${src}"
-	rsync -a --exclude .git "$src/" "$PROJECT_ROOT_DIR/"
+	if command -v rsync >/dev/null 2>&1; then
+		rsync -a --exclude .git "$src/" "$PROJECT_ROOT_DIR/"
+	else
+		# Git Bash has no rsync.
+		mkdir -p "$PROJECT_ROOT_DIR"
+		tar -C "$src" --exclude=.git -cf - . | tar -C "$PROJECT_ROOT_DIR" -xf -
+	fi
 }
 
+# core.autocrlf=false: Git for Windows would give the scripts Windows line ends, and they
+# run in Linux containers.
 docker_create_clone_template() {
 	local url
 	url=$(docker_create_template_url "${PROJECT_TYPE:-}")
-	GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" "$PROJECT_ROOT_DIR" || return
+	GIT_TERMINAL_PROMPT=0 git clone -c core.autocrlf=false --depth 1 "$url" "$PROJECT_ROOT_DIR" || return
 	# A new site starts without the template's history, as a local copy does
 	# (--exclude .git): its Git tab must not show the template repository, and the
 	# user's own repository can take its place.
@@ -124,7 +132,7 @@ docker_create_scaffold_with_docker_files() {
 		ECHO_INFO "Using docker/ from the local template ${src}"
 	else
 		src="$tmp/template"
-		if ! GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 "$(docker_create_template_url "${PROJECT_TYPE:-}")" "$src"; then
+		if ! GIT_TERMINAL_PROMPT=0 git clone -c core.autocrlf=false --quiet --depth 1 "$(docker_create_template_url "${PROJECT_TYPE:-}")" "$src"; then
 			rm -rf "$tmp"
 			return 1
 		fi

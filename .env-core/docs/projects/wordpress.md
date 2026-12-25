@@ -26,7 +26,7 @@ Prompts:
 
 Custom defaults if you press Enter: database `db`, prefix `wp_`, user `developer`, a generated password, latest WP, PHP from the list, not empty, single site.
 
-After create, macOS/Linux hosts are updated. [Windows hosts](../system.md#hosts-file).
+After create, the hosts file is updated. On Windows you are [asked for permission](../system.md#hosts-file).
 
 ## URLs
 

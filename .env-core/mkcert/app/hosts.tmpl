@@ -1,0 +1,2 @@
+{{ range $hosts, $containers := groupBy $ "Env.VIRTUAL_HOST" }}{{ $hosts }}
+{{ end }}

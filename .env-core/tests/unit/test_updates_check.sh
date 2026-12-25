@@ -105,6 +105,7 @@ _updates_curl() {
 	case "$1" in
 	*nginxproxy/nginx-proxy/tags*name=1.11*) printf '%s' '{"results":[{"name":"1.11.6","last_updated":"2026-07-16T00:00:00Z"},{"name":"1.11.5","last_updated":"2026-07-13T00:00:00Z"}]}' ;;
 	*nginxproxy/nginx-proxy/tags*) printf '%s' '{"results":[{"name":"latest","last_updated":"2026-11-23T00:00:00Z"},{"name":"1.11.6","last_updated":"2026-07-16T00:00:00Z"}]}' ;;
+	*nginxproxy/docker-gen/tags*) printf '%s' '{"results":[{"name":"0.18.0-debian","last_updated":"2026-11-27T00:00:00Z"},{"name":"0.18.0","last_updated":"2026-11-27T00:00:00Z"}]}' ;;
 	*amir20/dozzle/tags*) printf '%s' '{"results":[{"name":"v11.5.0","last_updated":"2026-11-19T00:00:00Z"}]}' ;;
 	*docker/tags*name=29.*) printf '%s' '{"results":[{"name":"29.10.0-cli","last_updated":"2026-11-16T00:00:00Z"}]}' ;;
 	*docker/tags*) printf '%s' '{"results":[{"name":"30.1.0-cli","last_updated":"2026-11-20T00:00:00Z"},{"name":"29.10.0-cli","last_updated":"2026-11-16T00:00:00Z"}]}' ;;
@@ -117,6 +118,9 @@ _updates_curl() {
 	*) return 22 ;;
 	esac
 }
+
+mkdir -p "$fixture/.env-core/mkcert"
+printf '%s\n' 'ARG DOCKER_GEN_IMAGE=nginxproxy/docker-gen:0.18' >"$fixture/.env-core/mkcert/Dockerfile"
 
 saved_env_dir="$ENV_DIR"
 ENV_DIR="$fixture"
@@ -132,6 +136,8 @@ assert_eq "ok" "$(status_of image:nginx)" "nginx 1.11 is current"
 assert_eq "1.11.6" "$(field_of image:nginx latestInSeries)" "nginx latest in series"
 assert_eq ".env-core/system/nginx/docker-compose.yml" "$(field_of image:nginx file)" "pin file is relative"
 assert_eq "4" "$(field_of image:nginx line)" "pin line is a number"
+assert_eq "ok" "$(status_of image:mkcert)" "mkcert's docker-gen 0.18 is current"
+assert_eq ".env-core/mkcert/Dockerfile" "$(field_of image:mkcert file)" "mkcert's pin is in its Dockerfile"
 assert_eq "unpinned" "$(status_of image:dozzle)" "dozzle:latest is flagged"
 assert_eq "lts" "$(status_of node)" "newer Node LTS while 24 is still supported is information"
 assert_eq "Supported until 2028-04-30. Node 26 is the current LTS; move to it when convenient." "$(field_of node note)" "note names the current LTS"

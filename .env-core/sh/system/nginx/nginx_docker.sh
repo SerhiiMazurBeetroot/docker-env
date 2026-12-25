@@ -59,7 +59,7 @@ docker_nginx_setup() {
 }
 
 # `up` keeps using an image that is already on this computer, so security fixes published
-# under the same tag (nginx-proxy:1.11) would never arrive. mkcert is pinned to one release.
+# under the same tag (nginx-proxy:1.11) would never arrive. mkcert is built on this computer.
 # Offline, the images on this computer are used.
 docker_nginx_pull() {
 	ECHO_YELLOW "Checking for newer Nginx and Dozzle images..."
@@ -71,8 +71,10 @@ docker_nginx_start() {
 	if [[ "${NGINX_EXISTS:-0}" -eq 0 ]]; then
 		docker_nginx_env
 		docker_nginx_pull
-		# Bring the proxy up first so a Web UI image build cannot block Nginx.
-		docker_compose_runner "up -d nginx mkcert dozzle" "$DIR_NGINX"
+		# Bring the proxy up first so an mkcert or Web UI image build cannot block Nginx.
+		docker_compose_runner "up -d nginx dozzle" "$DIR_NGINX"
+		docker_compose_runner "up -d mkcert" "$DIR_NGINX" ||
+			ECHO_WARN_RED "mkcert did not start, so new sites get no HTTPS certificate. Run Nginx proxy → Rebuild when you are online."
 		docker_nginx_container
 		docker_nginx_ensure_webui || true
 
@@ -112,8 +114,7 @@ docker_nginx_site_hosts() {
 }
 
 # mkcert makes a certificate for a new host a few seconds after its container starts,
-# but can not tell nginx-proxy ("can't get my container ID"), and nginx-proxy only
-# rebuilds its config when containers change. Reloading before the certificate exists
+# but does not tell nginx-proxy, which only rebuilds its config when containers change. Reloading before the certificate exists
 # leaves the host without HTTPS until the next reload, so wait for it first.
 # Instant when every certificate is there. NGINX_CERT_WAIT: seconds, default 60.
 docker_nginx_wait_certs() {
@@ -271,11 +272,14 @@ docker_nginx_timezone() {
 }
 
 # OrbStack's /etc/hosts mount is the Linux VM file. Point the Web UI at macOS /etc/hosts.
+# On Windows, the browser reads the Windows hosts file.
 docker_nginx_hosts_mount() {
 	local context
 	context=$(docker context show 2>/dev/null || true)
 	if [[ "$context" == "orbstack" ]]; then
 		docker_nginx_set_env_key "$DIR_NGINX/.env" "WEBUI_HOSTS_FILE" "/mnt/mac/private/etc/hosts"
+	elif is_windows_computer; then
+		docker_nginx_set_env_key "$DIR_NGINX/.env" "WEBUI_HOSTS_FILE" "$(windows_hosts_path)"
 	fi
 }
 

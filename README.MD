@@ -85,7 +85,7 @@ docker-env
 
 **4. Create a site.** Choose **2 New site**, pick a type, and enter a short name such as `blog`. When it finishes, open `https://dev.blog.local`.
 
-On macOS and Linux the hosts file is updated for you (you may be asked for your password). On Windows, add the lines the CLI prints to your [hosts file](./.env-core/docs/system.md#hosts-file).
+On macOS and Linux the hosts file is updated for you (you may be asked for your password). On Windows, use WSL2 or Git Bash ([setup](./.env-core/docs/getting-started.md#windows)); Windows asks for permission to change its [hosts file](./.env-core/docs/system.md#hosts-file).
 
 You can also skip the menu:
 
@@ -132,7 +132,7 @@ These run once and serve every project.
 | Service | Address | What it does |
 | --- | --- | --- |
 | [![nginx-proxy](https://img.shields.io/badge/nginx--proxy-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://hub.docker.com/r/nginxproxy/nginx-proxy) | ports 443 and 8080 | Routes each domain to the right project |
-| [![mkcert](https://img.shields.io/badge/mkcert-F46D01?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://github.com/aegypius/mkcert-for-nginx-proxy) | — | Creates and renews local SSL certificates |
+| [![mkcert](https://img.shields.io/badge/mkcert-F46D01?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://github.com/FiloSottile/mkcert) | — | Creates and renews local SSL certificates |
 | [![Dozzle](https://img.shields.io/badge/dozzle-478061?style=for-the-badge&logo=docker&logoColor=white)](https://dozzle.dev/) | [127.0.0.1:7007](http://127.0.0.1:7007) | Live container logs in the browser |
 | ![Web UI](https://img.shields.io/badge/web%20ui-111111?style=for-the-badge&logo=nextdotjs&logoColor=white) | [127.0.0.1:7777](http://127.0.0.1:7777) | Dashboard to create, start, stop, rebuild and delete sites |
 
@@ -186,6 +186,6 @@ The Web UI asks for a sign-in token. Get it from **System → Web UI → Sign-in
 
 ## Credits
 
-Built on [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy), [mkcert-for-nginx-proxy](https://github.com/aegypius/mkcert-for-nginx-proxy) and [Dozzle](https://dozzle.dev/). See also [Docker best practices](https://docs.docker.com/build/building/best-practices/).
+Built on [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy), [docker-gen](https://github.com/nginx-proxy/docker-gen), [mkcert](https://github.com/FiloSottile/mkcert) and [Dozzle](https://dozzle.dev/). See also [Docker best practices](https://docs.docker.com/build/building/best-practices/).
 
 docker-env is an independent project, not affiliated with or endorsed by Docker, Inc. Docker and the Docker logo are trademarks or registered trademarks of Docker, Inc. in the United States and/or other countries.

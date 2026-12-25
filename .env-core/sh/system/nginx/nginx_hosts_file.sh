@@ -13,6 +13,7 @@ _hosts_has_token() {
 	awk -v name="$name" '
 		{
 			sub(/#.*/, "")
+			sub(/\r$/, "")
 			for (i = 2; i <= NF; i++) if ($i == name) found = 1
 		}
 		END { exit found ? 0 : 1 }
@@ -42,6 +43,7 @@ _hosts_without_token() {
 		{
 			line = $0
 			sub(/#.*/, "")
+			sub(/\r$/, "")
 			keep = 1
 			for (i = 2; i <= NF; i++) if ($i == name) keep = 0
 			if (keep) print line
@@ -78,7 +80,17 @@ setup_hosts_file() {
 	local privileged=0
 	local IP="127.0.0.1"
 
-	# The Web UI container mounts the Mac hosts file here. Its own /etc/hosts is not the one the browser uses.
+	# On Windows the browser reads the Windows hosts file. WSL has a file of its own as well,
+	# for commands inside it.
+	if [[ ! -e /host-etc-hosts ]] && is_windows_computer; then
+		if ! is_wsl; then
+			windows_hosts_site "$question"
+			return
+		fi
+		windows_hosts_site "$question" || true
+	fi
+
+	# The Web UI container mounts the computer's hosts file here. Its own /etc/hosts is not the one the browser uses.
 	# test -w on that mount can be true while macOS still rejects the write, so the append result is what counts.
 	if [[ -e /host-etc-hosts ]]; then
 		file="/host-etc-hosts"
@@ -92,10 +104,6 @@ setup_hosts_file() {
 			if [[ ! -w "$file" ]]; then
 				privileged=1
 			fi
-			;;
-		windows)
-			file="/c/Windows/System32/drivers/etc/hosts"
-			privileged=1
 			;;
 		*)
 			ECHO_ERROR "Cannot update the hosts file on this system (${OSTYPE:-unknown})."
@@ -121,7 +129,7 @@ setup_hosts_file() {
 			EMPTY_LINE
 			_hosts_append_line "$ETC_HOSTS" "$HOSTS_LINE" "$privileged" || {
 				ECHO_ERROR "Failed to add $DOMAIN_FULL to $ETC_HOSTS."
-				ECHO_YELLOW "The Web UI writes that file as your Mac user. /etc/hosts is owned by root, so the write is denied until your user can write it."
+				ECHO_YELLOW "The Web UI writes that file as your user, but only an administrator can change it. Add this line yourself:"
 				ECHO_TEXT "$HOSTS_LINE"
 				return 1
 			}
@@ -130,7 +138,7 @@ setup_hosts_file() {
 				ECHO_SUCCESS "$DOMAIN_FULL was added succesfully \n $(grep -F -- "$DOMAIN_FULL" "$ETC_HOSTS")"
 			else
 				ECHO_ERROR "Failed to add $DOMAIN_FULL to $ETC_HOSTS."
-				ECHO_YELLOW "The Web UI writes that file as your Mac user. /etc/hosts is owned by root, so the write is denied until your user can write it."
+				ECHO_YELLOW "The Web UI writes that file as your user, but only an administrator can change it. Add this line yourself:"
 				ECHO_TEXT "$HOSTS_LINE"
 				return 1
 			fi

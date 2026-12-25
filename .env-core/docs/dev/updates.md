@@ -22,7 +22,7 @@ The check is read-only. It never edits a pin, pulls an image, or restarts a cont
 
 | Group | Pin read from | Running | Newest from |
 | --- | --- | --- | --- |
-| System images (nginx, mkcert, dozzle) | `image:` lines in `system/nginx/docker-compose.yml` | `docker inspect` of the container (version label, else the tag) | Docker Hub tags |
+| System images (nginx, mkcert, dozzle) | `image:` lines in `system/nginx/docker-compose.yml`, and `mkcert/Dockerfile` | `docker inspect` of the container (version label, else the tag) | Docker Hub tags. For mkcert, the pin is docker-gen, `ARG DOCKER_GEN_IMAGE` in `mkcert/Dockerfile` |
 | Web UI Node.js | `ARG NODE_IMAGE` in `webui/Dockerfile` | `NODE_VERSION` in the `nginx-webui` container | nodejs.org release list and the Node release schedule (LTS, end of life) |
 | Web UI Docker CLI | `ARG DOCKER_CLI_IMAGE` in `webui/Dockerfile` | `docker version` inside `nginx-webui` | Docker Hub tags |
 | Web UI packages | `webui/package.json` ranges, versions from `package-lock.json` | the locked version | npm registry `latest` |
@@ -42,7 +42,7 @@ The check is read-only. It never edits a pin, pulls an image, or restarts a cont
 | `newer LTS available` | A newer Node major is LTS, and the pinned one is still supported (the note says until when). Not a to-do: move when convenient |
 | `end of life soon` / `end of life` | Node major within 90 days of, or past, its end of life |
 | `not pinned` | The image uses `latest` or no tag |
-| `no recent release` | The newest tag is more than two years old (mkcert) |
+| `no recent release` | The newest tag is more than two years old |
 | `unknown` | A lookup failed, or there was nothing to compare with |
 
 Without Docker the running versions are missing, and a series pin is not reported as out of date: the next pull already gets the newest patch.

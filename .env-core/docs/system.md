@@ -9,7 +9,7 @@ Containers:
 | Name | Role |
 | --- | --- |
 | `nginx-proxy` | [nginxproxy/nginx-proxy](https://hub.docker.com/r/nginxproxy/nginx-proxy) — routes by `VIRTUAL_HOST` |
-| `nginx-mkcert` | Issues certs into the `ssl-certs` volume |
+| `nginx-mkcert` | Issues certs into the `ssl-certs` volume. Its image is built on your computer the first time it starts (needs internet) |
 | `nginx-dozzle` | Log UI |
 | `nginx-webui` | Dashboard (started with Nginx, can be stopped alone) |
 
@@ -22,7 +22,7 @@ Published ports, all on `127.0.0.1` only, so other machines on your network cann
 | **7007** | Dozzle |
 | **7777** | Web UI |
 
-After updating docker-env, **System → Nginx proxy → Rebuild** applies the change to a running proxy. A local Next.js site's dev port (`PORT_FRONT`) is bound to `127.0.0.1` too, from its next start. A site's own database or app ports come from its template, in that site's `docker-compose.yml`.
+After updating docker-env, **System → Nginx proxy → Rebuild** applies the change to a running proxy. Your certificates and the CA you trust stay the same. A local Next.js site's dev port (`PORT_FRONT`) is bound to `127.0.0.1` too, from its next start. A site's own database or app ports come from its template, in that site's `docker-compose.yml`.
 
 Network: `dockerwp`. Volume: `ssl-certs`.
 
@@ -47,7 +47,15 @@ mkcert writes the root CA to `.env-core/system/nginx/certs-root/` (`rootCA.pem`)
 
 ### Windows
 
-1. Open `.env-core/system/nginx/certs-root/`
+In Git Bash or WSL2, from the docker-env folder (Windows asks you to confirm):
+
+```bash
+cd .env-core/system/nginx/certs-root && certutil.exe -user -addstore Root rootCA.pem
+```
+
+Or by hand:
+
+1. Open `.env-core/system/nginx/certs-root/` (from WSL2, run `explorer.exe .` in that folder)
 2. Copy `rootCA.pem` to `rootCA.crt` if the wizard needs a `.crt`
 3. Open the file and install into **Trusted Root Certification Authorities**
 
@@ -77,13 +85,13 @@ Each site needs `127.0.0.1` → `DOMAIN_FULL` plus extras (`*.phpmyadmin`, `*.ma
 
 macOS and Linux: create/delete updates `/etc/hosts` with sudo.
 
-Windows: the CLI prints the line. Edit `C:\Windows\System32\drivers\etc\hosts` as Administrator:
+Windows (Git Bash and WSL2): create/delete updates `C:\Windows\System32\drivers\etc\hosts`, the file your browser uses, and Windows asks for permission. WSL2 updates its own `/etc/hosts` too. If you refuse, the CLI prints the line. Edit the file as Administrator:
 
 ```text
 127.0.0.1 dev.blog.local dev.blog.local.phpmyadmin dev.blog.local.mail
 ```
 
-The Web UI can add or remove extra names when `/etc/hosts` is mounted into `nginx-webui`. If that fails, use the CLI.
+The Web UI can add or remove extra names when `/etc/hosts` is mounted into `nginx-webui`. If that fails, use the CLI. On Windows it usually fails, because only an administrator can change that file.
 
 ## Dozzle
 
