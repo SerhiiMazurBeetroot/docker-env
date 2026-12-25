@@ -44,21 +44,22 @@ def main():
         if e["Type"] != "container":
             continue
 
-        status = e["status"]
+        # Docker 29 dropped the old "status" and "id" fields.
+        status = e["Action"]
         if status == "start":
-            container_id = e["id"]
+            container_id = e["Actor"]["ID"]
             container = get_container_data(dockerClient, container_id)
             hosts[container_id] = container
             update_hosts_file()
 
         if status == "stop" or status == "die" or status == "destroy":
-            container_id = e["id"]
+            container_id = e["Actor"]["ID"]
             if container_id in hosts:
                 hosts.pop(container_id)
                 update_hosts_file()
 
         if status == "rename":
-            container_id = e["id"]
+            container_id = e["Actor"]["ID"]
             if container_id in hosts:
                 container = get_container_data(dockerClient, container_id)
                 hosts[container_id] = container
