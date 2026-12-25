@@ -6,6 +6,12 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 zip_project() {
 	get_existing_domains "======== ZIP project =======" || return 1
 
+	# The site is deleted after this, so nothing starts without a way to make the archive.
+	if ! command -v zip >/dev/null 2>&1; then
+		ECHO_ERROR "zip is not installed. The site was not archived or changed."
+		return 1
+	fi
+
 	if [ -d "$PROJECT_ROOT_DIR" ]; then
 		#First of all save DB
 		database_auto_backup
@@ -38,7 +44,10 @@ zip_project() {
 		(
 			cd "$PROJECT_DIR" || exit 1
 			zip -r "$filename" "$DOMAIN_FULL"
-		)
+		) || {
+			ECHO_ERROR "Could not make the archive. The site was kept."
+			return 1
+		}
 
 		fix_permissions
 		docker_stop
