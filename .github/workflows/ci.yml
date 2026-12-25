@@ -21,6 +21,20 @@ jobs:
       - name: Unit tests
         run: bash .env-core/tests/unit/run.sh
 
+  # Git Bash on Windows. The checkout uses Git for Windows' own line-end settings, so this
+  # also shows that .gitattributes keeps the scripts runnable.
+  windows-git-bash:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Unit tests
+        run: bash .env-core/tests/unit/run.sh windows hostname settings_get sed_inplace file_mtime
+
   webui:
     runs-on: ubuntu-latest
     defaults:
