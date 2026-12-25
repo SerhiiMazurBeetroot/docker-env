@@ -9,6 +9,7 @@
 unit_source "core/core_security.sh"
 unit_source "project/database/database_helpers.sh"
 unit_source "project/setup/args_methods.sh"
+unit_source "project/setup/setup_helpers.sh"
 unit_source "project/docker/docker_create.sh"
 unit_source "system/webui/webui_projects.sh"
 
@@ -114,6 +115,22 @@ assert_contains "$(db_create_option wordpress db DB_NAME=shop)" "name=shop" "the
 assert_contains "$(db_create_option wordpress db)" "name=db" "without it, the default"
 assert_contains "$(db_create_option directus directus DB_NAME=shop)" "name=directus" "Directus keeps its template's name"
 assert_contains "$(db_create_option directus directus DB_NAME=shop)" "DB_NAME is not used" "and says so"
+
+# --- WP_PASSWORD: generated for each site, by the default setup and by Enter in the custom one ---
+pw_default() (
+	version_catalog_reject_unknown() { return 0; }
+	get_project_args() { ARGS=(WP_PASSWORD); }
+	"$1" >/dev/null 2>&1
+	printf '%s' "$WP_PASSWORD"
+)
+for pw_setup in set_project_args set_custom_args; do
+	pw_one=$(printf '\n' | pw_default "$pw_setup")
+	assert_true "${pw_setup}: a generated password" grep -qE '^[A-Za-z0-9]{20}$' <<<"$pw_one"
+	assert_false "${pw_setup}: another one for the next site" test "$pw_one" = "$(printf '\n' | pw_default "$pw_setup")"
+done
+assert_eq "mine" "$(printf 'mine\n' | pw_default set_custom_args)" "custom: a typed password is used"
+unset -f pw_default
+unset pw_setup pw_one
 
 unset -f tp_options tp_custom db_options db_custom tp_create db_registered db_create_option
 unset tp_bad tp_good tp_bad_names

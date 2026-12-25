@@ -651,7 +651,7 @@ site_database_menu() {
 			return 0
 			;;
 		1)
-			database_import
+			site_database_import || true
 			;;
 		2)
 			database_export
@@ -669,6 +669,40 @@ site_database_menu() {
 	done
 }
 
+# The import drops the current database. Save it first; when that fails, go on only if the
+# user says so (a broken database can not be dumped, and an import may be the way to fix it).
+site_database_save_before_import() {
+	database_backup_before_import && return 0
+	ask_yes_no "The current database could not be saved. Import anyway and lose it?"
+}
+
+site_database_import() {
+	local file saved status=0
+
+	# Picked before the backup: with no other dump, the newest backup is imported, and that
+	# must not be the one made here.
+	get_db_file
+	file="$DB_FILE"
+	if [[ -z "$file" ]]; then
+		ECHO_ERROR "No dump to import in ${PROJECT_DATABASE_DIR}"
+		return 1
+	fi
+
+	site_database_save_before_import || {
+		ECHO_INFO "Cancelled"
+		return 1
+	}
+	saved="${DATABASE_SAVED_FILE:-}"
+
+	DB_IMPORT_FILE="$file" database_import || status=$?
+
+	if [[ -n "$saved" ]]; then
+		database_backup_rotate "$PROJECT_DATABASE_DIR"
+		ECHO_TEXT "The database as it was before: ${PROJECT_DATABASE_DIR}/${saved}"
+	fi
+	return "$status"
+}
+
 # Same steps as the old database menu, applied to the site already open.
 site_replace_project_from_db() {
 	if [[ ! -d "${PROJECT_DATABASE_DIR:-}" ]]; then
@@ -676,10 +710,17 @@ site_replace_project_from_db() {
 		return 1
 	fi
 
+	# Before the site's database name changes to the one in the dump.
+	site_database_save_before_import || {
+		ECHO_INFO "Cancelled"
+		return 1
+	}
+
 	database_replace_project_from_db || return 1
 	docker_rebuild || return 1
 	docker_restart || return 1
 	database_import || return 1
+	database_backup_rotate "$PROJECT_DATABASE_DIR"
 
 	case "${PROJECT_TYPE:-}" in
 	wordpress | projects | bedrock | wordpress_nextjs)

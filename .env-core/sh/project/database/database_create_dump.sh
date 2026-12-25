@@ -126,6 +126,32 @@ database_snapshot_before_delete() {
 	ECHO_SUCCESS "Snapshot saved: $dest/$DUMP_FILE"
 }
 
+# Saves the running database before an import replaces it, as dump-<db>-<stamp>.sql in the
+# dump folder. Sets DATABASE_SAVED_FILE to that name. Older backups stay for now, because the
+# import may be reading one of them: call database_backup_rotate after the import.
+database_backup_before_import() {
+	local name
+
+	DATABASE_SAVED_FILE=""
+	if ! container_is_running "$DOCKER_CONTAINER_DB"; then
+		ECHO_ERROR "Database container is not running: ${DOCKER_CONTAINER_DB}. Start the site first."
+		return 1
+	fi
+
+	name=$(instances_get db_name 2>/dev/null || true)
+	DB_NAME="${name:-${DB_NAME:-}}"
+	if [[ -z "$DB_NAME" ]]; then
+		ECHO_ERROR "No database name for ${DOMAIN_NAME}"
+		return 1
+	fi
+
+	TIMESTAMP=$(date +"%Y-%m-%d-%H%M%S")
+	DUMP_FILE="dump-${DB_NAME}-${TIMESTAMP}.sql"
+	ECHO_YELLOW "Saving the current database as ${DUMP_FILE}..."
+	DATABASE_SKIP_ROTATE=1 database_create_dump || return 1
+	DATABASE_SAVED_FILE="$DUMP_FILE"
+}
+
 # database_dump_stdout sql|tar|custom
 # Writes the selected site's database to stdout. The site's .env has to be loaded
 # (env_file_load). The format is PostgreSQL's (pg_dump -F); MySQL dumps are always SQL text.
@@ -180,7 +206,8 @@ database_create_dump() {
 	fi
 
 	mv "$partial" "$file"
-	database_backup_rotate "$PROJECT_DATABASE_DIR"
+	# database_backup_before_import rotates later, after the import.
+	[[ "${DATABASE_SKIP_ROTATE:-0}" == 1 ]] || database_backup_rotate "$PROJECT_DATABASE_DIR"
 	rm -rf "$PROJECT_DATABASE_DIR/temp"
 	ECHO_SUCCESS "Backup done $(date +%Y'-'%m'-'%d' '%H':'%M)"
 }

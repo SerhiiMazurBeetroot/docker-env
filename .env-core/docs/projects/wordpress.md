@@ -24,7 +24,7 @@ Prompts:
 2. Confirm the summary (`y`)
 3. Optional clone of a Git repo or theme after install
 
-Custom defaults if you press Enter: database `db`, prefix `wp_`, user `developer`, password `1`, latest WP, PHP from the list, not empty, single site.
+Custom defaults if you press Enter: database `db`, prefix `wp_`, user `developer`, a generated password, latest WP, PHP from the list, not empty, single site.
 
 After create, macOS/Linux hosts are updated. [Windows hosts](../system.md#hosts-file).
 
@@ -39,7 +39,7 @@ Replace the host with yours:
 | phpMyAdmin | `https://dev.blog.local.phpmyadmin` |
 | Mail | `https://dev.blog.local.mail` |
 
-Default admin: user `developer`, password `1` (unless you changed them on custom).
+Default admin: user `developer` and a password generated for the site (unless you changed them on custom). Both are shown when the site is created and are kept in `wp-docker/.env` as `WP_USER` and `WP_PASSWORD`.
 
 ## Layout
 
@@ -61,6 +61,8 @@ App container: `{shortname}-wordpress`.
     other dump. Replace project from DB never uses them.
   - Replace project from DB takes the database name from the dump's header. If the dump has
     no header, the site keeps its current database name.
+  - Both save the current database in `wp-database/` first, as `dump-<db>-<date>.sql`. If it
+    can not be saved, you are asked before anything is replaced.
 - **WordPress** — Composer install (theme), Composer package, delete site data, convert to multisite
 - **More** — restart, rebuild, Git, archive, remove
 

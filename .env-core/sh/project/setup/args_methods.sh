@@ -122,7 +122,7 @@ set_custom_args() {
 			;;
 		'WP_PASSWORD')
 			randpassword
-			default_value="1"
+			default_value="$WP_PASSWORD"
 			;;
 		'EMPTY_CONTENT')
 			default_value="no"
@@ -227,15 +227,8 @@ set_project_args() {
 			WP_USER=${WP_USER:-"developer"}
 			;;
 		'WP_PASSWORD')
-			[[ ${passw:-} == '' ]] && randpassword
-
-			if [[ ! "${passw:-}" =~ [1-3] ]]; then
-				WP_PASSWORD=1
-			elif [[ "$passw" -eq 1 ]]; then
-				WP_PASSWORD=1
-			elif [[ "$passw" -eq 2 ]]; then
-				WP_PASSWORD="$WP_PASSWORD"
-			fi
+			# New for every site: a shared site's sign-in page is open to the internet.
+			randpassword
 			;;
 		'EMPTY_CONTENT')
 			if [[ ! "${EMPTY_CONTENT:-}" =~ [1-2] ]]; then

@@ -111,7 +111,7 @@ function CopyRow({ file, latest, href, dbName, confirm, busy, stopped, onAsk, on
 						<>
 							Replace the current <span className="font-mono font-semibold">{dbName || "site"}</span> database with{" "}
 							<span className="font-mono font-semibold">{file.name}</span>?
-							<span className="block text-[12px] text-muted">Changes made since this copy are lost unless you back up first.</span>
+							<span className="block text-[12px] text-muted">The current database is saved as a new backup first.</span>
 						</>
 					) : (
 						<>

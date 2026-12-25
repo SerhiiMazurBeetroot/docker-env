@@ -8,7 +8,7 @@ source "${ENV_DIR}/.env-core/sh/common.sh"
 #   db backup  <domain>                    dump-<db>-<timestamp>.sql into the dump folder
 #   db scheduled-backup <domain>           dump-<db>-<timestamp>-scheduled.sql, run by the Web UI's
 #                                          backup schedule (database_scheduled_backup)
-#   db import  <domain> <file>             restore one dump file (.sql, .sql.gz, or a PostgreSQL .dump) from the dump folder
+#   db import  <domain> <file>             save the current database, then restore one dump file (.sql, .sql.gz, or a PostgreSQL .dump) from the dump folder
 #   db replace <domain> <search> <replace> one search-replace pass, no prompts
 # Dumps live in PROJECT_DATABASE_DIR, the same folder the terminal menu uses.
 
@@ -127,8 +127,9 @@ webui_db_scheduled_backup() {
 	database_scheduled_backup
 }
 
+# webui_db_import <file> [backup]: backup 0 when the caller has saved the current state itself.
 webui_db_import() {
-	local file="${1:-}"
+	local file="${1:-}" backup="${2:-1}" saved=""
 
 	if ! webui_db_file_is_safe "$file"; then
 		ECHO_ERROR "Invalid dump file name"
@@ -151,7 +152,17 @@ webui_db_import() {
 	webui_db_unpack_dump "$file" || return 1
 
 	local status=0
-	DB_IMPORT_FILE="$WEBUI_DB_RESTORE_FILE" database_import || status=$?
+	if [[ "$backup" != "1" ]] || database_backup_before_import; then
+		[[ "$backup" != "1" ]] || saved="$DATABASE_SAVED_FILE"
+		DB_IMPORT_FILE="$WEBUI_DB_RESTORE_FILE" database_import || status=$?
+		if [[ -n "$saved" ]]; then
+			database_backup_rotate "$PROJECT_DATABASE_DIR"
+			ECHO_TEXT "The database as it was before: ${saved}"
+		fi
+	else
+		ECHO_ERROR "The current database could not be saved, so nothing was restored. To restore without saving it, run in the site's folder: docker-env db import --no-backup ${file}"
+		status=1
+	fi
 
 	# The unpacked copy is only for this restore, whether it worked or not.
 	if [[ "$WEBUI_DB_RESTORE_FILE" != "$file" ]]; then

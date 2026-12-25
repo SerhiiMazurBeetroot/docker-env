@@ -21,7 +21,7 @@ Admin is under `/wp/`, not `/wp-admin` on the site root.
 | phpMyAdmin | `https://dev.bedrock.local.phpmyadmin` |
 | Mail | `https://dev.bedrock.local.mail` |
 
-Default admin: `developer` / `1` unless you set custom values. **Admin** in the Web UI signs you in without the form (see [One-click WP Admin](../web-ui.md#one-click-wp-admin)).
+Default admin: `developer` and a password generated for the site, unless you set custom values. Both are shown when the site is created and are kept in the site's Docker `.env` as `WP_USER` and `WP_PASSWORD`. **Admin** in the Web UI signs you in without the form (see [One-click WP Admin](../web-ui.md#one-click-wp-admin)).
 
 ## Layout
 
