@@ -1,0 +1,3 @@
+# LF on every computer. Git for Windows would otherwise check files out with Windows line
+# ends (CRLF), and the shell scripts and container files do not run with those.
+* text=auto eol=lf
